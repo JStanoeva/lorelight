@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Outlet, useParams } from "react-router";
-import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useLoreEntry } from "../../lore/hooks/useLoreEntry.js";
 import { useRetryFocus } from "../../profile/hooks/useRetryFocus.js";
 import { useProject } from "../hooks/useProject.js";

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import ProjectForm from "../components/ProjectForm.jsx";
 import { projectService } from "../services/projectService.js";

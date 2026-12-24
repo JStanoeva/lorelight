@@ -1,5 +1,24 @@
+import type { FormErrors } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
+import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters, isEmail } from "../../../shared/utils/validators.ts";
+
+export type MatchState = "" | "match" | "mismatch";
+
+interface LoginValues {
+  email: string;
+  password: string;
+}
+
+interface RegisterValues extends LoginValues {
+  username: string;
+  repeatPassword: string;
+}
+
+interface AuthErrorLike extends ErrorLike {
+  status?: number;
+  reasons?: string[];
+}
 
 const USERNAME_MIN_LENGTH = 3;
 const USERNAME_MAX_LENGTH = 30;
@@ -19,7 +38,7 @@ const USERNAME_PATTERN = /^[A-Za-z0-9]+$/;
 // The exact set Supabase Auth's password policy counts as symbols (backslash and colon, no space)
 const SPECIAL_CHARACTERS = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
 
-function hasOnlyAllowedCharacters(password) {
+function hasOnlyAllowedCharacters(password: string) {
   return Array.from(password).every(
     (character) => /[A-Za-z0-9]/.test(character) || SPECIAL_CHARACTERS.includes(character),
   );
@@ -28,7 +47,7 @@ function hasOnlyAllowedCharacters(password) {
 // Index 0 is used for 0 and 1 met rules: a password with text is never "Not set".
 const STRENGTH_LABELS = ["Very weak", "Weak", "Fair", "Good", "Strong"];
 
-export function getPasswordChecks(password) {
+export function getPasswordChecks(password: string) {
   return [
     {
       id: "length",
@@ -47,11 +66,11 @@ export function getPasswordChecks(password) {
   ];
 }
 
-export function getPasswordStrength(password) {
+export function getPasswordStrength(password: string) {
   return getPasswordChecks(password).filter((check) => check.isMet).length;
 }
 
-export function getStrengthLabel(password, strength) {
+export function getStrengthLabel(password: string, strength: number) {
   if (password === "") {
     return "Not set";
   }
@@ -59,7 +78,7 @@ export function getStrengthLabel(password, strength) {
   return STRENGTH_LABELS[Math.max(strength, 1) - 1];
 }
 
-export function getStrengthSummary(password, strength) {
+export function getStrengthSummary(password: string, strength: number) {
   if (password === "") {
     return "";
   }
@@ -73,7 +92,7 @@ export function getStrengthSummary(password, strength) {
 }
 
 // Stays quiet ("") while the repeat is still the start of the password: it's being typed.
-export function getMatchState(password, repeatPassword) {
+export function getMatchState(password: string, repeatPassword: string): MatchState {
   if (repeatPassword === "") {
     return "";
   }
@@ -89,7 +108,7 @@ export function getMatchState(password, repeatPassword) {
   return "mismatch";
 }
 
-function getEmailError(email) {
+function getEmailError(email: string) {
   if (email === "") {
     return "Enter your email address.";
   }
@@ -102,8 +121,8 @@ function getEmailError(email) {
 }
 
 // Login only checks that a password was entered: the password rules belong to registration.
-export function validateLogin({ email, password }) {
-  const errors = {};
+export function validateLogin({ email, password }: LoginValues) {
+  const errors: FormErrors<LoginValues> = {};
   const emailError = getEmailError(email.trim());
 
   if (emailError) {
@@ -118,8 +137,8 @@ export function validateLogin({ email, password }) {
 }
 
 // Passwords are never trimmed, so a space is rejected instead of silently removed.
-export function validateRegister({ username, email, password, repeatPassword }) {
-  const errors = {};
+export function validateRegister({ username, email, password, repeatPassword }: RegisterValues) {
+  const errors: FormErrors<RegisterValues> = {};
   const trimmedUsername = username.trim();
   const emailError = getEmailError(email.trim());
 
@@ -157,13 +176,13 @@ export function validateRegister({ username, email, password, repeatPassword }) 
   return errors;
 }
 
-const WEAK_PASSWORD_REASONS = {
+const WEAK_PASSWORD_REASONS: Record<string, string | undefined> = {
   length: "It is too short.",
   characters: "It needs an uppercase letter, a lowercase letter, a number and a special character.",
   pwned: "It has appeared in a known data leak, so it isn't safe to use.",
 };
 
-function getWeakPasswordMessage(reasons) {
+function getWeakPasswordMessage(reasons: string[] | undefined) {
   const explanations = Array.isArray(reasons)
     ? reasons.map((reason) => WEAK_PASSWORD_REASONS[reason]).filter(Boolean)
     : [];
@@ -171,13 +190,14 @@ function getWeakPasswordMessage(reasons) {
   return ["Please choose a stronger password.", ...explanations].join(" ");
 }
 
-export function getAuthErrorMessage(error) {
+export function getAuthErrorMessage(error: unknown) {
   if (!error) {
     return getErrorMessage(error);
   }
 
-  const { code, status } = error;
-  const message = String(error.message ?? "");
+  const authError = error as AuthErrorLike;
+  const { code, status } = authError;
+  const message = String(authError.message ?? "");
 
   // Checked first: Supabase reports every HTTP 500 as a retryable fetch error ("Can't reach the
   // server"), but this one usually means the username was taken a moment ago.
@@ -194,7 +214,7 @@ export function getAuthErrorMessage(error) {
   }
 
   if (code === "weak_password") {
-    return getWeakPasswordMessage(error.reasons);
+    return getWeakPasswordMessage(authError.reasons);
   }
 
   // Only a fallback: validateRegister already checks the 72-byte limit
@@ -214,9 +234,10 @@ export function getAuthErrorMessage(error) {
   return getErrorMessage(error);
 }
 
-export function getAuthErrorField(error) {
-  const code = error?.code;
-  const message = String(error?.message ?? "");
+export function getAuthErrorField(error: unknown) {
+  const authError = error as AuthErrorLike | null | undefined;
+  const code = authError?.code;
+  const message = String(authError?.message ?? "");
 
   if (message.includes("Database error saving new user")) {
     return "username";

@@ -6,10 +6,10 @@ import {
   getPasswordStrength,
   getStrengthLabel,
   getStrengthSummary,
-} from "../utils/authValidation.js";
-import StrengthMeter from "./StrengthMeter.jsx";
+} from "../utils/authValidation.ts";
+import StrengthMeter from "./StrengthMeter.tsx";
 
-function getStrengthValueClassName(password, isComplete) {
+function getStrengthValueClassName(password: string, isComplete: boolean) {
   if (password === "") {
     return "pw-meter-value pw-meter-value-empty";
   }
@@ -17,9 +17,14 @@ function getStrengthValueClassName(password, isComplete) {
   return isComplete ? "pw-meter-value pw-meter-value-strong" : "pw-meter-value";
 }
 
+interface PasswordChecklistProps {
+  id: string;
+  password: string;
+}
+
 // `id` goes on the rules list and `${id}-note` on the note under it, so the password input can
 // point at both with aria-describedby.
-export default function PasswordChecklist({ id, password }) {
+export default function PasswordChecklist({ id, password }: PasswordChecklistProps) {
   const checks = getPasswordChecks(password);
   const strength = getPasswordStrength(password);
   const isComplete = strength === PASSWORD_RULE_COUNT;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useActiveSection } from "../../shared/hooks/useActiveSection.ts";
 import { useIsBelowHeader } from "../../shared/hooks/useIsBelowHeader.ts";
-import { useAuth } from "../../features/auth/hooks/useAuth.js";
+import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import {
   HERO_EYEBROW_ID,
   HOME_SPY_SECTION_IDS,

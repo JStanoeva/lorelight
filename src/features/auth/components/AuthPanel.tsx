@@ -1,8 +1,15 @@
 import { useId } from "react";
+import type { ReactNode } from "react";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import "../styles/auth.css";
 
-export default function AuthPanel({ title, subtitle, children }) {
+interface AuthPanelProps {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}
+
+export default function AuthPanel({ title, subtitle, children }: AuthPanelProps) {
   const titleId = useId();
 
   return (

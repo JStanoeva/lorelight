@@ -1,9 +1,9 @@
 import { Route, Routes } from "react-router";
-import AuthProvider from "../features/auth/context/AuthProvider.jsx";
-import AuthGuard from "../features/auth/guards/AuthGuard.jsx";
-import GuestGuard from "../features/auth/guards/GuestGuard.jsx";
-import LoginPage from "../features/auth/pages/LoginPage.jsx";
-import RegisterPage from "../features/auth/pages/RegisterPage.jsx";
+import AuthProvider from "../features/auth/context/AuthProvider.tsx";
+import AuthGuard from "../features/auth/guards/AuthGuard.tsx";
+import GuestGuard from "../features/auth/guards/GuestGuard.tsx";
+import LoginPage from "../features/auth/pages/LoginPage.tsx";
+import RegisterPage from "../features/auth/pages/RegisterPage.tsx";
 import ConstellationPage from "../features/constellation/pages/ConstellationPage.jsx";
 import CreateLorePage from "../features/lore/pages/CreateLorePage.jsx";
 import EditLorePage from "../features/lore/pages/EditLorePage.jsx";

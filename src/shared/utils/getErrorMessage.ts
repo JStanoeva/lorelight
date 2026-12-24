@@ -2,7 +2,7 @@ const NETWORK_MESSAGE = "Can't reach the server. Check your connection and try a
 const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
 
 // A caught error can be anything: a JavaScript Error or a plain object from Supabase.
-interface ErrorLike {
+export interface ErrorLike {
   name?: string;
   message?: string;
   code?: string;

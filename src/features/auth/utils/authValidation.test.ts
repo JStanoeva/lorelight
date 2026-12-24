@@ -8,7 +8,7 @@ import {
   getStrengthSummary,
   validateLogin,
   validateRegister,
-} from "./authValidation.js";
+} from "./authValidation.ts";
 
 const validForm = {
   username: "lanternkeeper",

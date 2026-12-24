@@ -1,8 +1,8 @@
 import { STAR_PATH } from "../../home/constants/starPath.js";
-import { METER_STARS } from "../constants/strengthMeter.js";
-import { PASSWORD_RULE_COUNT } from "../utils/authValidation.js";
+import { METER_STARS } from "../constants/strengthMeter.ts";
+import { PASSWORD_RULE_COUNT } from "../utils/authValidation.ts";
 
-export default function StrengthMeter({ strength }) {
+export default function StrengthMeter({ strength }: { strength: number }) {
   const isComplete = strength === PASSWORD_RULE_COUNT;
 
   return (

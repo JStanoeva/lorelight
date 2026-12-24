@@ -1,16 +1,17 @@
 import { useId, useState } from "react";
+import type { SubmitEvent } from "react";
 import FormField from "../../../shared/components/FormField.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
-import AuthAlert from "../components/AuthAlert.jsx";
-import AuthPanel from "../components/AuthPanel.jsx";
-import AuthSwitchLink from "../components/AuthSwitchLink.jsx";
-import PasswordChecklist from "../components/PasswordChecklist.jsx";
-import PasswordInput from "../components/PasswordInput.jsx";
-import PasswordMatchHint from "../components/PasswordMatchHint.jsx";
-import { useAuth } from "../hooks/useAuth.js";
-import { authService } from "../services/authService.js";
+import AuthAlert from "../components/AuthAlert.tsx";
+import AuthPanel from "../components/AuthPanel.tsx";
+import AuthSwitchLink from "../components/AuthSwitchLink.tsx";
+import PasswordChecklist from "../components/PasswordChecklist.tsx";
+import PasswordInput from "../components/PasswordInput.tsx";
+import PasswordMatchHint from "../components/PasswordMatchHint.tsx";
+import { useAuth } from "../hooks/useAuth.ts";
+import { authService } from "../services/authService.ts";
 import {
   NO_SESSION_MESSAGE,
   USERNAME_TAKEN_MESSAGE,
@@ -18,7 +19,7 @@ import {
   getAuthErrorMessage,
   getMatchState,
   validateRegister,
-} from "../utils/authValidation.js";
+} from "../utils/authValidation.ts";
 
 const INITIAL_VALUES = { username: "", email: "", password: "", repeatPassword: "" };
 
@@ -40,14 +41,17 @@ export default function RegisterPage() {
     : getMatchState(values.password, values.repeatPassword);
 
   // The submit button was disabled, so focus moves to the field to correct
-  function showServerError(form, message, fieldName) {
+  function showServerError(form: HTMLFormElement, message: string, fieldName: string) {
     setServerError(message);
     setFailedAttempts((count) => count + 1);
     setIsPending(false);
-    form.elements.namedItem(fieldName).focus();
+    const field = form.elements.namedItem(fieldName);
+    if (field instanceof HTMLElement) {
+      field.focus();
+    }
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     // Saved now: after the await, event.currentTarget is already null
     const form = event.currentTarget;

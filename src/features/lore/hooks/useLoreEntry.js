@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useViewerKey } from "../../auth/hooks/useViewerKey.js";
+import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { loreService } from "../services/loreService.js";
 
 export function useLoreEntry(entryId) {

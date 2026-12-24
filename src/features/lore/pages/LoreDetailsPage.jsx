@@ -1,6 +1,6 @@
 import { useNavigate, useOutletContext } from "react-router";
 import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.js";
-import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { withAppreciationChange, withoutEntry } from "../../projects/utils/projectContents.js";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";

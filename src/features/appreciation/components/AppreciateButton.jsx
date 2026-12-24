@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useAppreciation } from "../hooks/useAppreciation.js";
 import { appreciationService } from "../services/appreciationService.js";
 import { formatAppreciationCount, formatPillCount } from "../utils/appreciationCount.js";

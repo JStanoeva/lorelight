@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useViewerKey } from "../../auth/hooks/useViewerKey.js";
+import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { loreService } from "../../lore/services/loreService.js";
 import { folderService } from "../services/folderService.js";
 import { projectService } from "../services/projectService.js";

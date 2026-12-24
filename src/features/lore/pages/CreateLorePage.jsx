@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useProjects } from "../../projects/hooks/useProjects.js";
 import EmptyState from "../../../shared/components/EmptyState.tsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";

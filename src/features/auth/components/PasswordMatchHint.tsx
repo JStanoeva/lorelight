@@ -1,6 +1,13 @@
+import type { MatchState } from "../utils/authValidation.ts";
+
+interface PasswordMatchHintProps {
+  id: string;
+  state: MatchState;
+}
+
 // Always rendered, even when empty: a polite live region must exist before its text changes,
 // or screen readers miss the change.
-export default function PasswordMatchHint({ id, state }) {
+export default function PasswordMatchHint({ id, state }: PasswordMatchHintProps) {
   return (
     <div id={id} className="pw-match-region" aria-live="polite">
       {state === "match" && (

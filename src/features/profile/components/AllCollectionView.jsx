@@ -1,6 +1,6 @@
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
-import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useProfile } from "../hooks/useProfile.js";
 import { useRetryFocus } from "../hooks/useRetryFocus.js";
 import { getStarColor } from "../utils/getStarColor.js";

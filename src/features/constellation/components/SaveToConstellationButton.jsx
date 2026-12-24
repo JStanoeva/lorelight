@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useSaveStatus } from "../hooks/useSaveStatus.js";
 import { constellationService } from "../services/constellationService.js";
 import { getConstellationErrorMessage } from "../utils/constellationErrors.js";

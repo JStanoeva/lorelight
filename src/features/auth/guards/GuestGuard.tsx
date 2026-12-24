@@ -1,13 +1,19 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import Loader from "../../../shared/components/Loader.tsx";
-import { useAuth } from "../hooks/useAuth.js";
+import { useAuth } from "../hooks/useAuth.ts";
 
 const DEFAULT_TARGET = "/lore";
 
+interface SavedLocation {
+  pathname?: unknown;
+  search?: unknown;
+  hash?: unknown;
+}
+
 // location.state can hold anything, so only a path inside this app is used. Browsers read
 // "//site.com" and "/\site.com" (even with whitespace mixed in) as another site.
-function getRedirectTarget(from) {
-  const pathname = from?.pathname;
+function getRedirectTarget(from: SavedLocation | null | undefined) {
+  const { pathname, search, hash } = from ?? {};
 
   const isAppPath =
     typeof pathname === "string" &&
@@ -20,10 +26,10 @@ function getRedirectTarget(from) {
     return DEFAULT_TARGET;
   }
 
-  const search = typeof from.search === "string" && from.search.startsWith("?") ? from.search : "";
-  const hash = typeof from.hash === "string" && from.hash.startsWith("#") ? from.hash : "";
+  const safeSearch = typeof search === "string" && search.startsWith("?") ? search : "";
+  const safeHash = typeof hash === "string" && hash.startsWith("#") ? hash : "";
 
-  return `${pathname}${search}${hash}`;
+  return `${pathname}${safeSearch}${safeHash}`;
 }
 
 export default function GuestGuard() {

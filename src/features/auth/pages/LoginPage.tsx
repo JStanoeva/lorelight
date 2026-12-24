@@ -1,14 +1,15 @@
 import { useState } from "react";
+import type { SubmitEvent } from "react";
 import FormField from "../../../shared/components/FormField.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
-import AuthAlert from "../components/AuthAlert.jsx";
-import AuthPanel from "../components/AuthPanel.jsx";
-import AuthSwitchLink from "../components/AuthSwitchLink.jsx";
-import PasswordInput from "../components/PasswordInput.jsx";
-import { useAuth } from "../hooks/useAuth.js";
-import { getAuthErrorField, getAuthErrorMessage, validateLogin } from "../utils/authValidation.js";
+import AuthAlert from "../components/AuthAlert.tsx";
+import AuthPanel from "../components/AuthPanel.tsx";
+import AuthSwitchLink from "../components/AuthSwitchLink.tsx";
+import PasswordInput from "../components/PasswordInput.tsx";
+import { useAuth } from "../hooks/useAuth.ts";
+import { getAuthErrorField, getAuthErrorMessage, validateLogin } from "../utils/authValidation.ts";
 
 const INITIAL_VALUES = { email: "", password: "" };
 
@@ -22,7 +23,7 @@ export default function LoginPage() {
   const [serverError, setServerError] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     // Saved now: after the await, event.currentTarget is already null
     const form = event.currentTarget;
@@ -44,7 +45,10 @@ export default function LoginPage() {
       setIsPending(false);
       // The submit button was disabled, so focus moves to the field to correct
       const fieldName = getAuthErrorField(error) === "email" ? "email" : "password";
-      form.elements.namedItem(fieldName).focus();
+      const field = form.elements.namedItem(fieldName);
+      if (field instanceof HTMLElement) {
+        field.focus();
+      }
     }
   }
 

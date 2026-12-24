@@ -1,4 +1,4 @@
-export default function AuthAlert({ message }) {
+export default function AuthAlert({ message }: { message: string }) {
   return (
     <div role="alert" className="alert-error auth-alert">
       <svg className="auth-alert-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useAuth } from "../../auth/hooks/useAuth.js";
-import { useViewerKey } from "../../auth/hooks/useViewerKey.js";
+import { useAuth } from "../../auth/hooks/useAuth.ts";
+import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { constellationService } from "../services/constellationService.js";
 
 export function useSaveStatus(loreId) {

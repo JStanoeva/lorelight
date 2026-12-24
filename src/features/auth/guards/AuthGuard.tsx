@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import Loader from "../../../shared/components/Loader.tsx";
-import { useAuth } from "../hooks/useAuth.js";
+import { useAuth } from "../hooks/useAuth.ts";
 
 export default function AuthGuard() {
   const { user, isAuthLoading } = useAuth();

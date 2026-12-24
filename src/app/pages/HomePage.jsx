@@ -1,4 +1,4 @@
-import { useAuth } from "../../features/auth/hooks/useAuth.js";
+import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import AboutSection from "../../features/home/components/AboutSection.jsx";
 import CategoriesSection from "../../features/home/components/CategoriesSection.jsx";
 import ClosingCta from "../../features/home/components/ClosingCta.jsx";

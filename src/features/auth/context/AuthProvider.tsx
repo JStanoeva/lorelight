@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { authService } from "../services/authService.js";
-import { AuthContext } from "./AuthContext.js";
+import type { ReactNode } from "react";
+import type { User } from "@supabase/supabase-js";
+import { authService } from "../services/authService.ts";
+import { AuthContext } from "./AuthContext.ts";
 
-export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+export default function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   useEffect(() => {

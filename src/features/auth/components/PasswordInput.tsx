@@ -1,5 +1,19 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { ChangeEventHandler, FocusEventHandler, MouseEvent, ReactNode } from "react";
+
+interface PasswordInputProps {
+  label: string;
+  name: string;
+  value: string;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  onBlur: FocusEventHandler<HTMLInputElement>;
+  error?: string;
+  autoComplete: "current-password" | "new-password";
+  toggleLabel?: string;
+  describedById?: string;
+  children?: ReactNode;
+}
 
 export default function PasswordInput({
   label,
@@ -12,9 +26,9 @@ export default function PasswordInput({
   toggleLabel = "Show password",
   describedById,
   children,
-}) {
+}: PasswordInputProps) {
   const [isVisible, setIsVisible] = useState(false);
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const id = useId();
   const errorId = `${id}-error`;
@@ -23,13 +37,17 @@ export default function PasswordInput({
 
   // Keeps focus in the input on a mouse press or tap, so peeking at the password doesn't blur
   // it (showing its error and closing the phone keyboard).
-  function handleToggleMouseDown(event) {
+  function handleToggleMouseDown(event: MouseEvent) {
     event.preventDefault();
   }
 
   // Changing an input's type can move its caret to the start, so the selection is put back.
   function handleToggleClick() {
     const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+
     const { selectionStart, selectionEnd } = input;
 
     // flushSync makes React change the input's type now, not after this handler

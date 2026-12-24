@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { appreciationService } from "../../appreciation/services/appreciationService.js";
-import { useViewerKey } from "../../auth/hooks/useViewerKey.js";
+import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { constellationService } from "../../constellation/services/constellationService.js";
 import { loreService } from "../../lore/services/loreService.js";
 import { projectService } from "../../projects/services/projectService.js";
