@@ -8,6 +8,7 @@ import {
   STAR_RING,
 } from "../constants/orreryGeometry.ts";
 import { getNeighbourArcPath } from "../utils/constellationLayout.ts";
+import type { OrreryLayout } from "../utils/constellationLayout.ts";
 
 const VIEW_BOX = "-500 -500 1000 1000";
 // Fine graduation on the fixed outer ring: a tick every 5°, a longer one every 30°
@@ -19,8 +20,13 @@ const MAJOR_TICK_OUTER = LIMB_OUTER + 4;
 const BAND_HATCHES = Array.from({ length: 90 }, (_, index) => index * 4);
 const BAND_DIAMONDS = [0, 90, 180, 270];
 
+interface OrreryEngravingProps {
+  layout: OrreryLayout;
+  selectedIndex: number | null;
+}
+
 // orrery.css turns the band and the wheel (orrery-rete) with --turn, so nothing here re-renders
-export default function OrreryEngraving({ layout, selectedIndex }) {
+export default function OrreryEngraving({ layout, selectedIndex }: OrreryEngravingProps) {
   return (
     <>
       <svg className="orrery-layer" viewBox={VIEW_BOX} aria-hidden="true" focusable="false">

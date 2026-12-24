@@ -1,8 +1,10 @@
 import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 
+export type AboutItemId = "create" | "share" | "explore";
+
 export interface AboutItem {
   // Also picks the card's icon and showcase
-  id: "create" | "share" | "explore";
+  id: AboutItemId;
   title: string;
   summary: string;
   lead: string;

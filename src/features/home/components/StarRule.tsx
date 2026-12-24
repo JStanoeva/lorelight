@@ -1,4 +1,4 @@
-import StarGlyph from "./StarGlyph.jsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 
 export default function StarRule() {
   return (

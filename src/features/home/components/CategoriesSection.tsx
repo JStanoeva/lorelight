@@ -1,9 +1,9 @@
 import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 import { SECTION_IDS } from "../constants/homeSections.ts";
 import { useSectionReveal } from "../hooks/useSectionReveal.ts";
-import CategoryList from "./CategoryList.jsx";
-import CategoryOrrery from "./CategoryOrrery.jsx";
-import SectionHeading from "./SectionHeading.jsx";
+import CategoryList from "./CategoryList.tsx";
+import CategoryOrrery from "./CategoryOrrery.tsx";
+import SectionHeading from "./SectionHeading.tsx";
 import "../styles/categories.css";
 
 // From lg the orrery shows the categories; below lg the list does, with the same content

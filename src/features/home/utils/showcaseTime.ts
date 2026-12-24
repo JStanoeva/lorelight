@@ -19,6 +19,8 @@ function createRandom(seed: number) {
   };
 }
 
+export type StardustMote = ReturnType<typeof createStardust>[number];
+
 export function createStardust(count: number, seed: number) {
   const random = createRandom(seed);
   return Array.from({ length: count }, (_, index) => ({

@@ -1,14 +1,14 @@
-import { LORE_CATEGORIES } from "../../../lore/constants/categories.ts";
-import { STAR_PATH } from "../../constants/starPath.ts";
+import StarGlyph from "../../../../shared/components/StarGlyph.tsx";
+import { STAR_PATH } from "../../../../shared/constants/starPath.ts";
+import { getCategory } from "../../../lore/utils/getCategory.ts";
 import { useShowcasePlayback } from "../../hooks/useShowcasePlayback.ts";
 import { createStardust, getStepState, toCueList } from "../../utils/showcaseTime.ts";
-import StarGlyph from "../StarGlyph.jsx";
-import LightOutline from "./LightOutline.jsx";
-import ReplayButton from "./ReplayButton.jsx";
-import Stardust from "./Stardust.jsx";
+import LightOutline from "./LightOutline.tsx";
+import ReplayButton from "./ReplayButton.tsx";
+import Stardust from "./Stardust.tsx";
 import "../../styles/showcases.css";
 
-const CHARACTER = LORE_CATEGORIES.find((category) => category.value === "character");
+const CHARACTER = getCategory("character");
 const SKY_STARS = createStardust(22, 41);
 
 const LOCK_ICON = (

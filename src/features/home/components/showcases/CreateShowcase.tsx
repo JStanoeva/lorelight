@@ -1,13 +1,13 @@
-import { LORE_CATEGORIES } from "../../../lore/constants/categories.ts";
+import { getCategory } from "../../../lore/utils/getCategory.ts";
 import { useShowcasePlayback } from "../../hooks/useShowcasePlayback.ts";
 import { createStardust, toCueList } from "../../utils/showcaseTime.ts";
-import LightOutline from "./LightOutline.jsx";
-import LightText from "./LightText.jsx";
-import ReplayButton from "./ReplayButton.jsx";
-import Stardust from "./Stardust.jsx";
+import LightOutline from "./LightOutline.tsx";
+import LightText from "./LightText.tsx";
+import ReplayButton from "./ReplayButton.tsx";
+import Stardust from "./Stardust.tsx";
 import "../../styles/showcases.css";
 
-const CHARACTER = LORE_CATEGORIES.find((category) => category.value === "character");
+const CHARACTER = getCategory("character");
 // Short tags, so the empty form never reserves tall blank space on phones (one row from 360px)
 const TAGS = ["navigator", "reefs", "tides"];
 const MOTES = createStardust(14, 7);

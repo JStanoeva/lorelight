@@ -16,7 +16,7 @@ const REPLAY_ICON = (
 );
 
 // The accessible name starts with the visible word, so voice control users can say "click Replay"
-export default function ReplayButton({ onReplay }) {
+export default function ReplayButton({ onReplay }: { onReplay: () => void }) {
   return (
     <button
       type="button"

@@ -1,8 +1,9 @@
 import { useState } from "react";
+import type { FaqEntry } from "../constants/faq.ts";
 
 // Each item keeps its own open state, so closing one answer never shifts the question being
 // clicked. The answer is only hidden, so aria-controls always has a target.
-export default function FaqItem({ item }) {
+export default function FaqItem({ item }: { item: FaqEntry }) {
   const [isOpen, setIsOpen] = useState(false);
 
   const questionId = `faq-question-${item.id}`;

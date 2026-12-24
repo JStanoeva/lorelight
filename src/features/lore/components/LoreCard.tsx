@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import StarGlyph from "../../home/components/StarGlyph.jsx";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import LorePlaceholder from "./LorePlaceholder.tsx";
 import type { ProjectLoreEntry } from "../services/loreService.ts";
 import { getCategory } from "../utils/getCategory.ts";

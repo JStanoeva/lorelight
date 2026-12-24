@@ -1,10 +1,19 @@
+import type { KeyboardEvent, ReactNode } from "react";
 import { Link } from "react-router";
-import StarGlyph from "./StarGlyph.jsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
+import type { AboutItem } from "../constants/aboutItems.ts";
+
+interface AboutPanelProps {
+  item: AboutItem;
+  isOpen: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}
 
 // The outer element always exists, so the card's aria-controls has a target. The content mounts
 // only while open, so a showcase starts fresh each time and its timer stops on closing.
-export default function AboutPanel({ item, isOpen, onClose, children }) {
-  function handleKeyDown(event) {
+export default function AboutPanel({ item, isOpen, onClose, children }: AboutPanelProps) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
       onClose();
     }

@@ -1,5 +1,7 @@
-// `motes` comes from createStardust; no aria-hidden here, because the stage is already hidden
-export default function Stardust({ motes }) {
+import type { StardustMote } from "../../utils/showcaseTime.ts";
+
+// No aria-hidden here, because the stage is already hidden
+export default function Stardust({ motes }: { motes: StardustMote[] }) {
   return (
     <span className="stardust">
       {motes.map((mote) => (

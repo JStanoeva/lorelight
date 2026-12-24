@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import StarGlyph from "../../home/components/StarGlyph.jsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 
 interface CatalogNoticeProps {
   headingLevel?: 2 | 3;

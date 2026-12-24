@@ -1,4 +1,21 @@
-import StarGlyph from "./StarGlyph.jsx";
+import type { KeyboardEvent, Ref } from "react";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
+import type { LoreCategory } from "../../lore/constants/categories.ts";
+import type { StarPosition } from "../utils/constellationLayout.ts";
+
+interface OrreryStarProps {
+  ref: Ref<HTMLButtonElement>;
+  category: LoreCategory;
+  star: StarPosition;
+  index: number;
+  isSelected: boolean;
+  isTabStop: boolean;
+  lensId: string;
+  lensDescriptionId: string;
+  onChoose: (index: number) => void;
+  onKeyDown: (event: KeyboardEvent, index: number) => void;
+  onFocus: (index: number) => void;
+}
 
 // orrery.css places it on the ring from --angle plus --turn (how far the wheel has turned).
 // The twinkle timing comes from the index alone, so it is the same on every render.
@@ -14,14 +31,12 @@ export default function OrreryStar({
   onChoose,
   onKeyDown,
   onFocus,
-}) {
-  const starClassName = category.starClassName ?? "text-slate-300";
-
+}: OrreryStarProps) {
   return (
     <button
       ref={ref}
       type="button"
-      className={`orrery-star ${starClassName}`}
+      className={`orrery-star ${category.starClassName}`}
       style={{
         "--angle": `${star.angle}deg`,
         "--ring": star.radius,

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
-import StarGlyph from "../../home/components/StarGlyph.jsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import "../styles/auth.css";
 
 interface AuthPanelProps {

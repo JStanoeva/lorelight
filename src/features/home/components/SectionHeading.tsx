@@ -1,7 +1,16 @@
-import StarRule from "./StarRule.jsx";
+import type { ReactNode } from "react";
+import StarRule from "./StarRule.tsx";
+
+interface SectionHeadingProps {
+  titleId: string;
+  numeral?: string;
+  eyebrow: string;
+  title: string;
+  children?: ReactNode;
+}
 
 // The numeral is hidden from screen readers, so "I" is never read out as a word
-export default function SectionHeading({ titleId, numeral, eyebrow, title, children }) {
+export default function SectionHeading({ titleId, numeral, eyebrow, title, children }: SectionHeadingProps) {
   return (
     <div className="section-heading">
       <StarRule />

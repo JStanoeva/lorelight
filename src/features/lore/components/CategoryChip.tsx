@@ -1,4 +1,4 @@
-import StarGlyph from "../../home/components/StarGlyph.jsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 
 interface CategoryChipProps {
   label: string;

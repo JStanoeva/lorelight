@@ -3,7 +3,7 @@ import { Link } from "react-router";
 // After sign-up, GuestGuard sends the new user straight to project creation.
 const CREATE_AFTER_SIGN_UP = { from: { pathname: "/projects/create" } };
 
-export default function HomeCtas({ isLoggedIn = false }) {
+export default function HomeCtas({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   if (isLoggedIn) {
     return (
       <div className="home-ctas">

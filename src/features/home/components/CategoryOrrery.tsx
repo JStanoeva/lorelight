@@ -1,15 +1,17 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { useInView } from "../../../shared/hooks/useInView.ts";
 import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
+import type { LoreCategory } from "../../lore/constants/categories.ts";
 import { ORRERY_CSS_SIZES } from "../constants/orreryGeometry.ts";
 import { useHomeMotion } from "../hooks/useHomeMotion.ts";
 import { useLinePhase } from "../hooks/useLinePhase.ts";
 import { useOrreryTurn } from "../hooks/useOrreryTurn.ts";
 import { getOrreryLayout, getStarKeyTarget } from "../utils/constellationLayout.ts";
-import OrreryEngraving from "./OrreryEngraving.jsx";
-import OrreryLens from "./OrreryLens.jsx";
-import OrreryStar from "./OrreryStar.jsx";
-import StarGlyph from "./StarGlyph.jsx";
+import OrreryEngraving from "./OrreryEngraving.tsx";
+import OrreryLens from "./OrreryLens.tsx";
+import OrreryStar from "./OrreryStar.tsx";
 import "../styles/orrery.css";
 
 // orrery.css reads this as --lens-close-time, so the lens fade and its emptying timer agree
@@ -18,20 +20,20 @@ const WHEEL_STYLE = { ...ORRERY_CSS_SIZES, "--lens-close-time": `${LENS_CLOSE_MS
 
 // Choosing a star turns the wheel until it sits under the gold mark at the top and opens its lens.
 // The stars are one Tab stop (roving tabindex); the arrow keys, Home and End move between them.
-export default function CategoryOrrery({ categories }) {
+export default function CategoryOrrery({ categories }: { categories: LoreCategory[] }) {
   const { isMotionAllowed } = useHomeMotion();
   const [setRootElement, isInView] = useInView("120px");
   const isPageVisible = useIsPageVisible();
-  const wheelRef = useRef(null);
-  const starElementsRef = useRef([]);
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const starElementsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const lensId = useId();
   const lensDescriptionId = `${lensId}-description`;
   const keyHintId = useId();
 
   const layout = useMemo(() => getOrreryLayout(categories.length), [categories.length]);
-  const [selectedIndex, setSelectedIndex] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   // Stays set briefly after closing, so the lens can fade out with its text still in it
-  const [lensIndex, setLensIndex] = useState(null);
+  const [lensIndex, setLensIndex] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState(0);
   const [isPointerOver, setIsPointerOver] = useState(false);
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
@@ -56,7 +58,7 @@ export default function CategoryOrrery({ categories }) {
     return () => clearTimeout(timerId);
   }, [selectedIndex, lensIndex]);
 
-  function openStar(index) {
+  function openStar(index: number) {
     setSelectedIndex(index);
     setLensIndex(index);
     setFocusIndex(index);
@@ -70,7 +72,7 @@ export default function CategoryOrrery({ categories }) {
     }
   }
 
-  function handleChoose(index) {
+  function handleChoose(index: number) {
     if (index === selectedIndex) {
       closeLens();
     } else {
@@ -78,7 +80,7 @@ export default function CategoryOrrery({ categories }) {
     }
   }
 
-  function handleStarKeyDown(event, index) {
+  function handleStarKeyDown(event: KeyboardEvent, index: number) {
     // Leave browser shortcuts such as Alt+← (Back) alone
     if (event.altKey || event.ctrlKey || event.metaKey) {
       return;
@@ -96,7 +98,7 @@ export default function CategoryOrrery({ categories }) {
   }
 
   // Focus returns to the chosen star, because the lens's link disappears with the lens
-  function handleWheelKeyDown(event) {
+  function handleWheelKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape" && selectedIndex !== null) {
       event.preventDefault();
       starElementsRef.current[selectedIndex]?.focus();
@@ -106,11 +108,11 @@ export default function CategoryOrrery({ categories }) {
 
   // Only keyboard focus (:focus-visible) stops the idle turn: a clicked star keeps the focus,
   // but the wheel should turn again once the pointer leaves
-  function handleFocus(event) {
+  function handleFocus(event: FocusEvent<HTMLElement>) {
     setHasKeyboardFocus(event.target.matches(":focus-visible"));
   }
 
-  function handleBlur(event) {
+  function handleBlur(event: FocusEvent<HTMLElement>) {
     if (!event.currentTarget.contains(event.relatedTarget)) {
       setHasKeyboardFocus(false);
     }

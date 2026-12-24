@@ -1,5 +1,11 @@
+export interface FaqEntry {
+  id: string;
+  question: string;
+  answer: string;
+}
+
 // Answers are plain text (no links) and must stay true to the README: update them together.
-export const FAQ_ITEMS = [
+export const FAQ_ITEMS: FaqEntry[] = [
   {
     id: "account",
     question: "Do I need an account to read lore?",

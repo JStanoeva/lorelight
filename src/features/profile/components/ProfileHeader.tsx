@@ -1,8 +1,8 @@
 import type { Ref } from "react";
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { formatShortMonthYear } from "../../../shared/utils/formatDate.ts";
-import StarGlyph from "../../home/components/StarGlyph.jsx";
 import type { ProjectSummary } from "../../projects/services/projectService.ts";
 import type { StarColor } from "../constants/starColors.ts";
 import type { Profile } from "../services/profileService.ts";

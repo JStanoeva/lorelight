@@ -1,5 +1,5 @@
 import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
-import CategoryItem from "./CategoryItem.jsx";
+import CategoryItem from "./CategoryItem.tsx";
 
 export default function CategoryList() {
   return (

@@ -1,24 +1,20 @@
-import { LORE_CATEGORIES } from "../../../lore/constants/categories.ts";
-import { STAR_PATH } from "../../constants/starPath.ts";
+import { STAR_PATH } from "../../../../shared/constants/starPath.ts";
+import { getCategory } from "../../../lore/utils/getCategory.ts";
 import { useShowcasePlayback } from "../../hooks/useShowcasePlayback.ts";
 import { createStardust, toCueList } from "../../utils/showcaseTime.ts";
-import LightOutline from "./LightOutline.jsx";
-import LightText from "./LightText.jsx";
-import ReplayButton from "./ReplayButton.jsx";
-import Stardust from "./Stardust.jsx";
+import LightOutline from "./LightOutline.tsx";
+import LightText from "./LightText.tsx";
+import ReplayButton from "./ReplayButton.tsx";
+import Stardust from "./Stardust.tsx";
 import "../../styles/showcases.css";
-
-function findCategory(value) {
-  return LORE_CATEGORIES.find((category) => category.value === value);
-}
 
 // `from` is the row a card starts in, `to` the row it moves to after the search (the two
 // "dragon" matches rise to the top)
 const RESULTS = [
-  { id: "choir", title: "The Glass Choir", category: findCategory("culture"), count: 31, from: 0, to: 2, isMatch: false },
-  { id: "ashen", title: "The Ashen Dragon", category: findCategory("creature"), count: 24, from: 1, to: 0, isMatch: true },
-  { id: "accord", title: "The Salt Accord", category: findCategory("politics"), count: 12, from: 2, to: 3, isMatch: false },
-  { id: "roads", title: "The Dragon Roads", category: findCategory("location"), count: 17, from: 3, to: 1, isMatch: true },
+  { id: "choir", title: "The Glass Choir", category: getCategory("culture"), count: 31, from: 0, to: 2, isMatch: false },
+  { id: "ashen", title: "The Ashen Dragon", category: getCategory("creature"), count: 24, from: 1, to: 0, isMatch: true },
+  { id: "accord", title: "The Salt Accord", category: getCategory("politics"), count: 12, from: 2, to: 3, isMatch: false },
+  { id: "roads", title: "The Dragon Roads", category: getCategory("location"), count: 17, from: 3, to: 1, isMatch: true },
 ];
 const PICKED_ID = "ashen";
 const MOTES = createStardust(12, 23);

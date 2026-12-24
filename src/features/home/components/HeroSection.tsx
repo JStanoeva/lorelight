@@ -1,19 +1,24 @@
 import { useCallback } from "react";
 import { Link } from "react-router";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { useInView } from "../../../shared/hooks/useInView.ts";
 import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
 import { HERO_EYEBROW_ID, SECTION_IDS } from "../constants/homeSections.ts";
 import { useHomeMotion } from "../hooks/useHomeMotion.ts";
 import { useSectionReveal } from "../hooks/useSectionReveal.ts";
-import HeroBackdrop from "./HeroBackdrop.jsx";
-import HomeCtas from "./HomeCtas.jsx";
-import KindlingTitle from "./KindlingTitle.jsx";
-import NebulaCanvas from "./NebulaCanvas.jsx";
-import StarGlyph from "./StarGlyph.jsx";
+import HeroBackdrop from "./HeroBackdrop.tsx";
+import HomeCtas from "./HomeCtas.tsx";
+import KindlingTitle from "./KindlingTitle.tsx";
+import NebulaCanvas from "./NebulaCanvas.tsx";
 import "../styles/hero.css";
 
+interface HeroSectionProps {
+  isLoggedIn?: boolean;
+  isAuthLoading?: boolean;
+}
+
 // No z-index needed: positioned children paint in DOM order (CSS sky, animated sky, scrim, text)
-export default function HeroSection({ isLoggedIn = false, isAuthLoading = false }) {
+export default function HeroSection({ isLoggedIn = false, isAuthLoading = false }: HeroSectionProps) {
   const { prefersReducedMotion, isMotionAllowed } = useHomeMotion();
   const [setHeroElement, isHeroInView] = useInView();
   const setRevealElement = useSectionReveal();
@@ -22,7 +27,7 @@ export default function HeroSection({ isLoggedIn = false, isAuthLoading = false 
 
   // Both hooks watch the same element; their setters are stable, so this ref function is too
   const setSectionElement = useCallback(
-    (element) => {
+    (element: HTMLElement | null) => {
       setHeroElement(element);
       setRevealElement(element);
     },

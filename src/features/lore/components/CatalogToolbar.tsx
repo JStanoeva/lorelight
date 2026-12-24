@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { Ref } from "react";
-import StarGlyph from "../../home/components/StarGlyph.jsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.ts";
 import type { LoreSort } from "../constants/sortOptions.ts";
 import { hasActiveFilters } from "../utils/catalogFilters.ts";

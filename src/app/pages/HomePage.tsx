@@ -1,9 +1,9 @@
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
-import AboutSection from "../../features/home/components/AboutSection.jsx";
-import CategoriesSection from "../../features/home/components/CategoriesSection.jsx";
-import ClosingCta from "../../features/home/components/ClosingCta.jsx";
-import FaqSection from "../../features/home/components/FaqSection.jsx";
-import HeroSection from "../../features/home/components/HeroSection.jsx";
+import AboutSection from "../../features/home/components/AboutSection.tsx";
+import CategoriesSection from "../../features/home/components/CategoriesSection.tsx";
+import ClosingCta from "../../features/home/components/ClosingCta.tsx";
+import FaqSection from "../../features/home/components/FaqSection.tsx";
+import HeroSection from "../../features/home/components/HeroSection.tsx";
 import HomeMotionProvider from "../../features/home/context/HomeMotionProvider.tsx";
 // Imported after the section styles the components bring in; the fade-in comes last because
 // it overrides how the sections' parts look until they have been seen

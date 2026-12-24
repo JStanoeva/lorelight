@@ -1,9 +1,18 @@
 import { Link } from "react-router";
+import type { LoreCategory } from "../../lore/constants/categories.ts";
 import { getCategoryDetails } from "../utils/getCategoryDetails.ts";
+
+interface OrreryLensProps {
+  id: string;
+  descriptionId: string;
+  // null = no star is chosen
+  category: LoreCategory | null;
+  isClosing: boolean;
+}
 
 // Keyed by category, so the content re-mounts (and fades in again) for another star. While
 // isClosing it fades out, inert so its link can't be reached; CategoryOrrery then empties it.
-export default function OrreryLens({ id, descriptionId, category, isClosing }) {
+export default function OrreryLens({ id, descriptionId, category, isClosing }: OrreryLensProps) {
   if (!category) {
     return <div id={id} className="orrery-lens" role="region" aria-label="Category" hidden />;
   }
@@ -14,7 +23,7 @@ export default function OrreryLens({ id, descriptionId, category, isClosing }) {
   return (
     <div
       id={id}
-      className={`orrery-lens ${category.starClassName ?? "text-slate-300"}`}
+      className={`orrery-lens ${category.starClassName}`}
       role="region"
       aria-labelledby={titleId}
       data-closing={isClosing ? "true" : undefined}

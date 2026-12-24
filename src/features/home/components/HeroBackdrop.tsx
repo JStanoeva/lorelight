@@ -1,5 +1,5 @@
-import HeroFlares from "./HeroFlares.jsx";
-import StarGlyph from "./StarGlyph.jsx";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
+import HeroFlares from "./HeroFlares.tsx";
 
 // CSS layers (hero.css) painted back to front in DOM order. It is the first paint and stays
 // under the animated sky (NebulaCanvas) as its fallback.

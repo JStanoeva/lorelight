@@ -1,8 +1,8 @@
 import { FAQ_ITEMS } from "../constants/faq.ts";
 import { SECTION_IDS } from "../constants/homeSections.ts";
 import { useSectionReveal } from "../hooks/useSectionReveal.ts";
-import FaqItem from "./FaqItem.jsx";
-import SectionHeading from "./SectionHeading.jsx";
+import FaqItem from "./FaqItem.tsx";
+import SectionHeading from "./SectionHeading.tsx";
 
 export default function FaqSection() {
   const setSectionElement = useSectionReveal();

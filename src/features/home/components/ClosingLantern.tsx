@@ -48,7 +48,7 @@ export default function ClosingLantern() {
 
   // Gradient ids must be unique on the page; React 19's useId values (like _r_0_) work in url(#…)
   const idPrefix = `lantern${useId()}`;
-  const paint = (id) => `url(#${idPrefix}-${id})`;
+  const paint = (id: string) => `url(#${idPrefix}-${id})`;
 
   return (
     <svg

@@ -1,16 +1,16 @@
 import { Link } from "react-router";
+import StarGlyph from "../../../shared/components/StarGlyph.tsx";
+import type { LoreCategory } from "../../lore/constants/categories.ts";
 import { getCategoryDetails } from "../utils/getCategoryDetails.ts";
-import StarGlyph from "./StarGlyph.jsx";
 
 // The link is stretched over the whole item in CSS, so the entire item is clickable.
-export default function CategoryItem({ category }) {
+export default function CategoryItem({ category }: { category: LoreCategory }) {
   const details = getCategoryDetails(category.value);
-  const starClassName = category.starClassName ?? "text-slate-300";
 
   return (
     <li className="category-item">
       <h3 className="flex items-center gap-3 text-parchment-100">
-        <StarGlyph className={`category-star ${starClassName}`} />
+        <StarGlyph className={`category-star ${category.starClassName}`} />
         {category.label}
       </h3>
       <p className="mt-2 leading-[1.7] text-parchment-300">{details.description}</p>

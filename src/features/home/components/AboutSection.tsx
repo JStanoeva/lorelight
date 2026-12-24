@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useState } from "react";
 import { ABOUT_ITEMS } from "../constants/aboutItems.ts";
+import type { AboutItemId } from "../constants/aboutItems.ts";
 import { SECTION_IDS } from "../constants/homeSections.ts";
 import { useHomeMotion } from "../hooks/useHomeMotion.ts";
 import { useSectionReveal } from "../hooks/useSectionReveal.ts";
-import AboutCard from "./AboutCard.jsx";
-import AboutPanel from "./AboutPanel.jsx";
-import SectionHeading from "./SectionHeading.jsx";
-import CreateShowcase from "./showcases/CreateShowcase.jsx";
-import ExploreShowcase from "./showcases/ExploreShowcase.jsx";
-import ShareShowcase from "./showcases/ShareShowcase.jsx";
+import AboutCard from "./AboutCard.tsx";
+import type { IconState } from "./AboutCard.tsx";
+import AboutPanel from "./AboutPanel.tsx";
+import SectionHeading from "./SectionHeading.tsx";
+import CreateShowcase from "./showcases/CreateShowcase.tsx";
+import ExploreShowcase from "./showcases/ExploreShowcase.tsx";
+import ShareShowcase from "./showcases/ShareShowcase.tsx";
 import "../styles/about.css";
 
 const SHOWCASES = {
@@ -18,16 +20,16 @@ const SHOWCASES = {
 };
 
 export default function AboutSection() {
-  const [openId, setOpenId] = useState(null);
+  const [openId, setOpenId] = useState<AboutItemId | null>(null);
   // By card id, set when the card is first seen: "tracing", or "drawn" if motion was off then
-  const [iconEntrances, setIconEntrances] = useState({});
+  const [iconEntrances, setIconEntrances] = useState<Partial<Record<AboutItemId, IconState>>>({});
   const { isMotionAllowed } = useHomeMotion();
   const setSectionElement = useSectionReveal();
 
   // Each icon traces in when its own card scrolls into view (the cards stack on phones). A
   // decision is kept, so drawn icons never vanish to trace again if motion is allowed later.
   useEffect(() => {
-    const waitingCards = new Map();
+    const waitingCards = new Map<Element, AboutItemId>();
     ABOUT_ITEMS.forEach((item) => {
       const card = document.getElementById(`about-card-${item.id}`);
       if (card && !iconEntrances[item.id]) {
@@ -42,7 +44,8 @@ export default function AboutSection() {
       (entries) => {
         const seenIds = entries
           .filter((entry) => entry.isIntersecting)
-          .map((entry) => waitingCards.get(entry.target));
+          .map((entry) => waitingCards.get(entry.target))
+          .filter((id) => id !== undefined);
         if (seenIds.length > 0) {
           const entrance = isMotionAllowed ? "tracing" : "drawn";
           setIconEntrances((current) => {
@@ -76,18 +79,18 @@ export default function AboutSection() {
     }
   }, [openId]);
 
-  function handleToggle(id) {
+  function handleToggle(id: AboutItemId) {
     setOpenId((currentId) => (currentId === id ? null : id));
   }
 
   // Focus returns to the card, so it isn't lost when the panel's content unmounts
-  function handleClose(id) {
+  function handleClose(id: AboutItemId) {
     setOpenId(null);
     document.getElementById(`about-card-${id}`)?.focus();
   }
 
   // "waiting": the lines stay hidden until the card is first seen, so they can be traced in
-  function getIconState(id) {
+  function getIconState(id: AboutItemId) {
     return iconEntrances[id] ?? (isMotionAllowed ? "waiting" : "drawn");
   }
 

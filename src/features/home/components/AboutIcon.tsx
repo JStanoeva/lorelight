@@ -1,8 +1,9 @@
-import { STAR_PATH } from "../constants/starPath.ts";
+import { STAR_PATH } from "../../../shared/constants/starPath.ts";
+import type { AboutItemId } from "../constants/aboutItems.ts";
 
 // pathLength="1" lets CSS trace the lines in; CSS selects them by class, because a selector for
 // the camel-case pathLength attribute is unreliable. --i sets the drawing order.
-function getShapes(name) {
+function getShapes(name: AboutItemId) {
   switch (name) {
     case "create":
       // A quill with a star at its tip
@@ -60,7 +61,7 @@ function getShapes(name) {
   }
 }
 
-export default function AboutIcon({ name }) {
+export default function AboutIcon({ name }: { name: AboutItemId }) {
   return (
     <svg
       viewBox="0 0 48 48"

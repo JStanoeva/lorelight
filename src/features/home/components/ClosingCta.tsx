@@ -1,9 +1,14 @@
 import { SECTION_IDS } from "../constants/homeSections.ts";
 import { useSectionReveal } from "../hooks/useSectionReveal.ts";
-import ClosingLantern from "./ClosingLantern.jsx";
-import HomeCtas from "./HomeCtas.jsx";
+import ClosingLantern from "./ClosingLantern.tsx";
+import HomeCtas from "./HomeCtas.tsx";
 
-export default function ClosingCta({ isLoggedIn = false, isAuthLoading = false }) {
+interface ClosingCtaProps {
+  isLoggedIn?: boolean;
+  isAuthLoading?: boolean;
+}
+
+export default function ClosingCta({ isLoggedIn = false, isAuthLoading = false }: ClosingCtaProps) {
   const setSectionElement = useSectionReveal();
 
   return (
