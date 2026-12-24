@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { HomeMotionContext } from "../context/HomeMotionContext.js";
+import { HomeMotionContext } from "../context/HomeMotionContext.ts";
 
 export function useHomeMotion() {
   const context = useContext(HomeMotionContext);

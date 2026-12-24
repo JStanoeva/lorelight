@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
 
 // Degrees per second: one full turn every six minutes
 const IDLE_SPEED = 1;
@@ -14,27 +15,38 @@ const MAX_FRAME_SECONDS = 0.05;
 const MIN_IDLE_WRITE_ANGLE = 0.05;
 
 // `target` ± 360° closest to `current`, so the wheel takes the short way (350° → 10° is 20°)
-function closestAngle(current, target) {
+function closestAngle(current: number, target: number) {
   const difference = ((((target - current) % 360) + 540) % 360) - 180;
   return current + difference;
 }
 
+interface OrreryTurnOptions {
+  isLooping: boolean;
+  isIdleTurning: boolean;
+  // Degrees; null = no star is chosen
+  targetAngle: number | null;
+}
+
 // The angle goes straight to the CSS variable --turn, so turning never re-renders React.
 // React never renders data-arrived (the flare's cue), so it never overwrites it.
-export function useOrreryTurn(wheelRef, { isLooping, isIdleTurning, targetAngle }) {
+export function useOrreryTurn(
+  wheelRef: RefObject<HTMLElement | null>,
+  { isLooping, isIdleTurning, targetAngle }: OrreryTurnOptions,
+) {
   const angleRef = useRef(0);
   const speedRef = useRef(0);
-  const arrivedTargetRef = useRef(null);
+  const arrivedTargetRef = useRef<number | null>(null);
 
   useEffect(() => {
     const wheel = wheelRef.current;
     if (!wheel) {
       return;
     }
+    const { dataset, style } = wheel;
 
     if (targetAngle !== arrivedTargetRef.current) {
       arrivedTargetRef.current = null;
-      delete wheel.dataset.arrived;
+      delete dataset.arrived;
     }
 
     if (!isLooping) {
@@ -43,10 +55,10 @@ export function useOrreryTurn(wheelRef, { isLooping, isIdleTurning, targetAngle 
     }
 
     let frameId = 0;
-    let previousTime = null;
-    let writtenAngle = null;
+    let previousTime: number | null = null;
+    let writtenAngle: number | null = null;
 
-    function step(time) {
+    function step(time: number) {
       const seconds =
         previousTime === null ? 0 : Math.min((time - previousTime) / 1000, MAX_FRAME_SECONDS);
       previousTime = time;
@@ -65,7 +77,7 @@ export function useOrreryTurn(wheelRef, { isLooping, isIdleTurning, targetAngle 
         const distance = Math.abs(goal - angle);
         if (distance < ARRIVAL_ANGLE && arrivedTargetRef.current !== targetAngle) {
           arrivedTargetRef.current = targetAngle;
-          wheel.dataset.arrived = "true";
+          dataset.arrived = "true";
         }
         if (distance < 0.05 && Math.abs(speed) < 0.5) {
           angle = goal;
@@ -92,7 +104,7 @@ export function useOrreryTurn(wheelRef, { isLooping, isIdleTurning, targetAngle 
       const hasMovedVisibly =
         writtenAngle === null || Math.abs(angle - writtenAngle) >= MIN_IDLE_WRITE_ANGLE;
       if (targetAngle !== null || isSettled || hasMovedVisibly) {
-        wheel.style.setProperty("--turn", `${angle.toFixed(3)}deg`);
+        style.setProperty("--turn", `${angle.toFixed(3)}deg`);
         writtenAngle = angle;
       }
 

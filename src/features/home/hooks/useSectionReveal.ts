@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useHomeMotion } from "./useHomeMotion.js";
+import { useHomeMotion } from "./useHomeMotion.ts";
 
 // Gap between parts that come into view together
 const STEP_MS = 130;
@@ -10,7 +10,7 @@ const FADE_MS = 2200;
 
 // Revealing a part can start its own transitions, so they jump to their end. Animations are left
 // alone: the title's kindling always plays out, and endless ones have no end.
-function showAtOnce(part) {
+function showAtOnce(part: HTMLElement) {
   part.dataset.reveal = "shown";
   // getAnimations() flushes styles first, so it sees the transitions this change just started
   part.getAnimations({ subtree: true }).forEach((animation) => {
@@ -24,14 +24,16 @@ function showAtOnce(part) {
 // (no React state): unset = hidden, "fading" after --reveal-delay, then "shown".
 export function useSectionReveal() {
   const { isMotionAllowed } = useHomeMotion();
-  const [element, setElement] = useState(null);
+  const [element, setElement] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!element) {
       return;
     }
 
-    const waitingParts = element.querySelectorAll("[data-reveal-item]:not([data-reveal])");
+    const waitingParts = element.querySelectorAll<HTMLElement>(
+      "[data-reveal-item]:not([data-reveal])",
+    );
 
     // Motion off: nothing waits hidden, so no content pops in while scrolling
     if (!isMotionAllowed) {
@@ -40,10 +42,10 @@ export function useSectionReveal() {
     }
 
     let nextStartTime = 0;
-    const fadingParts = new Set();
-    const timeoutIds = [];
+    const fadingParts = new Set<HTMLElement>();
+    const timeoutIds: number[] = [];
 
-    function finish(part) {
+    function finish(part: HTMLElement) {
       part.dataset.reveal = "shown";
       fadingParts.delete(part);
     }
@@ -55,6 +57,9 @@ export function useSectionReveal() {
         entries
           .filter((entry) => entry.isIntersecting)
           .forEach(({ target: part }) => {
+            if (!(part instanceof HTMLElement)) {
+              return;
+            }
             observer.unobserve(part);
             const delay = Math.max(0, nextStartTime - now);
             const step = part.dataset.revealItem === "row" ? ROW_STEP_MS : STEP_MS;
@@ -71,8 +76,9 @@ export function useSectionReveal() {
     waitingParts.forEach((part) => observer.observe(part));
 
     // A focused part shows at once, so the focus ring never sits on a hidden part
-    function handleFocusIn(event) {
-      const part = event.target.closest("[data-reveal-item]");
+    function handleFocusIn({ target }: FocusEvent) {
+      const part =
+        target instanceof Element ? target.closest<HTMLElement>("[data-reveal-item]") : null;
       if (part && part.dataset.reveal !== "shown") {
         observer.unobserve(part);
         fadingParts.delete(part);

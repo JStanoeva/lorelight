@@ -1,7 +1,7 @@
 import { LORE_CATEGORIES } from "../../../lore/constants/categories.ts";
-import { STAR_PATH } from "../../constants/starPath.js";
-import { useShowcasePlayback } from "../../hooks/useShowcasePlayback.js";
-import { createStardust, getStepState, toCueList } from "../../utils/showcaseTime.js";
+import { STAR_PATH } from "../../constants/starPath.ts";
+import { useShowcasePlayback } from "../../hooks/useShowcasePlayback.ts";
+import { createStardust, getStepState, toCueList } from "../../utils/showcaseTime.ts";
 import StarGlyph from "../StarGlyph.jsx";
 import LightOutline from "./LightOutline.jsx";
 import ReplayButton from "./ReplayButton.jsx";

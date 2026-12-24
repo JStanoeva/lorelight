@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { getCategoryDetails } from "../utils/getCategoryDetails.js";
+import { getCategoryDetails } from "../utils/getCategoryDetails.ts";
 
 // Keyed by category, so the content re-mounts (and fades in again) for another star. While
 // isClosing it fades out, inert so its link can't be reached; CategoryOrrery then empties it.

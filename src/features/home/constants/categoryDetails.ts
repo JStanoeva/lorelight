@@ -1,4 +1,9 @@
-export const CATEGORY_DETAILS = {
+interface CategoryDetails {
+  description: string;
+  examples: string[];
+}
+
+export const CATEGORY_DETAILS: Record<string, CategoryDetails> = {
   character: {
     description:
       "The people who drive your story: heroes, villains, rulers and everyone in between.",
@@ -109,7 +114,7 @@ export const CATEGORY_DETAILS = {
   },
 };
 
-export const DEFAULT_CATEGORY_DETAILS = {
+export const DEFAULT_CATEGORY_DETAILS: CategoryDetails = {
   description: "Lore that creators have filed under this category.",
   examples: [],
 };

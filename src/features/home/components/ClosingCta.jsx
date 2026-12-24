@@ -1,5 +1,5 @@
-import { SECTION_IDS } from "../constants/homeSections.js";
-import { useSectionReveal } from "../hooks/useSectionReveal.js";
+import { SECTION_IDS } from "../constants/homeSections.ts";
+import { useSectionReveal } from "../hooks/useSectionReveal.ts";
 import ClosingLantern from "./ClosingLantern.jsx";
 import HomeCtas from "./HomeCtas.jsx";
 

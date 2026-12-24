@@ -1,4 +1,4 @@
-import { STAR_PATH } from "../constants/starPath.js";
+import { STAR_PATH } from "../constants/starPath.ts";
 
 // pathLength="1" lets CSS trace the lines in; CSS selects them by class, because a selector for
 // the camel-case pathLength attribute is unreliable. --i sets the drawing order.

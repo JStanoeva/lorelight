@@ -1,4 +1,4 @@
-import { STAR_PATH } from "../constants/starPath.js";
+import { STAR_PATH } from "../constants/starPath.ts";
 
 export default function StarGlyph({ className }) {
   return (

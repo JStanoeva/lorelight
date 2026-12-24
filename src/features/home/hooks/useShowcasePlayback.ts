@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInView } from "../../../shared/hooks/useInView.ts";
 import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
-import { useHomeMotion } from "./useHomeMotion.js";
+import { useHomeMotion } from "./useHomeMotion.ts";
 
 // The bottom 15% of the screen doesn't count as on screen yet
 const STAGE_MARGIN = "0px 0px -15% 0px";
 
+interface ShowcaseScript {
+  // All in ms
+  cues: number[];
+  finalCue: number;
+  loopMs: number;
+}
+
+interface PausedWait {
+  time: number;
+  runId: number;
+  wait: number;
+}
+
 // Plays a showcase script: waits for the next of `cues` (ms) with one timeout at a time, then
 // stores it as `time`; CSS animates each change. A pause keeps the time left until the next cue.
-export function useShowcasePlayback({ cues, finalCue, loopMs }) {
+export function useShowcasePlayback({ cues, finalCue, loopMs }: ShowcaseScript) {
   const { isMotionAllowed, prefersReducedMotion } = useHomeMotion();
   const [setStageElement, isInView] = useInView(STAGE_MARGIN);
   const isPageVisible = useIsPageVisible();
@@ -17,7 +30,7 @@ export function useShowcasePlayback({ cues, finalCue, loopMs }) {
   const [isStill, setIsStill] = useState(false);
   // Bumped by Replay and used as a key, so every CSS animation restarts
   const [runId, setRunId] = useState(0);
-  const pausedWaitRef = useRef(null);
+  const pausedWaitRef = useRef<PausedWait | null>(null);
 
   // A still of the finished picture under reduced motion. A guarded setState during render is
   // allowed: React re-renders first.

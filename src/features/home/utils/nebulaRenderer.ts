@@ -1,4 +1,4 @@
-import { FRAGMENT_SHADER, MAX_TEXT_BOXES, VERTEX_SHADER } from "../shaders/nebula.js";
+import { FRAGMENT_SHADER, MAX_TEXT_BOXES, VERTEX_SHADER } from "../shaders/nebula.ts";
 
 // Soft nebulae paint at a lower resolution and CSS stretches them; dense screens are capped too
 const MAX_PIXEL_RATIO = 1.5;
@@ -24,16 +24,16 @@ const TEXT_SELECTOR = "[data-sky-guard], .home-ctas";
 const NO_BOX = [-100000, -100000, 0, 0];
 
 // The CSS `translate` in px: text slides while fading in, so boxes are measured where it settles
-function readTranslate(element) {
+function readTranslate(element: Element) {
   const [x, y] = getComputedStyle(element).translate.split(" ").map(parseFloat);
   return { x: Number.isFinite(x) ? x : 0, y: Number.isFinite(y) ? y : 0 };
 }
 
 // Each box as (centre x, centre y, half width, half height) in CSS px from the hero's bottom-left
-function measureTextBoxes(hero) {
+function measureTextBoxes(hero: HTMLElement) {
   const heroRect = hero.getBoundingClientRect();
   const elements = Array.from(hero.querySelectorAll(TEXT_SELECTOR)).slice(0, MAX_TEXT_BOXES);
-  const boxes = [];
+  const boxes: number[] = [];
   for (let index = 0; index < MAX_TEXT_BOXES; index += 1) {
     const element = elements[index];
     if (!element) {
@@ -52,17 +52,22 @@ function measureTextBoxes(hero) {
   return new Float32Array(boxes);
 }
 
-function readPercent(style, name, fallback) {
+function readPercent(style: CSSStyleDeclaration, name: string, fallback: number) {
   const value = parseFloat(style.getPropertyValue(name));
   return Number.isFinite(value) ? value / 100 : fallback;
 }
 
-function readPercentPair(style, name, fallback) {
+function readPercentPair(style: CSSStyleDeclaration, name: string, fallback: number[]) {
   const parts = style.getPropertyValue(name).trim().split(/\s+/).map(parseFloat);
   return parts.length === 2 && parts.every(Number.isFinite) ? [parts[0] / 100, parts[1] / 100] : fallback;
 }
 
-function readLength(style, name, fallback, rootFontSize) {
+function readLength(
+  style: CSSStyleDeclaration,
+  name: string,
+  fallback: number,
+  rootFontSize: number,
+) {
   const raw = style.getPropertyValue(name).trim();
   const value = parseFloat(raw);
   if (!Number.isFinite(value)) {
@@ -71,7 +76,7 @@ function readLength(style, name, fallback, rootFontSize) {
   return raw.endsWith("rem") ? value * rootFontSize : value;
 }
 
-function readSkyLayout(hero, rootFontSize) {
+function readSkyLayout(hero: HTMLElement, rootFontSize: number) {
   const style = getComputedStyle(hero);
   const isCompact = window.matchMedia(COMPACT_QUERY).matches;
   return {
@@ -87,13 +92,16 @@ function readSkyLayout(hero, rootFontSize) {
 }
 
 // Share of the CSS light the sky still paints: 1 during the hold, then a smoothstep down to 0
-function getIntro(seconds) {
+function getIntro(seconds: number) {
   const progress = Math.min(Math.max((seconds - INTRO_HOLD_SECONDS) / INTRO_SECONDS, 0), 1);
   return 1 - progress * progress * (3 - 2 * progress);
 }
 
-function compileShader(gl, type, source) {
+function compileShader(gl: WebGLRenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
+  if (!shader) {
+    return null;
+  }
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
@@ -105,7 +113,7 @@ function compileShader(gl, type, source) {
   return shader;
 }
 
-function createProgram(gl) {
+function createProgram(gl: WebGLRenderingContext) {
   const vertexShader = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
   const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
   if (!vertexShader || !fragmentShader) {
@@ -128,20 +136,23 @@ function createProgram(gl) {
 
 // Returns { start, stop, setIsStill, destroy }, or null without WebGL (the CSS painting stays).
 // All per-frame work happens here, outside React, so painting never re-renders a component.
-export function createNebulaRenderer(host) {
-  const hero = host.closest(".hero");
+export function createNebulaRenderer(host: HTMLElement) {
+  const heroElement = host.closest<HTMLElement>(".hero");
   const canvas = document.createElement("canvas");
   canvas.className = "nebula-canvas";
-  const gl = canvas.getContext("webgl", {
+  const context = canvas.getContext("webgl", {
     alpha: false, // the sky is opaque, which is cheaper to put on screen
     antialias: false,
     depth: false,
     stencil: false,
     powerPreference: "low-power",
   });
-  if (!hero || !gl) {
+  if (!heroElement || !context) {
     return null;
   }
+  // New names, so the functions below know that neither can be null
+  const hero = heroElement;
+  const gl = context;
   const program = createProgram(gl);
   if (!program) {
     // Hand the unused context back at once instead of waiting for the garbage collector
@@ -173,11 +184,11 @@ export function createNebulaRenderer(host) {
   let heroWidth = 1;
   let heroHeight = 1;
   let rootFontSize = 16;
-  let layout = null;
-  let textBoxes = null;
+  let layout: ReturnType<typeof readSkyLayout> | null = null;
+  let textBoxes: Float32Array | null = null;
   let elapsed = 0; // seconds, counted only while the sky runs
   let scroll = 0; // 0 to 1: how far the page is scrolled past the hero
-  let lastFrameTime = null;
+  let lastFrameTime: number | null = null;
   let frameId = 0;
   let readyFrameId = 0;
   let isRunning = false;
@@ -205,7 +216,7 @@ export function createNebulaRenderer(host) {
   }
 
   function draw() {
-    if (isLost) {
+    if (isLost || !layout || !textBoxes) {
       return;
     }
     // A still shows the sky's own light and no embers (a frozen ember would look like a dash)
@@ -234,7 +245,7 @@ export function createNebulaRenderer(host) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  function checkSpeed(seconds) {
+  function checkSpeed(seconds: number) {
     checkedFrames += 1;
     checkedSeconds += seconds;
     if (checkedSeconds < SPEED_CHECK_SECONDS) {
@@ -247,7 +258,7 @@ export function createNebulaRenderer(host) {
     }
   }
 
-  function frame(now) {
+  function frame(now: number) {
     frameId = requestAnimationFrame(frame);
     const seconds = lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, MAX_FRAME_SECONDS);
     lastFrameTime = now;
@@ -284,13 +295,13 @@ export function createNebulaRenderer(host) {
     cancelAnimationFrame(frameId);
   }
 
-  function setIsStill(value) {
+  function setIsStill(value: boolean) {
     isStill = value;
     draw();
   }
 
   // Only a real mouse stirs the sky; touch scrolling shouldn't
-  function handlePointerMove(event) {
+  function handlePointerMove(event: PointerEvent) {
     if (event.pointerType !== "mouse") {
       return;
     }

@@ -1,6 +1,6 @@
 import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
-import { SECTION_IDS } from "../constants/homeSections.js";
-import { useSectionReveal } from "../hooks/useSectionReveal.js";
+import { SECTION_IDS } from "../constants/homeSections.ts";
+import { useSectionReveal } from "../hooks/useSectionReveal.ts";
 import CategoryList from "./CategoryList.jsx";
 import CategoryOrrery from "./CategoryOrrery.jsx";
 import SectionHeading from "./SectionHeading.jsx";

@@ -1,4 +1,4 @@
-import { STAR_PATH } from "../../home/constants/starPath.js";
+import { STAR_PATH } from "../../home/constants/starPath.ts";
 import { METER_STARS } from "../constants/strengthMeter.ts";
 import { PASSWORD_RULE_COUNT } from "../utils/authValidation.ts";
 

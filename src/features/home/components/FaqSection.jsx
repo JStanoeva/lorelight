@@ -1,6 +1,6 @@
-import { FAQ_ITEMS } from "../constants/faq.js";
-import { SECTION_IDS } from "../constants/homeSections.js";
-import { useSectionReveal } from "../hooks/useSectionReveal.js";
+import { FAQ_ITEMS } from "../constants/faq.ts";
+import { SECTION_IDS } from "../constants/homeSections.ts";
+import { useSectionReveal } from "../hooks/useSectionReveal.ts";
 import FaqItem from "./FaqItem.jsx";
 import SectionHeading from "./SectionHeading.jsx";
 

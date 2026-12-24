@@ -1,4 +1,4 @@
-import { HERO_FLARES } from "../constants/heroFlares.js";
+import { HERO_FLARES } from "../constants/heroFlares.ts";
 import StarGlyph from "./StarGlyph.jsx";
 
 // HeroBackdrop paints them into the CSS sky, and NebulaCanvas paints them again above the

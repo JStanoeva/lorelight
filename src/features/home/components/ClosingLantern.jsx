@@ -31,8 +31,8 @@ import {
   STAR_GLOW_RADIUS,
   STAR_OUTLINE,
   VIEWBOX,
-} from "../constants/lanternShapes.js";
-import { useHomeMotion } from "../hooks/useHomeMotion.js";
+} from "../constants/lanternShapes.ts";
+import { useHomeMotion } from "../hooks/useHomeMotion.ts";
 import "../styles/closing-lantern.css";
 
 const UNLIT_GLASS = "#1b1045";

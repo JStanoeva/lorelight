@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useInView } from "../../../shared/hooks/useInView.ts";
 import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
-import { ORRERY_CSS_SIZES } from "../constants/orreryGeometry.js";
-import { useHomeMotion } from "../hooks/useHomeMotion.js";
-import { useLinePhase } from "../hooks/useLinePhase.js";
-import { useOrreryTurn } from "../hooks/useOrreryTurn.js";
-import { getOrreryLayout, getStarKeyTarget } from "../utils/constellationLayout.js";
+import { ORRERY_CSS_SIZES } from "../constants/orreryGeometry.ts";
+import { useHomeMotion } from "../hooks/useHomeMotion.ts";
+import { useLinePhase } from "../hooks/useLinePhase.ts";
+import { useOrreryTurn } from "../hooks/useOrreryTurn.ts";
+import { getOrreryLayout, getStarKeyTarget } from "../utils/constellationLayout.ts";
 import OrreryEngraving from "./OrreryEngraving.jsx";
 import OrreryLens from "./OrreryLens.jsx";
 import OrreryStar from "./OrreryStar.jsx";

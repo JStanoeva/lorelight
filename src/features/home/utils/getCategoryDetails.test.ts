@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
-import { DEFAULT_CATEGORY_DETAILS } from "../constants/categoryDetails.js";
-import { getCategoryDetails } from "./getCategoryDetails.js";
+import { DEFAULT_CATEGORY_DETAILS } from "../constants/categoryDetails.ts";
+import { getCategoryDetails } from "./getCategoryDetails.ts";
 
 describe("getCategoryDetails", () => {
   it("returns a category's own description and examples", () => {
@@ -24,6 +24,6 @@ describe("getCategoryDetails", () => {
 
   it("uses the generic copy for a category without its own, such as one added later", () => {
     expect(getCategoryDetails("magic")).toBe(DEFAULT_CATEGORY_DETAILS);
-    expect(getCategoryDetails(undefined)).toBe(DEFAULT_CATEGORY_DETAILS);
+    expect(getCategoryDetails("")).toBe(DEFAULT_CATEGORY_DETAILS);
   });
 });

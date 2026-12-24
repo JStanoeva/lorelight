@@ -1,6 +1,22 @@
+export interface StarPosition {
+  angle: number;
+  radius: number;
+  x: number;
+  y: number;
+}
+
+export interface OrreryLayout {
+  stars: StarPosition[];
+  // Each line joins two stars, by index
+  lines: [number, number][];
+}
+
 // Angles are degrees clockwise from the top, radius a share of the ring, x/y a unit circle with
 // y down. Past `maxPerRing`, every other star moves to an inner track so the names never crowd.
-export function getOrreryLayout(count, { maxPerRing = 16, innerTrack = 0.86 } = {}) {
+export function getOrreryLayout(
+  count: number,
+  { maxPerRing = 16, innerTrack = 0.86 } = {},
+): OrreryLayout {
   if (count <= 0) {
     return { stars: [], lines: [] };
   }
@@ -16,7 +32,7 @@ export function getOrreryLayout(count, { maxPerRing = 16, innerTrack = 0.86 } = 
     return { angle, radius, x: radius * Math.sin(radians), y: -radius * Math.cos(radians) };
   });
 
-  let lines = [];
+  let lines: OrreryLayout["lines"] = [];
   if (count === 2) {
     lines = [[0, 1]];
   } else if (count > 2) {
@@ -27,11 +43,16 @@ export function getOrreryLayout(count, { maxPerRing = 16, innerTrack = 0.86 } = 
 }
 
 // The arc between two neighbour stars; ringRadius is in SVG units, bow > 1 pushes it outwards
-export function getNeighbourArcPath(from, to, ringRadius, bow = 1.13) {
+export function getNeighbourArcPath(
+  from: StarPosition,
+  to: StarPosition,
+  ringRadius: number,
+  bow = 1.13,
+) {
   const turn = (((to.angle - from.angle) % 360) + 360) % 360;
   const midAngle = ((from.angle + turn / 2) * Math.PI) / 180;
   const controlRadius = ringRadius * bow * ((from.radius + to.radius) / 2);
-  const round = (value) => value.toFixed(2);
+  const round = (value: number) => value.toFixed(2);
 
   return [
     `M ${round(from.x * ringRadius)} ${round(from.y * ringRadius)}`,
@@ -40,7 +61,7 @@ export function getNeighbourArcPath(from, to, ringRadius, bow = 1.13) {
   ].join(" ");
 }
 
-export function getStarKeyTarget(key, index, count) {
+export function getStarKeyTarget(key: string, index: number, count: number) {
   if (key === "ArrowRight" || key === "ArrowDown") {
     return (index + 1) % count;
   }

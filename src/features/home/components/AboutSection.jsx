@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
-import { ABOUT_ITEMS } from "../constants/aboutItems.js";
-import { SECTION_IDS } from "../constants/homeSections.js";
-import { useHomeMotion } from "../hooks/useHomeMotion.js";
-import { useSectionReveal } from "../hooks/useSectionReveal.js";
+import { ABOUT_ITEMS } from "../constants/aboutItems.ts";
+import { SECTION_IDS } from "../constants/homeSections.ts";
+import { useHomeMotion } from "../hooks/useHomeMotion.ts";
+import { useSectionReveal } from "../hooks/useSectionReveal.ts";
 import AboutCard from "./AboutCard.jsx";
 import AboutPanel from "./AboutPanel.jsx";
 import SectionHeading from "./SectionHeading.jsx";

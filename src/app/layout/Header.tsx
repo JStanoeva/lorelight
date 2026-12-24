@@ -7,7 +7,7 @@ import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import {
   HERO_EYEBROW_ID,
   HOME_SPY_SECTION_IDS,
-} from "../../features/home/constants/homeSections.js";
+} from "../../features/home/constants/homeSections.ts";
 import GuestNavLinks from "./GuestNavLinks.tsx";
 import HomeSectionLinks from "./HomeSectionLinks.tsx";
 import UserNavLinks from "./UserNavLinks.tsx";

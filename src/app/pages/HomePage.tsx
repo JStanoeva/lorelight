@@ -4,7 +4,7 @@ import CategoriesSection from "../../features/home/components/CategoriesSection.
 import ClosingCta from "../../features/home/components/ClosingCta.jsx";
 import FaqSection from "../../features/home/components/FaqSection.jsx";
 import HeroSection from "../../features/home/components/HeroSection.jsx";
-import HomeMotionProvider from "../../features/home/context/HomeMotionProvider.jsx";
+import HomeMotionProvider from "../../features/home/context/HomeMotionProvider.tsx";
 // Imported after the section styles the components bring in; the fade-in comes last because
 // it overrides how the sections' parts look until they have been seen
 import "../../features/home/styles/home.css";

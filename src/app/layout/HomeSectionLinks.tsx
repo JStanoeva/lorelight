@@ -1,4 +1,4 @@
-import { HOME_SECTIONS } from "../../features/home/constants/homeSections.js";
+import { HOME_SECTIONS } from "../../features/home/constants/homeSections.ts";
 
 interface HomeSectionLinksProps {
   activeSectionId: string;

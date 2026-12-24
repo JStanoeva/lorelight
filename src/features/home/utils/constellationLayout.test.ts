@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getOrreryLayout, getStarKeyTarget } from "./constellationLayout.js";
+import { getOrreryLayout, getStarKeyTarget } from "./constellationLayout.ts";
 
 describe("getOrreryLayout", () => {
   it("places one star for each of 12, 13 and 14 categories, joined in a closed ring", () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { createNebulaRenderer } from "../utils/nebulaRenderer.js";
+import { createNebulaRenderer } from "../utils/nebulaRenderer.ts";
 import HeroFlares from "./HeroFlares.jsx";
 import StarGlyph from "./StarGlyph.jsx";
 import "../styles/nebula.css";

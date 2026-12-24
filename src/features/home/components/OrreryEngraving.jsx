@@ -6,8 +6,8 @@ import {
   LIMB_INNER,
   LIMB_OUTER,
   STAR_RING,
-} from "../constants/orreryGeometry.js";
-import { getNeighbourArcPath } from "../utils/constellationLayout.js";
+} from "../constants/orreryGeometry.ts";
+import { getNeighbourArcPath } from "../utils/constellationLayout.ts";
 
 const VIEW_BOX = "-500 -500 1000 1000";
 // Fine graduation on the fixed outer ring: a tick every 5°, a longer one every 30°

@@ -1,7 +1,17 @@
 import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 
-// `id` also picks each card's icon and showcase.
-export const ABOUT_ITEMS = [
+export interface AboutItem {
+  // Also picks the card's icon and showcase
+  id: "create" | "share" | "explore";
+  title: string;
+  summary: string;
+  lead: string;
+  body: string;
+  points: string[];
+  link?: { to: string; label: string };
+}
+
+export const ABOUT_ITEMS: AboutItem[] = [
   {
     id: "create",
     title: "Create",

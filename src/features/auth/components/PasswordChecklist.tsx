@@ -1,4 +1,4 @@
-import { STAR_PATH } from "../../home/constants/starPath.js";
+import { STAR_PATH } from "../../home/constants/starPath.ts";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_RULE_COUNT,

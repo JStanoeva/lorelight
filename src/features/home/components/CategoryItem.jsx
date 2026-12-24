@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { getCategoryDetails } from "../utils/getCategoryDetails.js";
+import { getCategoryDetails } from "../utils/getCategoryDetails.ts";
 import StarGlyph from "./StarGlyph.jsx";
 
 // The link is stretched over the whole item in CSS, so the entire item is clickable.
