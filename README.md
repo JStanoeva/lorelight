@@ -118,13 +118,14 @@ The quickest way to explore Lorelight is the [live app](https://lorelight.vercel
 
 ### Available Scripts
 
-| Command           | Description                             |
-| ----------------- | --------------------------------------- |
-| `npm run dev`     | Starts the development server           |
-| `npm run build`   | Creates the production build in `dist/` |
-| `npm run preview` | Serves the production build locally     |
-| `npm run lint`    | Checks the code with ESLint             |
-| `npm test`        | Runs the unit tests once with Vitest    |
+| Command             | Description                                                    |
+| ------------------- | -------------------------------------------------------------- |
+| `npm run dev`       | Starts the development server                                  |
+| `npm run build`     | Checks the types, then creates the production build in `dist/` |
+| `npm run preview`   | Serves the production build locally                            |
+| `npm run typecheck` | Checks the types with TypeScript                               |
+| `npm run lint`      | Checks the code with ESLint                                    |
+| `npm test`          | Runs the unit tests once with Vitest                           |
 
 ---
 
@@ -134,7 +135,7 @@ For the curious, here's what holds the lanterns up.
 
 ### Tech Stack
 
-- **Frontend:** React 19, JavaScript (moving to TypeScript), Vite, React Router 8 (declarative routes in `App.tsx`)
+- **Frontend:** React 19, TypeScript, Vite, React Router 8 (declarative routes in `App.tsx`)
 - **Styling:** Tailwind CSS 4 and external CSS files
 - **Backend:** Supabase (PostgreSQL, Auth, Row Level Security), used through the Supabase JavaScript client
 - **Deployment:** Vercel (frontend), Supabase (backend)
@@ -174,7 +175,7 @@ A feature folder can have:
 - `shaders/`: the code that draws the Home page's animated sky (in `home`)
 - `utils/`, `constants/`: helpers and fixed values
 
-Unit tests sit next to the file they test and end in `.test.js` or `.test.ts` (for example `src/features/lore/utils/tags.test.ts`). They check plain helper functions, such as the validation rules, without a browser or Supabase.
+Unit tests sit next to the file they test and end in `.test.ts` (for example `src/features/lore/utils/tags.test.ts`). They check plain helper functions, such as the validation rules, without a browser or Supabase.
 
 `lore/` is its own feature next to `projects/` because lore also appears in the catalog, the Constellation and profiles. `shared/` never imports from `features/`.
 
