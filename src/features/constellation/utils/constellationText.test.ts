@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSavedCount, getBoardCountText, getThreadHint } from "./constellationText.js";
+import { formatSavedCount, getBoardCountText, getThreadHint } from "./constellationText.ts";
 
 describe("formatSavedCount", () => {
   it("uses the singular for exactly one entry", () => {

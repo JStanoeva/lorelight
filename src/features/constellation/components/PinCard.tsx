@@ -1,4 +1,5 @@
 import { useRef, useState, useTransition } from "react";
+import type { Ref } from "react";
 import { Link } from "react-router";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
@@ -6,12 +7,22 @@ import { formatDate } from "../../../shared/utils/formatDate.ts";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import LorePlaceholder from "../../lore/components/LorePlaceholder.tsx";
 import { getCategory } from "../../lore/utils/getCategory.ts";
-import { getConstellationErrorMessage } from "../utils/constellationErrors.js";
-import StarPin from "./StarPin.jsx";
+import type { SavedEntry } from "../services/constellationService.ts";
+import { getConstellationErrorMessage } from "../utils/constellationErrors.ts";
+import StarPin from "./StarPin.tsx";
 import "../../../shared/styles/creator-link.css";
 
+interface PinCardProps {
+  entry: SavedEntry;
+  isOwner: boolean;
+  isHighlighted?: boolean;
+  linkRef?: Ref<HTMLAnchorElement>;
+  onRemove?: (loreId: string) => Promise<void>;
+  onRemoved?: (entry: SavedEntry) => void;
+}
+
 // No optimistic removal: the card shows it's pending and leaves only once the database confirms
-export default function PinCard({ entry, isOwner, isHighlighted, linkRef, onRemove, onRemoved }) {
+export default function PinCard({ entry, isOwner, isHighlighted, linkRef, onRemove, onRemoved }: PinCardProps) {
   const category = getCategory(entry.category);
   const authorName = entry.author?.display_name ?? "Unknown creator";
   const [isPending, startTransition] = useTransition();
@@ -22,7 +33,7 @@ export default function PinCard({ entry, isOwner, isHighlighted, linkRef, onRemo
   const isRequestingRef = useRef(false);
 
   function handleRemove() {
-    if (isPending || isRequestingRef.current) {
+    if (!onRemove || isPending || isRequestingRef.current) {
       return;
     }
 
@@ -35,7 +46,7 @@ export default function PinCard({ entry, isOwner, isHighlighted, linkRef, onRemo
         await onRemove(entry.id);
         // Updates after an await need startTransition again to join the transition, so the list
         // change shows up together with the end of isPending
-        startTransition(() => onRemoved(entry));
+        startTransition(() => onRemoved?.(entry));
       } catch (error) {
         startTransition(() => {
           setErrorMessage(

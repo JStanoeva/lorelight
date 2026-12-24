@@ -1,7 +1,7 @@
 import { useId, useMemo } from "react";
-import { STAR_TILE, createStarTile, fourPointStarPath } from "../utils/pinLayout.js";
+import { STAR_TILE, createStarTile, fourPointStarPath } from "../utils/pinLayout.ts";
 
-export default function BoardStars({ seed }) {
+export default function BoardStars({ seed }: { seed: string }) {
   // React 19's ids (like _r_0_) can go straight into url(#…)
   const patternId = `board-stars${useId()}`;
   // The board re-renders on every hover; recompute the stars only for a new seed

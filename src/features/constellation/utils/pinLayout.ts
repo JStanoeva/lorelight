@@ -1,4 +1,5 @@
 import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts";
+import type { Random } from "../../../shared/utils/seededRandom.ts";
 
 // Seeded by an entry id or the owner's id, so a card keeps its tilt and a board its stars
 
@@ -13,16 +14,16 @@ const MAX_DROP = 1.25;
 // The star field is one tile, repeated over the whole board by an SVG <pattern>
 export const STAR_TILE = { width: 560, height: 480 };
 
-function round(value) {
+function round(value: number) {
   return Math.round(value * 100) / 100;
 }
 
-function between(random, min, max) {
+function between(random: Random, min: number, max: number) {
   return min + random() * (max - min);
 }
 
 // SVG path of a four-point star with curved sides, centred on x, y.
-export function fourPointStarPath(x, y, size) {
+export function fourPointStarPath(x: number, y: number, size: number) {
   const waist = size * 0.2;
   return [
     `M${round(x)} ${round(y - size)}`,
@@ -36,7 +37,7 @@ export function fourPointStarPath(x, y, size) {
 // The star-pin's glyph, drawn around 0, 0 in a 24-unit box
 export const PIN_STAR_PATH = fourPointStarPath(0, 0, 10);
 
-export function getPinLayout(entryId) {
+export function getPinLayout(entryId: string) {
   const random = createRandom(hashString(`pin-${entryId}`));
   const side = random() < 0.5 ? -1 : 1;
   return {
@@ -45,7 +46,7 @@ export function getPinLayout(entryId) {
   };
 }
 
-export function createStarTile(seed) {
+export function createStarTile(seed: string) {
   const random = createRandom(hashString(`tile-${seed}`));
   const dust = [];
   for (let index = 0; index < 52; index += 1) {

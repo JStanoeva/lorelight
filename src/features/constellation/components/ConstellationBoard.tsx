@@ -4,15 +4,40 @@ import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import CategoryChips from "../../lore/components/CategoryChips.tsx";
 import { getCategory } from "../../lore/utils/getCategory.ts";
-import { getBoardCountText } from "../utils/constellationText.js";
-import { countByCategory } from "../utils/threads.js";
-import BoardFrame from "./BoardFrame.jsx";
-import BoardNotice from "./BoardNotice.jsx";
-import EmptyBoardNotice from "./EmptyBoardNotice.jsx";
-import PinBoard from "./PinBoard.jsx";
+import type { SavedEntry } from "../services/constellationService.ts";
+import { getBoardCountText } from "../utils/constellationText.ts";
+import { countByCategory } from "../utils/threads.ts";
+import BoardFrame from "./BoardFrame.tsx";
+import BoardNotice from "./BoardNotice.tsx";
+import EmptyBoardNotice from "./EmptyBoardNotice.tsx";
+import PinBoard from "./PinBoard.tsx";
 import "../styles/constellation.css";
 
 const CHIPS_LABEL = "Filter by category";
+
+interface BoardProps {
+  entries: SavedEntry[];
+  isLoading: boolean;
+  error: unknown;
+  onRetry?: () => void;
+  ownerId: string;
+  category: string;
+  onCategoryChange: (category: string) => void;
+}
+
+interface OwnerBoardProps extends BoardProps {
+  isOwner: true;
+  ownerName?: undefined;
+  onRemove: (loreId: string) => Promise<void>;
+  onRemoved: (loreId: string) => void;
+}
+
+interface VisitorBoardProps extends BoardProps {
+  isOwner: false;
+  ownerName: string;
+  onRemove?: undefined;
+  onRemoved?: undefined;
+}
 
 // Props only, so a creator's profile can show the same board read-only (isOwner false).
 // onRemove(loreId) returns the request's Promise; onRemoved(loreId) runs once it's confirmed.
@@ -28,9 +53,9 @@ export default function ConstellationBoard({
   onCategoryChange,
   onRemove,
   onRemoved,
-}) {
+}: OwnerBoardProps | VisitorBoardProps) {
   // The count line stays mounted, so focus moves there when the focused element disappears
-  const countRef = useRef(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
   const [removal, setRemoval] = useState({ title: "", count: 0 });
   // Filtered here, not in the query: every save is loaded anyway, so the counts come for free
   const counts = useMemo(() => countByCategory(entries), [entries]);
@@ -43,7 +68,7 @@ export default function ConstellationBoard({
   const isLoaded = !isLoading && !error;
   const plaque = isOwner ? "Pinned by you" : `Pinned by ${ownerName}`;
 
-  function handleCategoryChange(nextCategory) {
+  function handleCategoryChange(nextCategory: string) {
     const focused = document.activeElement;
     // A chip without entries disappears once another is chosen; flushSync renders that now, so
     // we can tell whether the focused chip has left the page
@@ -62,13 +87,13 @@ export default function ConstellationBoard({
 
   // Try again disappears with the error, so focus moves to the count line
   function handleRetry() {
-    onRetry();
+    onRetry?.();
     countRef.current?.focus();
   }
 
-  function handleRemoved(entry) {
+  function handleRemoved(entry: SavedEntry) {
     setRemoval((current) => ({ title: entry.title, count: current.count + 1 }));
-    onRemoved(entry.id);
+    onRemoved?.(entry.id);
   }
 
   let board;

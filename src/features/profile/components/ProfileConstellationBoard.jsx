@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
-import ConstellationBoard from "../../constellation/components/ConstellationBoard.jsx";
+import ConstellationBoard from "../../constellation/components/ConstellationBoard.tsx";
 import { getCategoryFilter } from "../../lore/utils/catalogFilters.ts";
 
 // Read-only for everyone, the owner included: Remove lives on My Constellation

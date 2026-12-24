@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import AppreciateButton from "../../appreciation/components/AppreciateButton.tsx";
 import { formatAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
-import SaveToConstellationButton from "../../constellation/components/SaveToConstellationButton.jsx";
+import SaveToConstellationButton from "../../constellation/components/SaveToConstellationButton.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import type { LoreDetails } from "../services/loreService.ts";

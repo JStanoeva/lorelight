@@ -1,7 +1,7 @@
-import { PIN_STAR_PATH } from "../utils/pinLayout.js";
+import { PIN_STAR_PATH } from "../utils/pinLayout.ts";
 
 // usePinPositions finds the pin by `data-pin`, so the threads start and end here
-export default function StarPin({ colorClassName }) {
+export default function StarPin({ colorClassName }: { colorClassName: string }) {
   return (
     <span className={`star-pin ${colorClassName}`} data-pin="true" aria-hidden="true">
       <svg viewBox="-12 -12 24 24" focusable="false" className="star-pin-glyph">

@@ -5,11 +5,7 @@ import { LORE_COLUMNS } from "../../lore/utils/loreRows.ts";
 // Postgres "unique violation": a user can save an entry to their Constellation only once
 const ALREADY_EXISTS = "23505";
 
-function toSavedEntry({ created_at, lore }) {
-  return { saved_at: created_at, ...lore };
-}
-
-async function getConstellation(userId) {
+async function getConstellation(userId: string | undefined) {
   if (!isValidUuid(userId)) {
     return [];
   }
@@ -35,12 +31,16 @@ async function getConstellation(userId) {
 
   // Row Level Security hides an entry that just turned private (its save is about to be removed),
   // so that save comes back without its lore: leave it out
-  return data.filter((row) => row.lore !== null).map(toSavedEntry);
+  return data
+    .filter((row) => row.lore !== null)
+    .map(({ created_at, lore }) => ({ saved_at: created_at, ...lore }));
 }
+
+export type SavedEntry = Awaited<ReturnType<typeof getConstellation>>[number];
 
 // Guests have no user id, so they get false without a request. Saves are readable by everyone,
 // so null means "not saved".
-async function isSaved(loreId, userId) {
+async function isSaved(loreId: string, userId: string | null) {
   if (!isValidUuid(loreId) || !isValidUuid(userId)) {
     return false;
   }
@@ -62,7 +62,7 @@ async function isSaved(loreId, userId) {
 // The writes get ids from loaded data, never from the URL, so an invalid id is a bug: send nothing
 
 // The database accepts it only for public lore in a public project (otherwise 42501)
-async function saveLore(loreId, userId) {
+async function saveLore(loreId: string, userId: string) {
   if (!isValidUuid(loreId) || !isValidUuid(userId)) {
     return;
   }
@@ -77,7 +77,7 @@ async function saveLore(loreId, userId) {
 
 // Deleting nothing (already removed in another tab, or by the database) isn't an error: the goal
 // is reached, so the deleted row count isn't checked
-async function unsaveLore(loreId, userId) {
+async function unsaveLore(loreId: string, userId: string) {
   if (!isValidUuid(loreId) || !isValidUuid(userId)) {
     return;
   }

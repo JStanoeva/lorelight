@@ -1,10 +1,14 @@
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
-import { fourPointStarPath } from "../utils/pinLayout.js";
+import { fourPointStarPath } from "../utils/pinLayout.ts";
 
 const GHOST_TILTS = [-2, 1.5, -1];
 
-export default function BoardNotice({ kind, isOwner, errorMessage, onRetry }) {
+type BoardNoticeProps =
+  | { kind: "loading"; isOwner: boolean; errorMessage?: undefined; onRetry?: undefined }
+  | { kind: "error"; isOwner?: undefined; errorMessage: string; onRetry: () => void };
+
+export default function BoardNotice({ kind, isOwner, errorMessage, onRetry }: BoardNoticeProps) {
   if (kind === "loading") {
     return (
       <div className="pin-notice">

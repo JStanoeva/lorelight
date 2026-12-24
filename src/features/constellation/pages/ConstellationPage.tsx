@@ -2,20 +2,26 @@ import { useSearchParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { getCategoryFilter } from "../../lore/utils/catalogFilters.ts";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
-import ConstellationBoard from "../components/ConstellationBoard.jsx";
-import ConstellationHero from "../components/ConstellationHero.jsx";
-import { useConstellation } from "../hooks/useConstellation.js";
-import { constellationService } from "../services/constellationService.js";
+import ConstellationBoard from "../components/ConstellationBoard.tsx";
+import ConstellationHero from "../components/ConstellationHero.tsx";
+import { useConstellation } from "../hooks/useConstellation.ts";
+import { constellationService } from "../services/constellationService.ts";
 
-// AuthGuard lets only logged-in users in, so `user` is always set here
 export default function ConstellationPage() {
   const { user } = useAuth();
-  const { entries, isLoading, error, refetch, removeEntry } = useConstellation(user.id);
+  const { entries, isLoading, error, refetch, removeEntry } = useConstellation(user?.id);
   const [searchParams, setSearchParams] = useSearchParams();
   const category = getCategoryFilter(searchParams);
 
+  // AuthGuard lets only logged-in users in, but the type can't know that
+  if (!user) {
+    return null;
+  }
+
+  const ownerId = user.id;
+
   // Every change is a new history entry; the same category again would only add a duplicate
-  function handleCategoryChange(nextCategory) {
+  function handleCategoryChange(nextCategory: string) {
     if (nextCategory === category) {
       return;
     }
@@ -29,8 +35,8 @@ export default function ConstellationPage() {
     setSearchParams(nextParams);
   }
 
-  function handleRemove(loreId) {
-    return constellationService.unsaveLore(loreId, user.id);
+  function handleRemove(loreId: string) {
+    return constellationService.unsaveLore(loreId, ownerId);
   }
 
   return (
@@ -44,7 +50,7 @@ export default function ConstellationPage() {
         error={error}
         onRetry={refetch}
         isOwner
-        ownerId={user.id}
+        ownerId={ownerId}
         category={category}
         onCategoryChange={handleCategoryChange}
         onRemove={handleRemove}

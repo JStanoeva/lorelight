@@ -1,16 +1,29 @@
 import { useId, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { getCategory } from "../../lore/utils/getCategory.ts";
-import { usePinPositions } from "../hooks/usePinPositions.js";
-import { getPinLayout } from "../utils/pinLayout.js";
-import { buildThreads, countByCategory } from "../utils/threads.js";
-import { getThreadHint } from "../utils/constellationText.js";
-import BoardFrame from "./BoardFrame.jsx";
-import BoardThreads from "./BoardThreads.jsx";
-import PinCard from "./PinCard.jsx";
+import { usePinPositions } from "../hooks/usePinPositions.ts";
+import type { SavedEntry } from "../services/constellationService.ts";
+import { getPinLayout } from "../utils/pinLayout.ts";
+import { buildThreads, countByCategory } from "../utils/threads.ts";
+import { getThreadHint } from "../utils/constellationText.ts";
+import BoardFrame from "./BoardFrame.tsx";
+import BoardThreads from "./BoardThreads.tsx";
+import PinCard from "./PinCard.tsx";
 
-function getCategoryOf(entries, entryId) {
+function getCategoryOf(entries: SavedEntry[], entryId: string | null) {
   const entry = entries.find((item) => item.id === entryId);
   return entry ? getCategory(entry.category).value : "";
+}
+
+interface PinBoardProps {
+  entries: SavedEntry[];
+  selectedCategory: string;
+  isOwner: boolean;
+  seed: string;
+  plaque: string;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
+  onRemove?: (loreId: string) => Promise<void>;
+  onRemoved: (entry: SavedEntry) => void;
 }
 
 // A real grid under the tilted cards keeps the reading and Tab order newest first, row by row.
@@ -24,15 +37,15 @@ export default function PinBoard({
   fallbackFocusRef,
   onRemove,
   onRemoved,
-}) {
+}: PinBoardProps) {
   const headingId = useId();
-  const surfaceRef = useRef(null);
-  const listRef = useRef(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   // The cards' title links by entry id, so focus can move to a neighbour after a removal
-  const titleLinksRef = useRef(new Map());
+  const titleLinksRef = useRef(new Map<string, HTMLAnchorElement>());
   // Kept apart, so the mouse leaving one card doesn't switch off the glow of the focused card
-  const [hoveredId, setHoveredId] = useState(null);
-  const [focusedId, setFocusedId] = useState(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
 
   const layoutKey = entries.map((entry) => entry.id).join(",");
   const pins = usePinPositions(surfaceRef, listRef, layoutKey);
@@ -43,7 +56,7 @@ export default function PinBoard({
   const categoryLabel = selectedCategory ? getCategory(selectedCategory).label : "";
 
   // Skips cards waiting for their own removal: two removals can overlap, and such a card is leaving
-  function findTitleLink(items) {
+  function findTitleLink(items: SavedEntry[]) {
     return items
       .map((item) => titleLinksRef.current.get(item.id))
       .find((link) => link && !link.closest("[data-pending]"));
@@ -51,7 +64,7 @@ export default function PinBoard({
 
   // Runs while the removed card is still on screen: if it holds focus, focus moves to the next
   // card, the one before, or fallbackFocusRef, so it never falls back to the page
-  function handleRemoved(entry) {
+  function handleRemoved(entry: SavedEntry) {
     onRemoved(entry);
 
     // Looked up now: a card filtered away and back while it waited is a new card with a new link

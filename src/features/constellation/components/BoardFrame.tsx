@@ -1,10 +1,19 @@
-import { fourPointStarPath } from "../utils/pinLayout.js";
-import BoardStars from "./BoardStars.jsx";
+import type { ReactNode, Ref } from "react";
+import { fourPointStarPath } from "../utils/pinLayout.ts";
+import BoardStars from "./BoardStars.tsx";
 
 const CORNERS = ["top-left", "top-right", "bottom-right", "bottom-left"];
 const CORNER_STAR_PATH = fourPointStarPath(0, 0, 10);
 
-export default function BoardFrame({ seed, plaque, surfaceRef, isCompact = false, children }) {
+interface BoardFrameProps {
+  seed: string;
+  plaque: string;
+  surfaceRef?: Ref<HTMLDivElement>;
+  isCompact?: boolean;
+  children: ReactNode;
+}
+
+export default function BoardFrame({ seed, plaque, surfaceRef, isCompact = false, children }: BoardFrameProps) {
   return (
     <div className={isCompact ? "pin-frame pin-frame-compact" : "pin-frame"}>
       {/* The page heading already says whose board this is, so screen readers skip the plaque */}

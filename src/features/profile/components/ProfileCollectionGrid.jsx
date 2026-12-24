@@ -1,4 +1,4 @@
-import PinCard from "../../constellation/components/PinCard.jsx";
+import PinCard from "../../constellation/components/PinCard.tsx";
 import LoreCard from "../../lore/components/LoreCard.tsx";
 import ProjectCard from "../../projects/components/ProjectCard.tsx";
 import "../../constellation/styles/constellation.css";

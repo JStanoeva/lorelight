@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStarTile, getPinLayout, STAR_TILE } from "./pinLayout.js";
+import { createStarTile, getPinLayout, STAR_TILE } from "./pinLayout.ts";
 
 const entryIds = ["entry-1", "entry-2", "entry-3", "entry-4", "entry-5"];
 

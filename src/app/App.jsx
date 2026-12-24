@@ -4,7 +4,7 @@ import AuthGuard from "../features/auth/guards/AuthGuard.tsx";
 import GuestGuard from "../features/auth/guards/GuestGuard.tsx";
 import LoginPage from "../features/auth/pages/LoginPage.tsx";
 import RegisterPage from "../features/auth/pages/RegisterPage.tsx";
-import ConstellationPage from "../features/constellation/pages/ConstellationPage.jsx";
+import ConstellationPage from "../features/constellation/pages/ConstellationPage.tsx";
 import CreateLorePage from "../features/lore/pages/CreateLorePage.tsx";
 import EditLorePage from "../features/lore/pages/EditLorePage.tsx";
 import LoreCatalogPage from "../features/lore/pages/LoreCatalogPage.tsx";

@@ -2,16 +2,40 @@ import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts"
 import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface PinPoint extends Point {
+  id: string;
+}
+
+// Pin centres by entry id
+export type PinPositions = Record<string, Point>;
+
+interface CategorizedEntry {
+  id: string;
+  category: string;
+}
+
+export interface Thread {
+  key: string;
+  category: string;
+  colorClassName: string;
+  path: string;
+}
+
 // The furthest a thread bows away from the straight line between its two pins, in pixels
 const MAX_BOW = 44;
 
-function round(value) {
+function round(value: number) {
   return Math.round(value * 10) / 10;
 }
 
 // { character: 3, location: 2 }; an unknown category counts as "Other" (getCategory)
-export function countByCategory(entries) {
-  const counts = {};
+export function countByCategory(entries: Pick<CategorizedEntry, "category">[]) {
+  const counts: Record<string, number> = {};
   entries.forEach((entry) => {
     const { value } = getCategory(entry.category);
     counts[value] = (counts[value] ?? 0) + 1;
@@ -21,12 +45,12 @@ export function countByCategory(entries) {
 
 // Prim's algorithm: each round joins the nearest unconnected point, so cards thread to near
 // neighbours without loops instead of zigzagging. Returns index pairs into `points`.
-function minimumSpanningTree(points) {
-  const edges = [];
+function minimumSpanningTree(points: Point[]) {
+  const edges: [number, number][] = [];
   const isConnected = points.map((_, index) => index === 0);
 
   for (let added = 1; added < points.length; added += 1) {
-    let best = null;
+    let best: { fromIndex: number; toIndex: number; length: number } | null = null;
     for (let fromIndex = 0; fromIndex < points.length; fromIndex += 1) {
       for (let toIndex = 0; toIndex < points.length; toIndex += 1) {
         if (isConnected[fromIndex] && !isConnected[toIndex]) {
@@ -39,6 +63,9 @@ function minimumSpanningTree(points) {
         }
       }
     }
+    if (!best) {
+      break;
+    }
     isConnected[best.toIndex] = true;
     edges.push([best.fromIndex, best.toIndex]);
   }
@@ -48,7 +75,7 @@ function minimumSpanningTree(points) {
 
 // A quadratic curve that bows upwards, into the gap above a row. The bow is seeded from both ids,
 // so the same two pins always get the same curve and the threads don't all bend alike.
-function curvedPath(start, end) {
+function curvedPath(start: PinPoint, end: PinPoint) {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const length = Math.hypot(dx, dy) || 1;
@@ -70,12 +97,12 @@ function curvedPath(start, end) {
 }
 
 // `pins`: the star-pin centres from usePinPositions, null until measured
-export function buildThreads(entries, pins) {
+export function buildThreads(entries: CategorizedEntry[], pins: PinPositions | null) {
   if (!pins) {
     return [];
   }
 
-  const threads = [];
+  const threads: Thread[] = [];
 
   LORE_CATEGORIES.forEach((category) => {
     const points = entries

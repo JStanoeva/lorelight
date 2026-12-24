@@ -1,8 +1,16 @@
 import { Link } from "react-router";
-import { fourPointStarPath } from "../utils/pinLayout.js";
+import type { LoreCategory } from "../../lore/constants/categories.ts";
+import { fourPointStarPath } from "../utils/pinLayout.ts";
+
+interface EmptyBoardNoticeProps {
+  category: LoreCategory | null;
+  isOwner: boolean;
+  ownerName?: string;
+  onShowAll: () => void;
+}
 
 // `category` (from LORE_CATEGORIES) is set when only the chosen category has no saved entries
-export default function EmptyBoardNotice({ category, isOwner, ownerName, onShowAll }) {
+export default function EmptyBoardNotice({ category, isOwner, ownerName, onShowAll }: EmptyBoardNoticeProps) {
   let title;
   let text;
   if (category) {

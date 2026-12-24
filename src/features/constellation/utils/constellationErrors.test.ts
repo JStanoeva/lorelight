@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getConstellationErrorMessage } from "./constellationErrors.js";
+import { getConstellationErrorMessage } from "./constellationErrors.ts";
 
 const notPublicMessage =
   "Only public lore can be saved to a Constellation. This entry may have just been made private or deleted.";

@@ -4,14 +4,14 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
-import { useSaveStatus } from "../hooks/useSaveStatus.js";
-import { constellationService } from "../services/constellationService.js";
-import { getConstellationErrorMessage } from "../utils/constellationErrors.js";
+import { useSaveStatus } from "../hooks/useSaveStatus.ts";
+import { constellationService } from "../services/constellationService.ts";
+import { getConstellationErrorMessage } from "../utils/constellationErrors.ts";
 import "../../../shared/styles/pill-button.css";
 
 // Only for public entries: the database accepts saves of public lore only. Nothing claims
 // success before the database has answered; meanwhile the pill shows the request is pending.
-export default function SaveToConstellationButton({ loreId }) {
+export default function SaveToConstellationButton({ loreId }: { loreId: string }) {
   const { user, isAuthLoading } = useAuth();
   const location = useLocation();
   const { isSaved, isLoading, error: statusError, refetch, setIsSaved } = useSaveStatus(loreId);
@@ -22,7 +22,7 @@ export default function SaveToConstellationButton({ loreId }) {
   const [failedAttempts, setFailedAttempts] = useState(0);
   // Two clicks in the same moment both still see the old isPending; a ref changes at once
   const isRequestingRef = useRef(false);
-  const pillRef = useRef(null);
+  const pillRef = useRef<HTMLButtonElement>(null);
 
   // Guests get a link to Login, which sends them back here afterwards (GuestGuard reads state.from)
   if (!isAuthLoading && !user) {
@@ -63,7 +63,7 @@ export default function SaveToConstellationButton({ loreId }) {
   }
 
   function handleClick() {
-    if (isWaiting || isRequestingRef.current) {
+    if (!user || isWaiting || isRequestingRef.current) {
       return;
     }
 
@@ -102,7 +102,7 @@ export default function SaveToConstellationButton({ loreId }) {
   // The Try again button disappears with the error, so focus moves to the pill instead of the page
   function handleRetry() {
     refetch();
-    pillRef.current.focus();
+    pillRef.current?.focus();
   }
 
   return (
@@ -140,7 +140,7 @@ export default function SaveToConstellationButton({ loreId }) {
         </p>
       )}
 
-      {statusError && (
+      {Boolean(statusError) && (
         <div className="pill-button-status-error">
           <ErrorMessage
             message={`We couldn't check whether this entry is in your Constellation. ${getErrorMessage(statusError)}`}

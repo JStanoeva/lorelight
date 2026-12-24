@@ -1,5 +1,12 @@
+import type { Thread } from "../utils/threads.ts";
+
+interface BoardThreadsProps {
+  threads: Thread[];
+  litCategory: string;
+}
+
 // No viewBox: the SVG covers the board surface 1:1, so the measured pin positions fit as they are
-export default function BoardThreads({ threads, litCategory }) {
+export default function BoardThreads({ threads, litCategory }: BoardThreadsProps) {
   return (
     <svg className="pin-threads" aria-hidden="true" focusable="false">
       {threads.map((thread) => {
