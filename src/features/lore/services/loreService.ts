@@ -15,6 +15,7 @@ export interface PublicLoreQuery extends Partial<CatalogFilters> {
 export type PublicLoreEntry = Awaited<ReturnType<typeof getPublicLore>>[number];
 export type ProjectLoreEntry = Awaited<ReturnType<typeof getLoreByProject>>[number];
 export type LoreDetails = NonNullable<Awaited<ReturnType<typeof getLoreById>>>;
+export type AuthorLoreEntry = Awaited<ReturnType<typeof getLoreByAuthor>>[number];
 
 // Row Level Security would also return the user's own private entries, so both public rules are
 // explicit filters; `!inner` drops entries whose project is filtered out.

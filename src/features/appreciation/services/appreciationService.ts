@@ -41,6 +41,8 @@ async function getAppreciatedLore(userId: string | undefined) {
     .map(({ created_at, lore }) => ({ appreciated_at: created_at, ...withAppreciationCount(lore) }));
 }
 
+export type AppreciatedEntry = Awaited<ReturnType<typeof getAppreciatedLore>>[number];
+
 async function hasAppreciated(loreId: string, userId: string | null) {
   if (!isValidUuid(loreId) || !isValidUuid(userId)) {
     return false;

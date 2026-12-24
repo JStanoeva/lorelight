@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Outlet, useParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useLoreEntry } from "../../lore/hooks/useLoreEntry.ts";
-import { useRetryFocus } from "../../profile/hooks/useRetryFocus.js";
+import { useRetryFocus } from "../../profile/hooks/useRetryFocus.ts";
 import { useProject } from "../hooks/useProject.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import { withoutFolder, withSavedFolder } from "../utils/projectContents.ts";
