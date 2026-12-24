@@ -25,7 +25,7 @@ export default function AboutSection() {
   const setSectionElement = useSectionReveal();
 
   // Each icon traces in when its own card scrolls into view (the cards stack on phones). A
-  // decision is kept, so drawn icons never vanish to trace again when animations resume.
+  // decision is kept, so drawn icons never vanish to trace again if motion is allowed later.
   useEffect(() => {
     const waitingCards = new Map();
     ABOUT_ITEMS.forEach((item) => {

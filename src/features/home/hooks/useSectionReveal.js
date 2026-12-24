@@ -23,11 +23,9 @@ function showAtOnce(part) {
 // Fades in each [data-reveal-item] the first time it shows, writing data-reveal on the DOM
 // (no React state): unset = hidden, "fading" after --reveal-delay, then "shown".
 export function useSectionReveal() {
-  const { isMotionAllowed, prefersReducedMotion } = useHomeMotion();
+  const { isMotionAllowed } = useHomeMotion();
   const [element, setElement] = useState(null);
 
-  // prefersReducedMotion is unread but a dependency: the Pause button (a part) reappears when
-  // reduced motion turns off, so the parts must be looked up again.
   useEffect(() => {
     if (!element) {
       return;
@@ -67,7 +65,7 @@ export function useSectionReveal() {
             timeoutIds.push(setTimeout(() => finish(part), delay + FADE_MS));
           });
       },
-      // Small enough that the hero's scroll cue and Pause pill still reveal on the first screen
+      // Small enough that the hero's scroll cue still reveals on the first screen
       { rootMargin: "0px 0px -40px 0px" },
     );
     waitingParts.forEach((part) => observer.observe(part));
@@ -83,14 +81,14 @@ export function useSectionReveal() {
     }
     element.addEventListener("focusin", handleFocusIn);
 
-    // Also runs on pause or resume: running fade-ins jump to their end, never half visible
+    // Also runs when motion is turned off: running fade-ins jump to their end, never half visible
     return () => {
       element.removeEventListener("focusin", handleFocusIn);
       observer.disconnect();
       timeoutIds.forEach((timeoutId) => clearTimeout(timeoutId));
       fadingParts.forEach(showAtOnce);
     };
-  }, [element, isMotionAllowed, prefersReducedMotion]);
+  }, [element, isMotionAllowed]);
 
   return setElement;
 }

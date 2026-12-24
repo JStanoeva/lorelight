@@ -15,15 +15,13 @@ export function useShowcasePlayback({ cues, finalCue, loopMs }) {
   // The last cue reached, in ms (0 = the empty stage at the start of a loop)
   const [time, setTime] = useState(0);
   const [isStill, setIsStill] = useState(false);
-  // Tells the empty stage before the first cue apart from the one between two loops
-  const [hasStarted, setHasStarted] = useState(false);
   // Bumped by Replay and used as a key, so every CSS animation restarts
   const [runId, setRunId] = useState(0);
   const pausedWaitRef = useRef(null);
 
-  // A still of the finished picture under reduced motion, or if motion is off before anything has
-  // played (no empty stage). A guarded setState during render is allowed: React re-renders first.
-  if ((prefersReducedMotion && !isStill) || (!isMotionAllowed && !hasStarted && time === 0)) {
+  // A still of the finished picture under reduced motion. A guarded setState during render is
+  // allowed: React re-renders first.
+  if (prefersReducedMotion && !isStill) {
     setTime(finalCue);
     setIsStill(true);
   }
@@ -46,7 +44,6 @@ export function useShowcasePlayback({ cues, finalCue, loopMs }) {
     let hasFired = false;
     const timerId = setTimeout(() => {
       hasFired = true;
-      setHasStarted(true);
       if (nextCue >= loopMs) {
         setTime(0);
         setIsStill(false);
@@ -67,7 +64,6 @@ export function useShowcasePlayback({ cues, finalCue, loopMs }) {
   const replay = useCallback(() => {
     setTime(0);
     setIsStill(false);
-    setHasStarted(true);
     setRunId((id) => id + 1);
   }, []);
 
@@ -78,7 +74,6 @@ export function useShowcasePlayback({ cues, finalCue, loopMs }) {
     isStill,
     runId,
     replay,
-    // Hidden only for reduced motion, so pausing never removes a button that has focus
     canReplay: !prefersReducedMotion,
     motionState: isRunning ? "running" : "paused",
   };

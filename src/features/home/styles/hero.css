@@ -309,75 +309,6 @@
     background: linear-gradient(to bottom, var(--color-gold-400), transparent);
   }
 
-  .motion-pause {
-    position: absolute;
-    left: 1rem;
-    bottom: 4.125rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    padding: 0;
-    border: 1px solid color-mix(in oklab, var(--color-parchment-300) 38%, transparent);
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--color-night-950) 62%, transparent);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    color: var(--color-parchment-300);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
-  }
-
-  .motion-pause:hover {
-    color: var(--color-gold-300);
-    border-color: color-mix(in oklab, var(--color-gold-400) 70%, transparent);
-  }
-
-  .motion-pause[aria-pressed="true"] {
-    color: var(--color-gold-300);
-    border-color: var(--color-gold-400);
-    background: color-mix(in oklab, var(--color-gold-400) 16%, var(--color-night-950));
-    box-shadow: 0 0 18px -4px color-mix(in oklab, var(--color-gold-400) 55%, transparent);
-  }
-
-  .motion-pause-icon {
-    flex: none;
-    width: 0.875rem;
-    height: 0.875rem;
-    color: var(--color-gold-400);
-  }
-
-  .motion-pause[aria-pressed="true"] .motion-pause-icon {
-    color: var(--color-gold-300);
-  }
-
-  /* Phones: just the icon in a 44px circle; the words stay for screen readers */
-  @media (width < 40rem) {
-    .motion-pause-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-
-  @media (width >= 40rem) {
-    .motion-pause {
-      left: 1.5rem;
-      bottom: 4.25rem;
-      min-height: 2.5rem;
-      padding: 0 0.6875rem;
-    }
-  }
-
   /* Forced colours drop gradients, hiding the transparent title glyphs and the cue line */
   @media (forced-colors: active) {
     .hero-title,
@@ -390,20 +321,6 @@
     .hero-cue-line {
       width: 0;
       border-left: 1px solid LinkText;
-    }
-
-    .motion-pause {
-      border-color: ButtonText;
-    }
-
-    .motion-pause[aria-pressed="true"] {
-      border-width: 3px;
-    }
-
-    /* Icons keep their own colour in forced colours, and gold is unreadable on a light theme */
-    .motion-pause-icon,
-    .motion-pause[aria-pressed="true"] .motion-pause-icon {
-      color: ButtonText;
     }
   }
 

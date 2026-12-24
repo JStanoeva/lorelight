@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 // Share of the wheel that must be on screen before its lines draw in
 const DRAW_IN_SHARE = 0.75;
 
-// Returns "waiting", "drawing" (plays once) or "drawn". While paused, the lines count as drawn
-// as soon as any part of the wheel is on screen.
+// Returns "waiting", "drawing" (plays once) or "drawn". With motion off, the lines
+// count as drawn as soon as any part of the wheel is on screen.
 export function useLinePhase(elementRef, isMotionAllowed) {
   const [phase, setPhase] = useState("waiting");
 

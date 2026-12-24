@@ -1,5 +1,4 @@
 import { STAR_PATH } from "../constants/starPath.js";
-import { useHomeMotion } from "../hooks/useHomeMotion.js";
 
 // pathLength="1" lets CSS trace the lines in; CSS selects them by class, because a selector for
 // the camel-case pathLength attribute is unreliable. --i sets the drawing order.
@@ -61,11 +60,7 @@ function getShapes(name) {
   }
 }
 
-// data-motion lets "Pause animations" freeze the tracing; it sits on the icon, not the grid,
-// so the panels' opening animation is never held.
 export default function AboutIcon({ name }) {
-  const { isMotionPaused } = useHomeMotion();
-
   return (
     <svg
       viewBox="0 0 48 48"
@@ -77,7 +72,6 @@ export default function AboutIcon({ name }) {
       aria-hidden="true"
       focusable="false"
       className="about-icon size-8"
-      data-motion={isMotionPaused ? "paused" : "running"}
     >
       {getShapes(name)}
     </svg>

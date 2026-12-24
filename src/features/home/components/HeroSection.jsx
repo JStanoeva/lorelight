@@ -9,7 +9,6 @@ import HeroBackdrop from "./HeroBackdrop.jsx";
 import HomeCtas from "./HomeCtas.jsx";
 import KindlingTitle from "./KindlingTitle.jsx";
 import NebulaCanvas from "./NebulaCanvas.jsx";
-import PauseAnimationsButton from "./PauseAnimationsButton.jsx";
 import StarGlyph from "./StarGlyph.jsx";
 import "../styles/hero.css";
 
@@ -80,9 +79,6 @@ export default function HeroSection({ isLoggedIn = false, isAuthLoading = false 
           </Link>
         </p>
       </div>
-
-      {/* Sits bottom-left; placed here so it tabs after the actions and before the scroll cue */}
-      <PauseAnimationsButton />
 
       <a
         href={`#${SECTION_IDS.about}`}
