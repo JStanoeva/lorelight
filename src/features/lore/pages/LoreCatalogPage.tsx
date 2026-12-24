@@ -5,29 +5,30 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import CatalogHero from "../components/CatalogHero.jsx";
-import CatalogNotice from "../components/CatalogNotice.jsx";
-import CatalogToolbar from "../components/CatalogToolbar.jsx";
-import CategoryChips from "../components/CategoryChips.jsx";
-import EmptyCatalogNotice from "../components/EmptyCatalogNotice.jsx";
-import LoreGrid from "../components/LoreGrid.jsx";
+import CatalogHero from "../components/CatalogHero.tsx";
+import CatalogNotice from "../components/CatalogNotice.tsx";
+import CatalogToolbar from "../components/CatalogToolbar.tsx";
+import CategoryChips from "../components/CategoryChips.tsx";
+import EmptyCatalogNotice from "../components/EmptyCatalogNotice.tsx";
+import LoreGrid from "../components/LoreGrid.tsx";
 import { CATALOG_LIMIT } from "../constants/catalog.ts";
 import { useLoreList } from "../hooks/useLoreList.ts";
 import { getCatalogFilters, hasActiveFilters, toCatalogSearchParams } from "../utils/catalogFilters.ts";
+import type { CatalogFilters } from "../utils/catalogFilters.ts";
 import "../styles/catalog.css";
 
 export default function LoreCatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = getCatalogFilters(searchParams);
   const { entries, previousEntries, isLoading, error, refetch } = useLoreList({ ...filters, limit: CATALOG_LIMIT });
-  const searchInputRef = useRef(null);
-  const countRef = useRef(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
 
   const isLoaded = !isLoading && !error;
   const isCatalogEmpty = isLoaded && !hasActiveFilters(filters) && entries.length === 0;
 
   // Every change is a new history entry, so Back and Forward step through the filters
-  function changeFilters(changes) {
+  function changeFilters(changes: Partial<CatalogFilters>) {
     const nextParams = toCatalogSearchParams({ ...filters, ...changes });
 
     // The same filters again (e.g. the pressed "All") would only add a duplicate history entry
@@ -38,7 +39,7 @@ export default function LoreCatalogPage() {
     setSearchParams(nextParams);
   }
 
-  function handleSearch(text) {
+  function handleSearch(text: string) {
     const q = text.trim();
 
     if (q === filters.q) {
@@ -53,7 +54,7 @@ export default function LoreCatalogPage() {
 
   // The clicked button disappears, so focus moves to the result count. flushSync empties the
   // count first, so the old number isn't read out on focus.
-  function removeFilters(changes) {
+  function removeFilters(changes: Partial<CatalogFilters>) {
     flushSync(() => changeFilters(changes));
     countRef.current?.focus();
   }

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import CategoryChips from "../../lore/components/CategoryChips.jsx";
+import CategoryChips from "../../lore/components/CategoryChips.tsx";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import { getBoardCountText } from "../utils/constellationText.js";
 import { countByCategory } from "../utils/threads.js";

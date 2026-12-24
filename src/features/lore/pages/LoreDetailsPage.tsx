@@ -1,19 +1,21 @@
 import { useNavigate, useOutletContext } from "react-router";
 import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
+import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
+import type { WorkspaceContext } from "../../projects/components/ProjectWorkspaceLayout.tsx";
 import { withAppreciationChange, withoutEntry } from "../../projects/utils/projectContents.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import LoreArticle from "../components/LoreArticle.jsx";
+import LoreArticle from "../components/LoreArticle.tsx";
 
 // ProjectWorkspaceLayout loads the entry and its project and passes them as outlet context.
 export default function LoreDetailsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { entryState, projectState, retryFocus } = useOutletContext();
+  const { entryState, projectState, retryFocus } = useOutletContext<WorkspaceContext>();
   const { entry, isLoading, error, updateData: updateEntry } = entryState;
   const {
     project,
@@ -28,6 +30,10 @@ export default function LoreDetailsPage() {
   // The project's loaded contents drop the deleted entry instead of loading everything again.
   // If they never loaded (an error), there's nothing to take it out of, so they're loaded again.
   function handleDeleted() {
+    if (!entry) {
+      return;
+    }
+
     if (project) {
       updateData((data) => withoutEntry(data, entry.id));
     } else {
@@ -38,9 +44,9 @@ export default function LoreDetailsPage() {
 
   // change is 1 (added) or -1 (removed). The project's loaded entries get it too, so the
   // overview's cards show the new number without loading the project again.
-  function handleAppreciationChange(change) {
+  function handleAppreciationChange(change: AppreciationChange) {
     updateEntry((current) => changeAppreciationCount(current, change));
-    if (project) {
+    if (project && entry) {
       updateData((data) => withAppreciationChange(data, entry.id, change));
     }
   }
@@ -81,7 +87,7 @@ export default function LoreDetailsPage() {
   return (
     <>
       <PageTitle title={entry.title} />
-      {projectError && (
+      {Boolean(projectError) && (
         <div className="mb-6">
           <ErrorMessage
             message={`The project's contents couldn't be loaded. ${getErrorMessage(projectError)}`}

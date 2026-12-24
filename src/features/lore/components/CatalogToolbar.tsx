@@ -1,9 +1,22 @@
 import { useId } from "react";
+import type { Ref } from "react";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.ts";
+import type { LoreSort } from "../constants/sortOptions.ts";
 import { hasActiveFilters } from "../utils/catalogFilters.ts";
+import type { CatalogFilters } from "../utils/catalogFilters.ts";
 import { getCategory } from "../utils/getCategory.ts";
+
+interface CatalogToolbarProps {
+  count: number | null;
+  filters: CatalogFilters;
+  countRef: Ref<HTMLParagraphElement>;
+  onRemoveQuery: () => void;
+  onRemoveCategory: () => void;
+  onClearAll: () => void;
+  onSortChange: (sort: LoreSort) => void;
+}
 
 // count is null while the lore loads or failed to load. The page moves focus to countRef
 // after a filter button disappears.
@@ -15,7 +28,7 @@ export default function CatalogToolbar({
   onRemoveCategory,
   onClearAll,
   onSortChange,
-}) {
+}: CatalogToolbarProps) {
   const sortId = useId();
   const category = filters.category ? getCategory(filters.category) : null;
   const hasFilters = hasActiveFilters(filters);
@@ -74,7 +87,8 @@ export default function CatalogToolbar({
         <select
           id={sortId}
           value={filters.sort}
-          onChange={(event) => onSortChange(event.target.value)}
+          // Every option comes from SORT_OPTIONS, so the value is always a LoreSort
+          onChange={(event) => onSortChange(event.target.value as LoreSort)}
           className="input catalog-sort-select"
         >
           {SORT_OPTIONS.map((option) => (

@@ -1,5 +1,5 @@
 import PinCard from "../../constellation/components/PinCard.jsx";
-import LoreCard from "../../lore/components/LoreCard.jsx";
+import LoreCard from "../../lore/components/LoreCard.tsx";
 import ProjectCard from "../../projects/components/ProjectCard.jsx";
 import "../../constellation/styles/constellation.css";
 

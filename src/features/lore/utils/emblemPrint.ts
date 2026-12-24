@@ -22,7 +22,7 @@ const MOTIF_BOX = 20; // motifs in a 20-unit box (-10..10)
 // The cartouche's size on the widest Lore Details banner (58 % of its 293 px height), which its
 // emblem line width is worked out for
 const FEATURE_PIXELS = 170;
-const FEATURE_VIEWBOX = 120; // the cartouche <svg> in LorePlaceholder.jsx (-60..60)
+const FEATURE_VIEWBOX = 120; // the cartouche <svg> in LorePlaceholder.tsx (-60..60)
 
 // Deliberately not stars: those belong to the Constellation
 const MOTIFS: Record<string, EmblemShape> = {

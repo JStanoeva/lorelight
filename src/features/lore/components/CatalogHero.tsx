@@ -1,7 +1,14 @@
-import CatalogSearchForm from "./CatalogSearchForm.jsx";
-import CatalogSky from "./CatalogSky.jsx";
+import type { Ref } from "react";
+import CatalogSearchForm from "./CatalogSearchForm.tsx";
+import CatalogSky from "./CatalogSky.tsx";
 
-export default function CatalogHero({ query, searchInputRef, onSearch }) {
+interface CatalogHeroProps {
+  query: string;
+  searchInputRef: Ref<HTMLInputElement>;
+  onSearch: (text: string) => void;
+}
+
+export default function CatalogHero({ query, searchInputRef, onSearch }: CatalogHeroProps) {
   return (
     <section className="page-hero catalog-hero" aria-labelledby="catalog-title">
       <CatalogSky />

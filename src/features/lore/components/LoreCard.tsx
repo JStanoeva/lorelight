@@ -2,24 +2,43 @@ import { Link } from "react-router";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
-import LorePlaceholder from "./LorePlaceholder.jsx";
+import LorePlaceholder from "./LorePlaceholder.tsx";
+import type { ProjectLoreEntry } from "../services/loreService.ts";
 import { getCategory } from "../utils/getCategory.ts";
-import { getVisibility } from "../utils/visibility.ts";
 import "../../../shared/styles/creator-link.css";
 import "../styles/lore-card.css";
 
 const VISIBLE_TAGS = 3;
 
+// Each list loads its own extras: a project's list has neither of these
+export interface LoreCardEntry extends ProjectLoreEntry {
+  author?: { display_name: string } | null;
+  project?: { title: string; is_public?: boolean } | null;
+}
+
+interface LoreCardProps {
+  entry: LoreCardEntry;
+  variant?: "project" | "catalog";
+  folderName?: string;
+  isOwner?: boolean;
+  showAuthor?: boolean;
+}
+
 // "Hidden" needs the project's is_public, which only a profile's lists load with the entry.
-export default function LoreCard({ entry, variant = "project", folderName, isOwner = false, showAuthor = true }) {
+export default function LoreCard({
+  entry,
+  variant = "project",
+  folderName,
+  isOwner = false,
+  showAuthor = true,
+}: LoreCardProps) {
   const category = getCategory(entry.category);
   const isCatalog = variant === "catalog";
   const authorName = entry.author?.display_name ?? "Unknown creator";
   const tags = entry.tags ?? [];
   const shownTags = tags.slice(0, VISIBLE_TAGS);
   const hiddenTagCount = tags.length - shownTags.length;
-  const isProjectKnown = typeof entry.project?.is_public === "boolean";
-  const isHidden = isProjectKnown && getVisibility(entry, entry.project) === "hidden";
+  const isHidden = entry.is_public && entry.project?.is_public === false;
 
   return (
     <article className={isCatalog ? "card-interactive lore-card lore-card-catalog" : "card-interactive lore-card"}>

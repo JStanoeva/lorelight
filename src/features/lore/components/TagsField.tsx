@@ -1,8 +1,16 @@
 import { useId } from "react";
+import type { ChangeEventHandler, FocusEventHandler } from "react";
 import { describeTags, TAGS_MAX } from "../utils/tags.ts";
 import "../styles/lore-form.css";
 
-export default function TagsField({ value, onChange, onBlur, error }) {
+interface TagsFieldProps {
+  value: string;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  onBlur: FocusEventHandler<HTMLInputElement>;
+  error?: string;
+}
+
+export default function TagsField({ value, onChange, onBlur, error }: TagsFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;

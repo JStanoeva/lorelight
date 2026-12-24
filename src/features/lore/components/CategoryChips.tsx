@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
+import type { FocusEvent } from "react";
 import { LORE_CATEGORIES } from "../constants/categories.ts";
-import CategoryChip from "./CategoryChip.jsx";
+import CategoryChip from "./CategoryChip.tsx";
 import "../styles/category-chips.css";
 
 // The row's right fade on phones (the 3.5rem mask in category-chips.css)
@@ -9,7 +10,7 @@ const FADE_WIDTH = 56;
 const ROW_PADDING = 16;
 
 // Scrolls only the row, never the page, so the chip sits clear of both faded edges.
-function showChip(scroller, chip) {
+function showChip(scroller: HTMLElement, chip: HTMLElement) {
   const visibleStart = scroller.scrollLeft + ROW_PADDING;
   const visibleEnd = scroller.scrollLeft + scroller.clientWidth - FADE_WIDTH;
   const chipEnd = chip.offsetLeft + chip.offsetWidth;
@@ -21,9 +22,16 @@ function showChip(scroller, chip) {
   }
 }
 
+interface CategoryChipsProps {
+  value: string;
+  onChange: (category: string) => void;
+  counts?: Record<string, number>;
+  label?: string;
+}
+
 // counts is optional, e.g. { character: 3 }: it adds numbers and hides empty categories.
-export default function CategoryChips({ value, onChange, counts, label = "Browse by category" }) {
-  const scrollerRef = useRef(null);
+export default function CategoryChips({ value, onChange, counts, label = "Browse by category" }: CategoryChipsProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const labelId = useId();
   const categories = counts
     ? LORE_CATEGORIES.filter((category) => counts[category.value] > 0 || category.value === value)
@@ -34,16 +42,20 @@ export default function CategoryChips({ value, onChange, counts, label = "Browse
   // the pressed chip again presses the far-away "All", but focus stays on the chip.
   useEffect(() => {
     const scroller = scrollerRef.current;
+    if (!scroller) {
+      return;
+    }
+
     const focused = document.activeElement;
     const chip = scroller.contains(focused) ? focused : scroller.querySelector('[aria-pressed="true"]');
 
-    if (chip) {
+    if (chip instanceof HTMLElement) {
       showChip(scroller, chip);
     }
   }, [value]);
 
   // Tab doesn't scroll a chip that is already partly visible, so it could stay under the fade
-  function handleFocus(event) {
+  function handleFocus(event: FocusEvent<HTMLDivElement>) {
     showChip(event.currentTarget, event.target);
   }
 

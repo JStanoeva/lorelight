@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import VisibilityBadge from "../../lore/components/VisibilityBadge.jsx";
+import VisibilityBadge from "../../lore/components/VisibilityBadge.tsx";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 

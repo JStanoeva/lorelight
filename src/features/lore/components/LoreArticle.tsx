@@ -1,8 +1,27 @@
-import LoreActions from "./LoreActions.jsx";
-import LoreHeader from "./LoreHeader.jsx";
+import type { Ref } from "react";
+import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
+import type { LoreDetails } from "../services/loreService.ts";
+import LoreActions from "./LoreActions.tsx";
+import LoreHeader from "./LoreHeader.tsx";
 import "../styles/lore-details.css";
 
-export default function LoreArticle({ headingRef, entry, folderName, isOwner, onDeleted, onAppreciationChange }) {
+interface LoreArticleProps {
+  headingRef: Ref<HTMLHeadingElement>;
+  entry: LoreDetails;
+  folderName: string | null;
+  isOwner: boolean;
+  onDeleted: () => void;
+  onAppreciationChange: (change: AppreciationChange) => void;
+}
+
+export default function LoreArticle({
+  headingRef,
+  entry,
+  folderName,
+  isOwner,
+  onDeleted,
+  onAppreciationChange,
+}: LoreArticleProps) {
   const tags = entry.tags ?? [];
   // A drop cap only for a letter in any alphabet (\p{L}), not a quote mark or a digit
   const hasDropCap = /^\p{L}/u.test(entry.description);

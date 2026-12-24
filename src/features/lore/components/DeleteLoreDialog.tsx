@@ -2,9 +2,16 @@ import { useState } from "react";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { loreService } from "../services/loreService.ts";
+import type { LoreDetails } from "../services/loreService.ts";
+
+interface DeleteLoreDialogProps {
+  entry: Pick<LoreDetails, "id" | "title">;
+  onCancel: () => void;
+  onDeleted: () => void;
+}
 
 // Rendered only while open, so isOpen is always true.
-export default function DeleteLoreDialog({ entry, onCancel, onDeleted }) {
+export default function DeleteLoreDialog({ entry, onCancel, onDeleted }: DeleteLoreDialogProps) {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState("");
 

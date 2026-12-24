@@ -4,8 +4,16 @@ import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useLoreEntry } from "../../lore/hooks/useLoreEntry.ts";
 import { useRetryFocus } from "../../profile/hooks/useRetryFocus.js";
 import { useProject } from "../hooks/useProject.ts";
+import type { LoreFolder } from "../services/folderService.ts";
 import { withoutFolder, withSavedFolder } from "../utils/projectContents.ts";
 import ProjectWorkspace from "./ProjectWorkspace.jsx";
+
+// What the pages inside the layout get from useOutletContext()
+export interface WorkspaceContext {
+  entryState: ReturnType<typeof useLoreEntry>;
+  projectState: ReturnType<typeof useProject>;
+  retryFocus: ReturnType<typeof useRetryFocus>;
+}
 
 // Renders the sidebar once around Project and Lore Details, so it keeps its filter, open folders
 // and scroll, and the project isn't reloaded; the pages read the data with useOutletContext()
@@ -22,7 +30,7 @@ export default function ProjectWorkspaceLayout() {
 
   // Kept while the next entry loads (entry is null), so useProject keeps its data; set during
   // render, React's documented alternative to an effect
-  const [projectId, setProjectId] = useState(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
   const currentProjectId = (routeProjectId ?? entry?.project_id)?.toLowerCase();
   if (currentProjectId && currentProjectId !== projectId) {
     setProjectId(currentProjectId);
@@ -31,11 +39,11 @@ export default function ProjectWorkspaceLayout() {
   const projectState = useProject(projectId);
   const { project, entries, folders, updateData } = projectState;
 
-  function handleFolderSaved(savedFolder) {
+  function handleFolderSaved(savedFolder: LoreFolder) {
     updateData((data) => withSavedFolder(data, savedFolder));
   }
 
-  function handleFolderDeleted(folderId) {
+  function handleFolderDeleted(folderId: string) {
     updateData((data) => withoutFolder(data, folderId));
   }
 
@@ -58,9 +66,9 @@ export default function ProjectWorkspaceLayout() {
     entryId ? entryState.refetch : projectState.refetch,
   );
 
-  const outletContext = { entryState, projectState, retryFocus };
+  const outletContext: WorkspaceContext = { entryState, projectState, retryFocus };
 
-  if (isWorkspaceShown) {
+  if (project && isWorkspaceShown) {
     return (
       <ProjectWorkspace
         project={project}

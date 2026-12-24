@@ -10,7 +10,7 @@ export default function ProjectWorkspace({
   folders,
   entries,
   isOwner,
-  activeEntryId = null,
+  activeEntryId,
   onFolderSaved,
   onFolderDeleted,
   children,

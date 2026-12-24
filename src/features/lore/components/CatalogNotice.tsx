@@ -1,7 +1,15 @@
+import type { ReactNode } from "react";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 
+interface CatalogNoticeProps {
+  headingLevel?: 2 | 3;
+  title: string;
+  text: string;
+  children?: ReactNode;
+}
+
 // headingLevel keeps the page outline right: 2 on its own, 3 under the results heading.
-export default function CatalogNotice({ headingLevel = 2, title, text, children }) {
+export default function CatalogNotice({ headingLevel = 2, title, text, children }: CatalogNoticeProps) {
   return (
     <div className="catalog-notice">
       <div className="catalog-notice-chart" aria-hidden="true">

@@ -1,12 +1,17 @@
 import { useId } from "react";
 import { createEmblemPrint } from "../utils/emblemPrint.ts";
 import { getCategory } from "../utils/getCategory.ts";
-import EmblemShapes from "./EmblemShapes.jsx";
+import EmblemShapes from "./EmblemShapes.tsx";
 import "../styles/lore-placeholder.css";
+
+interface LorePlaceholderProps {
+  seed: string;
+  category: string;
+}
 
 // Generated from seed (the entry id), so an entry always gets the same print.
 // The parent sets the size and must be `relative overflow-hidden`.
-export default function LorePlaceholder({ seed, category }) {
+export default function LorePlaceholder({ seed, category }: LorePlaceholderProps) {
   // Many placeholders share a page, so every symbol and pattern id must be unique.
   const idBase = `emblem-print-${useId()}`;
   const emblemId = `${idBase}-emblem`;

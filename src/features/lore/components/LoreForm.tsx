@@ -1,7 +1,10 @@
 import { useId, useState } from "react";
+import type { ChangeEvent, MouseEvent, SubmitEvent } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { useFolders } from "../../projects/hooks/useFolders.ts";
+import type { LoreFolder } from "../../projects/services/folderService.ts";
+import type { ProjectSummary } from "../../projects/services/projectService.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import FormField from "../../../shared/components/FormField.tsx";
 import SubmitButton from "../../../shared/components/SubmitButton.tsx";
@@ -16,7 +19,18 @@ import {
   toLorePayload,
   validateLore,
 } from "../utils/loreValidation.ts";
-import TagsField from "./TagsField.jsx";
+import type { LorePayload, LoreValues } from "../utils/loreValidation.ts";
+import TagsField from "./TagsField.tsx";
+
+interface LoreFormProps {
+  initialValues: LoreValues;
+  projects: Pick<ProjectSummary, "id" | "title">[];
+  currentFolder?: Pick<LoreFolder, "id" | "name"> | null;
+  submitLabel: string;
+  pendingLabel: string;
+  cancelTo: string;
+  onSubmit: (payload: LorePayload) => Promise<string | undefined>;
+}
 
 // onSubmit(payload) saves and navigates away, or returns a message for the form to show.
 export default function LoreForm({
@@ -27,7 +41,7 @@ export default function LoreForm({
   pendingLabel,
   cancelTo,
   onSubmit,
-}) {
+}: LoreFormProps) {
   const projectIds = projects.map((project) => project.id);
   const { values, getShownError, handleChange, handleBlur, setValue, validateBeforeSubmit } = useForm(
     initialValues,
@@ -47,7 +61,7 @@ export default function LoreForm({
 
   // Going back to the starting project restores its folder, so switching away and back
   // (e.g. with the arrow keys) doesn't quietly take the entry out of its folder.
-  function handleProjectChange(event) {
+  function handleProjectChange(event: ChangeEvent<HTMLSelectElement>) {
     handleChange(event);
     const isStartingProject = event.target.value === initialValues.project_id;
     setValue("folder_id", isStartingProject ? initialValues.folder_id : "");
@@ -55,21 +69,24 @@ export default function LoreForm({
 
   // Leaving a field can show its error and push the checkbox and Cancel down before mouse-up,
   // losing the click. Left button only, so a middle-click on Cancel still opens a new tab.
-  function handleMouseDown(event) {
+  function handleMouseDown(event: MouseEvent) {
     if (event.button === 0) {
       event.preventDefault();
     }
   }
 
   // The button disappears while reloading, so focus moves to the select instead of the page body
-  function handleRetryFolders(event) {
-    event.currentTarget.form.elements.namedItem("folder_id").focus();
+  function handleRetryFolders(event: MouseEvent<HTMLButtonElement>) {
+    const select = event.currentTarget.form?.elements.namedItem("folder_id");
+    if (select instanceof HTMLElement) {
+      select.focus();
+    }
     refetchFolders();
   }
 
   // The disabled submit button lost focus, so it returns to the form. focus() doesn't scroll when
   // the field already has focus, so the alert is scrolled to; flushSync renders it first.
-  function showServerError(form, message) {
+  function showServerError(form: HTMLFormElement, message: string) {
     // The user left the page while the request was running
     if (!form.isConnected) {
       return;
@@ -81,14 +98,17 @@ export default function LoreForm({
       setIsPending(false);
     });
     const fieldName = message === FOLDER_GONE_MESSAGE ? "folder_id" : "project_id";
-    form.elements.namedItem(fieldName).focus({ preventScroll: true });
-    form.querySelector('[role="alert"]').scrollIntoView({ block: "nearest" });
+    const field = form.elements.namedItem(fieldName);
+    if (field instanceof HTMLElement) {
+      field.focus({ preventScroll: true });
+    }
+    form.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
   }
 
   // Edit only: if the folders can't be loaded, still offer the entry's folder so saving keeps it.
   // If that folder was deleted meanwhile, the database rejects it (23503).
   const canKeepCurrentFolder =
-    Boolean(foldersError && currentFolder) && values.project_id === initialValues.project_id;
+    Boolean(foldersError) && currentFolder !== null && values.project_id === initialValues.project_id;
   const folderOptions = canKeepCurrentFolder ? [currentFolder] : folders;
 
   // An unlisted folder (another project's ?folderId=, or deleted) shows as "No folder" and isn't
@@ -96,7 +116,7 @@ export default function LoreForm({
   const isFolderListed = folderOptions.some((folder) => folder.id === values.folder_id);
   const folderId = isLoadingFolders || isFolderListed ? values.folder_id : "";
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     // Saved now: after the await, event.currentTarget is already null
     const form = event.currentTarget;
@@ -183,7 +203,7 @@ export default function LoreForm({
               </option>
             ))}
           </FormField>
-          {foldersError && (
+          {Boolean(foldersError) && (
             <button type="button" onClick={handleRetryFolders} className="btn btn-ghost self-start">
               Try again
             </button>

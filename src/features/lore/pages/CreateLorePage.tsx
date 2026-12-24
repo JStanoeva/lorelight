@@ -7,16 +7,17 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import LoreForm from "../components/LoreForm.jsx";
+import LoreForm from "../components/LoreForm.tsx";
 import { loreService } from "../services/loreService.ts";
 import { EMPTY_LORE_VALUES, getLoreSaveErrorMessage } from "../utils/loreValidation.ts";
+import type { LorePayload } from "../utils/loreValidation.ts";
 
 export default function CreateLorePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { projects, isLoading, error, refetch } = useProjects(user.id);
-  const headingRef = useRef(null);
+  const { projects, isLoading, error, refetch } = useProjects(user?.id);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Database ids are lowercase, so lowercasing lets a hand-typed uppercase id match
   const projectIdParam = searchParams.get("projectId")?.toLowerCase();
@@ -35,7 +36,12 @@ export default function CreateLorePage() {
     initialValues = { ...EMPTY_LORE_VALUES, project_id: projects[0].id };
   }
 
-  async function handleCreate(payload) {
+  async function handleCreate(payload: LorePayload) {
+    // AuthGuard only shows this page to a logged-in user, but the type can't know that
+    if (!user) {
+      return "Log in to create lore.";
+    }
+
     try {
       const entry = await loreService.createLore(payload, user.id);
       navigate(`/lore/${entry.id}`);
@@ -47,7 +53,7 @@ export default function CreateLorePage() {
   // Try again disappears when pressed, so focus moves to the heading, which stays
   function handleRetry() {
     refetch();
-    headingRef.current.focus();
+    headingRef.current?.focus();
   }
 
   let content;

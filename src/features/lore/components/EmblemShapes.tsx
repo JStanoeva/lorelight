@@ -1,5 +1,7 @@
+import type { EmblemShape } from "../constants/loreEmblems.ts";
+
 // The stroke width comes from the <use> that shows this shape.
-export default function EmblemShapes({ shape }) {
+export default function EmblemShapes({ shape }: { shape: EmblemShape }) {
   return (
     <>
       {shape.tints?.map((d) => (

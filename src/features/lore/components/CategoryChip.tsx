@@ -1,7 +1,15 @@
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 
+interface CategoryChipProps {
+  label: string;
+  starClassName: string;
+  count?: number;
+  isPressed: boolean;
+  onClick: () => void;
+}
+
 // starClassName sets the text colour; the CSS derives the star, border and glow from currentColor.
-export default function CategoryChip({ label, starClassName, count, isPressed, onClick }) {
+export default function CategoryChip({ label, starClassName, count, isPressed, onClick }: CategoryChipProps) {
   return (
     <button
       type="button"

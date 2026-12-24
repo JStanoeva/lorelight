@@ -8,10 +8,11 @@ import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import LoreForm from "../components/LoreForm.jsx";
+import LoreForm from "../components/LoreForm.tsx";
 import { useLoreEntry } from "../hooks/useLoreEntry.ts";
 import { loreService } from "../services/loreService.ts";
 import { getLoreSaveErrorMessage, toLoreFormValues } from "../utils/loreValidation.ts";
+import type { LorePayload } from "../utils/loreValidation.ts";
 
 export default function EditLorePage() {
   const { entryId } = useParams();
@@ -23,19 +24,19 @@ export default function EditLorePage() {
     isLoading: isLoadingProjects,
     error: projectsError,
     refetch: refetchProjects,
-  } = useProjects(user.id);
-  const headingRef = useRef(null);
+  } = useProjects(user?.id);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  async function handleSave(payload) {
+  async function handleSave(id: string, payload: LorePayload) {
     try {
-      const updated = await loreService.updateLore(entry.id, payload);
+      const updated = await loreService.updateLore(id, payload);
 
       // No row was updated: the entry was deleted meanwhile (e.g. in another tab)
       if (!updated) {
         return "This entry no longer exists. It may have been deleted.";
       }
 
-      navigate(`/lore/${entry.id}`);
+      navigate(`/lore/${id}`);
     } catch (saveError) {
       return getLoreSaveErrorMessage(saveError);
     }
@@ -44,12 +45,12 @@ export default function EditLorePage() {
   // Try again disappears when pressed, so focus moves to the heading, which stays
   function handleRetry() {
     refetch();
-    headingRef.current.focus();
+    headingRef.current?.focus();
   }
 
   function handleRetryProjects() {
     refetchProjects();
-    headingRef.current.focus();
+    headingRef.current?.focus();
   }
 
   if (!isLoading && !error && !entry) {
@@ -66,7 +67,7 @@ export default function EditLorePage() {
     content = <Loader label="Loading the lore entry…" />;
   } else if (error) {
     content = <ErrorMessage message={getErrorMessage(error)} onRetry={handleRetry} />;
-  } else {
+  } else if (entry) {
     let formContent;
 
     if (isLoadingProjects) {
@@ -87,7 +88,7 @@ export default function EditLorePage() {
             submitLabel="Save changes"
             pendingLabel="Saving changes…"
             cancelTo={`/lore/${entry.id}`}
-            onSubmit={handleSave}
+            onSubmit={(payload) => handleSave(entry.id, payload)}
           />
         </>
       );

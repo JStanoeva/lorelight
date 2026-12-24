@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import LoreCard from "../../lore/components/LoreCard.jsx";
+import LoreCard from "../../lore/components/LoreCard.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getNewEntryPath } from "../utils/projectContents.ts";
 

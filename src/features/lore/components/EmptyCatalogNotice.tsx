@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
-import CatalogNotice from "./CatalogNotice.jsx";
+import CatalogNotice from "./CatalogNotice.tsx";
 
 // After sign-up, GuestGuard sends the new user straight to project creation.
 const CREATE_AFTER_SIGN_UP = { from: { pathname: "/projects/create" } };

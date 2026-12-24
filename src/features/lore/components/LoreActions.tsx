@@ -4,9 +4,11 @@ import AppreciateButton from "../../appreciation/components/AppreciateButton.tsx
 import { formatAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
 import SaveToConstellationButton from "../../constellation/components/SaveToConstellationButton.jsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
+import type { LoreDetails } from "../services/loreService.ts";
 import { getVisibility } from "../utils/visibility.ts";
-import DeleteLoreDialog from "./DeleteLoreDialog.jsx";
-import VisibilityBadge from "./VisibilityBadge.jsx";
+import DeleteLoreDialog from "./DeleteLoreDialog.tsx";
+import VisibilityBadge from "./VisibilityBadge.tsx";
 
 const VISIBILITY_NOTES = {
   public: "Everyone can read this entry in the Lore Catalog.",
@@ -20,7 +22,14 @@ const CLOSED_REASONS = {
   hidden: "Appreciations and saves open once its project is public too.",
 };
 
-export default function LoreActions({ entry, isOwner, onDeleted, onAppreciationChange }) {
+interface LoreActionsProps {
+  entry: LoreDetails;
+  isOwner: boolean;
+  onDeleted: () => void;
+  onAppreciationChange: (change: AppreciationChange) => void;
+}
+
+export default function LoreActions({ entry, isOwner, onDeleted, onAppreciationChange }: LoreActionsProps) {
   // Kept here, not in the page, so an open dialog closes when another entry starts loading
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   // Others can only open entries that are public in a public project

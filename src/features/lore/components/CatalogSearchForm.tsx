@@ -1,13 +1,20 @@
 import { useId, useState } from "react";
+import type { Ref, SubmitEvent } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
 import { SEARCH_TERM_MAX } from "../utils/searchTerm.ts";
 
+interface CatalogSearchFormProps {
+  initialQuery: string;
+  inputRef: Ref<HTMLInputElement>;
+  onSearch: (text: string) => void;
+}
+
 // The parent remounts this form with key={q}, so a new q needs no state-syncing effect.
-export default function CatalogSearchForm({ initialQuery, inputRef, onSearch }) {
+export default function CatalogSearchForm({ initialQuery, inputRef, onSearch }: CatalogSearchFormProps) {
   const [text, setText] = useState(initialQuery);
   const inputId = useId();
 
-  function handleSubmit(event) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     onSearch(text);
   }
