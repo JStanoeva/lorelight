@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { loreService } from "../services/loreService.js";
+import { loreService } from "../services/loreService.ts";
+import type { PublicLoreEntry, PublicLoreQuery } from "../services/loreService.ts";
+
+interface LoreListResult {
+  key: string | null;
+  data: PublicLoreEntry[];
+  error: unknown;
+}
 
 // Only public lore comes back, the same for every visitor, so the viewer isn't in the request key.
-export function useLoreList({ q, category, sort, limit }) {
+export function useLoreList({ q, category, sort, limit }: PublicLoreQuery) {
   const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState({ key: null, data: [], error: null });
+  const [result, setResult] = useState<LoreListResult>({ key: null, data: [], error: null });
 
   // Plain values, not the filters object (new on every render). q comes last: the values before
   // it never contain "|", so two filter sets never share a key.

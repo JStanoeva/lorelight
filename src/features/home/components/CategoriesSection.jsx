@@ -1,4 +1,4 @@
-import { LORE_CATEGORIES } from "../../lore/constants/categories.js";
+import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 import { SECTION_IDS } from "../constants/homeSections.js";
 import { useSectionReveal } from "../hooks/useSectionReveal.js";
 import CategoryList from "./CategoryList.jsx";

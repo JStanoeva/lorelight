@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
-import { loreService } from "../services/loreService.js";
+import { loreService } from "../services/loreService.ts";
+import type { LoreDetails } from "../services/loreService.ts";
 
-export function useLoreEntry(entryId) {
+interface LoreEntryResult {
+  key: string | null;
+  data: LoreDetails | null;
+  error: unknown;
+}
+
+export function useLoreEntry(entryId: string | undefined) {
   const viewerKey = useViewerKey();
   const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState({ key: null, data: null, error: null });
+  const [result, setResult] = useState<LoreEntryResult>({ key: null, data: null, error: null });
 
   // No key while the session is still being read, so nothing loads for the wrong viewer
   const requestKey = viewerKey && `${entryId}|${viewerKey}|${reloadCount}`;
@@ -36,7 +43,7 @@ export function useLoreEntry(entryId) {
   // Updates the loaded entry without reloading (e.g. its appreciation count). Only this request
   // key's data changes, and an entry that wasn't found stays not found.
   const updateData = useCallback(
-    (updater) =>
+    (updater: (entry: LoreDetails) => LoreDetails) =>
       setResult((current) =>
         current.key === requestKey && current.data ? { ...current, data: updater(current.data) } : current,
       ),

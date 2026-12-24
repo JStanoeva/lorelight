@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LORE_CATEGORIES } from "../../lore/constants/categories.js";
+import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 import { DEFAULT_CATEGORY_DETAILS } from "../constants/categoryDetails.js";
 import { getCategoryDetails } from "./getCategoryDetails.js";
 

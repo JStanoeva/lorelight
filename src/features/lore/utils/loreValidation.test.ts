@@ -5,7 +5,7 @@ import {
   toLoreFormValues,
   toLorePayload,
   validateLore,
-} from "./loreValidation.js";
+} from "./loreValidation.ts";
 
 const ownProjects = ["project-1"];
 

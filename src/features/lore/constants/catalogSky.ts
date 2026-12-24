@@ -1,5 +1,12 @@
+interface CatalogConstellation {
+  id: string;
+  className: string;
+  stars: [x: number, y: number, radius: number][];
+  lines: [from: number, to: number][];
+}
+
 // `stars` are [x, y, radius] in a 200 × 124 box; `lines` join two stars by their index in `stars`.
-export const CATALOG_CONSTELLATIONS = [
+export const CATALOG_CONSTELLATIONS: CatalogConstellation[] = [
   {
     id: "left",
     className: "catalog-constellation-left",

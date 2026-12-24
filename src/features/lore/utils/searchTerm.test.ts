@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toSearchTerm } from "./searchTerm.js";
+import { toSearchTerm } from "./searchTerm.ts";
 
 describe("toSearchTerm", () => {
   it("trims the search and collapses spaces", () => {

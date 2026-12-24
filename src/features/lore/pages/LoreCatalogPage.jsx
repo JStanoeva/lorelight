@@ -11,9 +11,9 @@ import CatalogToolbar from "../components/CatalogToolbar.jsx";
 import CategoryChips from "../components/CategoryChips.jsx";
 import EmptyCatalogNotice from "../components/EmptyCatalogNotice.jsx";
 import LoreGrid from "../components/LoreGrid.jsx";
-import { CATALOG_LIMIT } from "../constants/catalog.js";
-import { useLoreList } from "../hooks/useLoreList.js";
-import { getCatalogFilters, hasActiveFilters, toCatalogSearchParams } from "../utils/catalogFilters.js";
+import { CATALOG_LIMIT } from "../constants/catalog.ts";
+import { useLoreList } from "../hooks/useLoreList.ts";
+import { getCatalogFilters, hasActiveFilters, toCatalogSearchParams } from "../utils/catalogFilters.ts";
 import "../styles/catalog.css";
 
 export default function LoreCatalogPage() {

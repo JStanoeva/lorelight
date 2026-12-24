@@ -1,4 +1,4 @@
-import { CATALOG_CONSTELLATIONS } from "../constants/catalogSky.js";
+import { CATALOG_CONSTELLATIONS } from "../constants/catalogSky.ts";
 
 export default function CatalogSky() {
   return (

@@ -1,5 +1,5 @@
-import { getCategory } from "../../lore/utils/getCategory.js";
-import { isEffectivelyPublic } from "../../lore/utils/visibility.js";
+import { getCategory } from "../../lore/utils/getCategory.ts";
+import { isEffectivelyPublic } from "../../lore/utils/visibility.ts";
 import { CREATOR_TITLES } from "../constants/creatorTitles.js";
 import { RECENT_COUNT } from "../constants/profileTabs.js";
 

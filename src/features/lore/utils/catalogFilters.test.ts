@@ -4,7 +4,7 @@ import {
   getCategoryFilter,
   hasActiveFilters,
   toCatalogSearchParams,
-} from "./catalogFilters.js";
+} from "./catalogFilters.ts";
 
 describe("getCategoryFilter", () => {
   it("accepts a category in any letter case", () => {

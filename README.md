@@ -174,7 +174,7 @@ A feature folder can have:
 - `shaders/`: the code that draws the Home page's animated sky (in `home`)
 - `utils/`, `constants/`: helpers and fixed values
 
-Unit tests sit next to the file they test and end in `.test.js` or `.test.ts` (for example `src/features/lore/utils/tags.test.js`). They check plain helper functions, such as the validation rules, without a browser or Supabase.
+Unit tests sit next to the file they test and end in `.test.js` or `.test.ts` (for example `src/features/lore/utils/tags.test.ts`). They check plain helper functions, such as the validation rules, without a browser or Supabase.
 
 `lore/` is its own feature next to `projects/` because lore also appears in the catalog, the Constellation and profiles. `shared/` never imports from `features/`.
 

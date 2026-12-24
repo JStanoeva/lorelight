@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { describeTags, TAGS_MAX } from "../utils/tags.js";
+import { describeTags, TAGS_MAX } from "../utils/tags.ts";
 import "../styles/lore-form.css";
 
 export default function TagsField({ value, onChange, onBlur, error }) {

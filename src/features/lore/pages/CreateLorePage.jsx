@@ -8,8 +8,8 @@ import Loader from "../../../shared/components/Loader.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreForm from "../components/LoreForm.jsx";
-import { loreService } from "../services/loreService.js";
-import { EMPTY_LORE_VALUES, getLoreSaveErrorMessage } from "../utils/loreValidation.js";
+import { loreService } from "../services/loreService.ts";
+import { EMPTY_LORE_VALUES, getLoreSaveErrorMessage } from "../utils/loreValidation.ts";
 
 export default function CreateLorePage() {
   const { user } = useAuth();

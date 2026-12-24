@@ -5,7 +5,7 @@ import Icon from "../../../shared/components/Icon.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import LorePlaceholder from "../../lore/components/LorePlaceholder.jsx";
-import { getCategory } from "../../lore/utils/getCategory.js";
+import { getCategory } from "../../lore/utils/getCategory.ts";
 import { getConstellationErrorMessage } from "../utils/constellationErrors.js";
 import StarPin from "./StarPin.jsx";
 import "../../../shared/styles/creator-link.css";

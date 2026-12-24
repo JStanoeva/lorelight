@@ -16,7 +16,7 @@ const QUOTED_TAG_MAX = 24;
 
 // NFC joins an "e" typed with a separate accent into one "é", so both spellings become one tag.
 // Every check runs on this normalized tag, the exact text the database receives.
-function normalizeTag(piece) {
+function normalizeTag(piece: string) {
   return piece
     .replace(INVISIBLE_CHARACTERS, "")
     .trim()
@@ -25,28 +25,28 @@ function normalizeTag(piece) {
     .normalize("NFC");
 }
 
-export function parseTags(text) {
+export function parseTags(text: string) {
   const tags = text.split(",").map(normalizeTag).filter((tag) => tag !== "");
   return [...new Set(tags)];
 }
 
-export function formatTags(tags) {
+export function formatTags(tags: string[] | null) {
   return (tags ?? []).join(", ");
 }
 
-function isTagTooLong(tag) {
+function isTagTooLong(tag: string) {
   return countCharacters(tag) > TAG_LENGTH_MAX;
 }
 
 // Array.from splits by characters, like countCharacters, so an emoji is never cut in half
-function quoteTag(tag) {
+function quoteTag(tag: string) {
   const characters = Array.from(tag);
   const shown =
     characters.length > QUOTED_TAG_MAX ? `${characters.slice(0, QUOTED_TAG_MAX - 1).join("")}…` : tag;
   return `"${shown}"`;
 }
 
-function getTagProblem(tag, position) {
+function getTagProblem(tag: string, position: number) {
   if (!ALLOWED_CHARACTERS.test(tag)) {
     return "letters, numbers, spaces and hyphens only";
   }
@@ -62,12 +62,12 @@ function getTagProblem(tag, position) {
   return null;
 }
 
-export function describeTags(text) {
+export function describeTags(text: string) {
   const items = parseTags(text).map((tag, index) => ({ tag, problem: getTagProblem(tag, index) }));
   return { items, count: items.length };
 }
 
-export function getTagsError(text) {
+export function getTagsError(text: string) {
   const tags = parseTags(text);
 
   for (const tag of tags) {

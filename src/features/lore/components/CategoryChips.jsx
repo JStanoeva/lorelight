@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { LORE_CATEGORIES } from "../constants/categories.js";
+import { LORE_CATEGORIES } from "../constants/categories.ts";
 import CategoryChip from "./CategoryChip.jsx";
 import "../styles/category-chips.css";
 

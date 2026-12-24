@@ -1,4 +1,4 @@
-import { LORE_CATEGORIES } from "../../lore/constants/categories.js";
+import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 import CategoryItem from "./CategoryItem.jsx";
 
 export default function CategoryList() {

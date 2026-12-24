@@ -3,8 +3,8 @@ import StarGlyph from "../../home/components/StarGlyph.jsx";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import LorePlaceholder from "./LorePlaceholder.jsx";
-import { getCategory } from "../utils/getCategory.js";
-import { getVisibility } from "../utils/visibility.js";
+import { getCategory } from "../utils/getCategory.ts";
+import { getVisibility } from "../utils/visibility.ts";
 import "../../../shared/styles/creator-link.css";
 import "../styles/lore-card.css";
 

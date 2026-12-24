@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import CategoryChips from "../../lore/components/CategoryChips.jsx";
-import { getCategory } from "../../lore/utils/getCategory.js";
+import { getCategory } from "../../lore/utils/getCategory.ts";
 import { getBoardCountText } from "../utils/constellationText.js";
 import { countByCategory } from "../utils/threads.js";
 import BoardFrame from "./BoardFrame.jsx";

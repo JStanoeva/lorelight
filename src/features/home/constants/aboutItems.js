@@ -1,4 +1,4 @@
-import { LORE_CATEGORIES } from "../../lore/constants/categories.js";
+import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
 
 // `id` also picks each card's icon and showcase.
 export const ABOUT_ITEMS = [

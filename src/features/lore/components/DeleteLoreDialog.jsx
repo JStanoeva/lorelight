@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import { loreService } from "../services/loreService.js";
+import { loreService } from "../services/loreService.ts";
 
 // Rendered only while open, so isOpen is always true.
 export default function DeleteLoreDialog({ entry, onCancel, onDeleted }) {

@@ -85,7 +85,7 @@
     position: absolute;
     top: 46%;
     display: none;
-    height: 58%; /* FEATURE_PIXELS in emblemPrint.js assumes this */
+    height: 58%; /* FEATURE_PIXELS in emblemPrint.ts assumes this */
     aspect-ratio: 1;
     translate: -50% -50%;
   }

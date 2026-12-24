@@ -3,7 +3,7 @@ import CoverImage from "../../../shared/components/CoverImage.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
-import { getCategory } from "../utils/getCategory.js";
+import { getCategory } from "../utils/getCategory.ts";
 import LorePlaceholder from "./LorePlaceholder.jsx";
 
 export default function LoreHeader({ headingRef, entry, folderName }) {

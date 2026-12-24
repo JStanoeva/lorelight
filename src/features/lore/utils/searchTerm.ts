@@ -8,7 +8,7 @@ const SPECIAL_CHARACTERS = /[,(){}"\\%_*]/g;
 const CONTROL_CHARACTERS = /\p{Cc}/gu;
 
 // "" means: don't search
-export function toSearchTerm(text) {
+export function toSearchTerm(text: string | null) {
   const term = String(text ?? "")
     .normalize("NFC")
     .replace(CONTROL_CHARACTERS, " ")

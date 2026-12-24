@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
-import { getCategoryFilter } from "../../lore/utils/catalogFilters.js";
+import { getCategoryFilter } from "../../lore/utils/catalogFilters.ts";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import ConstellationBoard from "../components/ConstellationBoard.jsx";
 import ConstellationHero from "../components/ConstellationHero.jsx";

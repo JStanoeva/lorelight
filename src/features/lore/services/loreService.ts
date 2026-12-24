@@ -1,13 +1,23 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
-import { LORE_CATEGORIES } from "../constants/categories.js";
-import { DEFAULT_SORT } from "../constants/sortOptions.js";
-import { LORE_COLUMNS, withAppreciationCount } from "../utils/loreRows.js";
-import { toSearchTerm } from "../utils/searchTerm.js";
+import { LORE_CATEGORIES } from "../constants/categories.ts";
+import { DEFAULT_SORT } from "../constants/sortOptions.ts";
+import { LORE_COLUMNS, withAppreciationCount } from "../utils/loreRows.ts";
+import type { CatalogFilters } from "../utils/catalogFilters.ts";
+import type { LorePayload } from "../utils/loreValidation.ts";
+import { toSearchTerm } from "../utils/searchTerm.ts";
+
+export interface PublicLoreQuery extends Partial<CatalogFilters> {
+  limit?: number;
+}
+
+// Read from the queries below, so the types always match the columns they select.
+export type PublicLoreEntry = Awaited<ReturnType<typeof getPublicLore>>[number];
+export type LoreDetails = NonNullable<Awaited<ReturnType<typeof getLoreById>>>;
 
 // Row Level Security would also return the user's own private entries, so both public rules are
 // explicit filters; `!inner` drops entries whose project is filtered out.
-async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit } = {}) {
+async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit }: PublicLoreQuery = {}) {
   let query = supabase
     .from("lore_entries")
     .select(
@@ -56,7 +66,7 @@ async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit
 }
 
 // Row Level Security decides what comes back: everything for the owner, public lore for visitors.
-async function getLoreByProject(projectId) {
+async function getLoreByProject(projectId: string | undefined) {
   if (!isValidUuid(projectId)) {
     return [];
   }
@@ -76,7 +86,7 @@ async function getLoreByProject(projectId) {
 
 // Row Level Security decides what comes back, as above. The project's is_public lets the owner's
 // cards tell "private" from "hidden" (a public entry in a private project).
-async function getLoreByAuthor(authorId) {
+async function getLoreByAuthor(authorId: string | undefined) {
   if (!isValidUuid(authorId)) {
     return [];
   }
@@ -101,7 +111,7 @@ async function getLoreByAuthor(authorId) {
 }
 
 // Returns null when the entry doesn't exist or Row Level Security hides it from the user.
-async function getLoreById(id) {
+async function getLoreById(id: string | undefined) {
   if (!isValidUuid(id)) {
     return null;
   }
@@ -126,7 +136,7 @@ async function getLoreById(id) {
 }
 
 // `payload` comes from toLorePayload; the database also checks that the project is the user's own.
-async function createLore(payload, authorId) {
+async function createLore(payload: LorePayload, authorId: string) {
   const { data, error } = await supabase
     .from("lore_entries")
     .insert({ ...payload, author_id: authorId })
@@ -142,7 +152,7 @@ async function createLore(payload, authorId) {
 
 // Build `payload` with toLorePayload: it may only hold the columns users are allowed to update.
 // Returns null when no row was updated: the entry doesn't exist or isn't the user's.
-async function updateLore(id, payload) {
+async function updateLore(id: string, payload: LorePayload) {
   if (!isValidUuid(id)) {
     return null;
   }
@@ -163,7 +173,7 @@ async function updateLore(id, payload) {
 
 // The database also deletes the entry's appreciations and Constellation saves.
 // Returns null when nothing was deleted: the entry doesn't exist or isn't the user's.
-async function deleteLore(id) {
+async function deleteLore(id: string) {
   if (!isValidUuid(id)) {
     return null;
   }

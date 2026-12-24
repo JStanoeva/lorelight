@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { createEmblemPrint } from "../utils/emblemPrint.js";
-import { getCategory } from "../utils/getCategory.js";
+import { createEmblemPrint } from "../utils/emblemPrint.ts";
+import { getCategory } from "../utils/getCategory.ts";
 import EmblemShapes from "./EmblemShapes.jsx";
 import "../styles/lore-placeholder.css";
 
@@ -82,7 +82,7 @@ export default function LorePlaceholder({ seed, category }) {
             </g>
           </pattern>
         </defs>
-        {/* The emblem's `ink` (loreEmblems.js) tones the bright colours down */}
+        {/* The emblem's `ink` (loreEmblems.ts) tones the bright colours down */}
         <g className="emblem-print-scale" opacity={print.emblem.ink}>
           <rect width="100%" height="100%" fill={`url(#${patternId})`} />
         </g>
@@ -90,7 +90,7 @@ export default function LorePlaceholder({ seed, category }) {
 
       <div className="emblem-print-vignette" style={{ background: print.vignette }} />
 
-      {/* Wide banners only. The 120-unit viewBox matches FEATURE_VIEWBOX in emblemPrint.js */}
+      {/* Wide banners only. The 120-unit viewBox matches FEATURE_VIEWBOX in emblemPrint.ts */}
       <div className="emblem-print-feature" style={{ left: print.feature.left }}>
         <svg viewBox="-60 -60 120 120" focusable="false">
           <path d={print.feature.shape.outer} className="emblem-print-feature-halo" />

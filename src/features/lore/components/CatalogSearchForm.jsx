@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
-import { SEARCH_TERM_MAX } from "../utils/searchTerm.js";
+import { SEARCH_TERM_MAX } from "../utils/searchTerm.ts";
 
 // The parent remounts this form with key={q}, so a new q needs no state-syncing effect.
 export default function CatalogSearchForm({ initialQuery, inputRef, onSearch }) {

@@ -8,14 +8,14 @@ import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
-import { LORE_CATEGORIES } from "../constants/categories.js";
+import { LORE_CATEGORIES } from "../constants/categories.ts";
 import {
   FOLDER_GONE_MESSAGE,
   LORE_DESCRIPTION_MAX,
   LORE_DESCRIPTION_MIN,
   toLorePayload,
   validateLore,
-} from "../utils/loreValidation.js";
+} from "../utils/loreValidation.ts";
 import TagsField from "./TagsField.jsx";
 
 // onSubmit(payload) saves and navigates away, or returns a message for the form to show.

@@ -1,6 +1,21 @@
+export interface LoreCategory {
+  value: string;
+  label: string;
+  badgeClassName: string;
+  starClassName: string;
+}
+
+// Also what getCategory falls back to for an unknown category
+export const OTHER_CATEGORY: LoreCategory = {
+  value: "other",
+  label: "Other",
+  badgeClassName: "bg-slate-500/15 text-slate-200 ring-slate-400/30",
+  starClassName: "text-slate-300",
+};
+
 // Mirrors the lore_entries_category_valid check in supabase/migrations/001_tables.sql, same order.
 // Class names are written out in full so Tailwind's scanner can find them.
-export const LORE_CATEGORIES = [
+export const LORE_CATEGORIES: LoreCategory[] = [
   {
     value: "character",
     label: "Character",
@@ -67,10 +82,5 @@ export const LORE_CATEGORIES = [
     badgeClassName: "bg-sky-500/15 text-sky-200 ring-sky-400/30",
     starClassName: "text-sky-300",
   },
-  {
-    value: "other",
-    label: "Other",
-    badgeClassName: "bg-slate-500/15 text-slate-200 ring-slate-400/30",
-    starClassName: "text-slate-300",
-  },
+  OTHER_CATEGORY,
 ];

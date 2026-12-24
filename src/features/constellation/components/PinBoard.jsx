@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { getCategory } from "../../lore/utils/getCategory.js";
+import { getCategory } from "../../lore/utils/getCategory.ts";
 import { usePinPositions } from "../hooks/usePinPositions.js";
 import { getPinLayout } from "../utils/pinLayout.js";
 import { buildThreads, countByCategory } from "../utils/threads.js";

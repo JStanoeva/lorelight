@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeTags, formatTags, getTagsError, parseTags } from "./tags.js";
+import { describeTags, formatTags, getTagsError, parseTags } from "./tags.ts";
 
 describe("parseTags", () => {
   it("trims, lowercases and collapses spaces", () => {

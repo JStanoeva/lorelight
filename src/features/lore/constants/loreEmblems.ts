@@ -1,6 +1,21 @@
+type Circle = [x: number, y: number, radius: number];
+
+// Texts are SVG path data. `tints` are soft fills; `rings` are outlined circles, `dots` filled ones.
+export interface EmblemShape {
+  tints?: string[];
+  lines?: string[];
+  rings?: Circle[];
+  fills?: string[];
+  dots?: Circle[];
+}
+
+interface LoreEmblem extends EmblemShape {
+  ink: number;
+}
+
 // Drawn in a -50..50 box (centre 0, 0), inside about -42..42. `ink` (1 = full strength) prints
 // light colours and busy emblems fainter, so they don't outshine the darker ones.
-export const LORE_EMBLEMS = {
+export const LORE_EMBLEMS: Record<string, LoreEmblem> = {
   // A cameo: a classical bust in profile, with its hair tied in a knot, inside an oval frame
   character: {
     lines: ["M0 -42A30 42 0 0 1 0 42A30 42 0 0 1 0 -42Z"],

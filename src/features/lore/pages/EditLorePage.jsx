@@ -9,9 +9,9 @@ import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreForm from "../components/LoreForm.jsx";
-import { useLoreEntry } from "../hooks/useLoreEntry.js";
-import { loreService } from "../services/loreService.js";
-import { getLoreSaveErrorMessage, toLoreFormValues } from "../utils/loreValidation.js";
+import { useLoreEntry } from "../hooks/useLoreEntry.ts";
+import { loreService } from "../services/loreService.ts";
+import { getLoreSaveErrorMessage, toLoreFormValues } from "../utils/loreValidation.ts";
 
 export default function EditLorePage() {
   const { entryId } = useParams();

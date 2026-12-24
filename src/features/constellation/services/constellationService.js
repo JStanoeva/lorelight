@@ -1,6 +1,6 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
-import { LORE_COLUMNS } from "../../lore/utils/loreRows.js";
+import { LORE_COLUMNS } from "../../lore/utils/loreRows.ts";
 
 // Postgres "unique violation": a user can save an entry to their Constellation only once
 const ALREADY_EXISTS = "23505";

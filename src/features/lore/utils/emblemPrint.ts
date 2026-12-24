@@ -1,5 +1,19 @@
 import { chance, createRandom, hashString, pick } from "../../../shared/utils/seededRandom.ts";
-import { LORE_EMBLEMS } from "../constants/loreEmblems.js";
+import type { Random } from "../../../shared/utils/seededRandom.ts";
+import { LORE_EMBLEMS } from "../constants/loreEmblems.ts";
+import type { EmblemShape } from "../constants/loreEmblems.ts";
+
+type Point = [x: number, y: number];
+
+interface Lattice {
+  width: number;
+  height: number;
+  slots: { x: number; y: number; isSecondary: boolean }[];
+  motifs: Point[];
+  rules: string;
+  dash?: string;
+  joints: Point[];
+}
 
 // One pattern tile is described in screen pixels and the browser repeats it.
 
@@ -11,7 +25,7 @@ const FEATURE_PIXELS = 170;
 const FEATURE_VIEWBOX = 120; // the cartouche <svg> in LorePlaceholder.jsx (-60..60)
 
 // Deliberately not stars: those belong to the Constellation
-const MOTIFS = {
+const MOTIFS: Record<string, EmblemShape> = {
   dot: { dots: [[0, 0, 2.6]] },
   diamond: { lines: ["M0 -6.5L5 0L0 6.5L-5 0Z"], dots: [[0, 0, 1.3]] },
   lozenge: { fills: ["M0 -8.5L3 0L0 8.5L-3 0Z"] },
@@ -24,12 +38,12 @@ const MOTIFS = {
   },
 };
 
-function round(value) {
+function round(value: number) {
   return Math.round(value * 100) / 100;
 }
 
 // Stroke width in the symbol's own units, so the line is `pixels` wide on screen.
-function strokeFor(pixels, renderedSize, box) {
+function strokeFor(pixels: number, renderedSize: number, box: number) {
   return round((pixels * box) / renderedSize);
 }
 
@@ -37,7 +51,7 @@ function strokeFor(pixels, renderedSize, box) {
 // pattern clips its tile: the halves meet up in the neighbouring tiles.
 
 // Harlequin: a diamond trellis, one emblem in the middle and one on the corners.
-function harlequin(size, random) {
+function harlequin(size: number, random: Random): Lattice {
   const width = round(size * (1.95 + random() * 0.35));
   const height = round(width * (0.84 + random() * 0.26));
   const cx = round(width / 2);
@@ -65,7 +79,7 @@ function harlequin(size, random) {
 }
 
 // Brick: ruled rows, every second row shifted by half a step, motifs between the emblems.
-function brick(size, random) {
+function brick(size: number, random: Random): Lattice {
   const width = round(size * (1.6 + random() * 0.3));
   const row = round(size * (1.45 + random() * 0.3));
   const height = row * 2;
@@ -90,7 +104,7 @@ function brick(size, random) {
 }
 
 // Half-drop: columns, every second column dropped by half, with dotted rules between them.
-function halfDrop(size, random) {
+function halfDrop(size: number, random: Random): Lattice {
   const column = round(size * (1.55 + random() * 0.3));
   const height = round(size * (1.65 + random() * 0.35));
   const width = column * 2;
@@ -116,7 +130,7 @@ function halfDrop(size, random) {
 }
 
 // Wave: rows of a gentle wave line; emblems sit in the arches, alternately above and below it.
-function wave(size, random) {
+function wave(size: number, random: Random): Lattice {
   const step = round(size * (1.5 + random() * 0.3));
   const height = round(size * (1.5 + random() * 0.25));
   const width = step * 2;
@@ -148,7 +162,7 @@ function wave(size, random) {
   };
 }
 
-const LATTICES = { harlequin, brick, halfDrop, wave };
+const LATTICES: Record<string, (size: number, random: Random) => Lattice> = { harlequin, brick, halfDrop, wave };
 
 // Frames for the cartouche, the one large emblem on wide banners
 const FEATURE_SHAPES = [
@@ -177,7 +191,7 @@ const FEATURE_SHAPES = [
 
 const NIGHT = "11 16 32"; // night-950 as RGB numbers, for the see-through vignette colours
 
-function createVignette(random, focusX) {
+function createVignette(random: Random, focusX: number) {
   const kind = pick(random, ["pool", "pool", "side", "frame"]);
   if (kind === "pool") {
     const y = Math.round(35 + random() * 25);
@@ -190,7 +204,7 @@ function createVignette(random, focusX) {
   return `radial-gradient(ellipse at 50% 50%, transparent 40%, rgb(${NIGHT} / 0.7) 100%)`;
 }
 
-export function createEmblemPrint(seed, category) {
+export function createEmblemPrint(seed: string, category: string) {
   // The prefix keeps this sequence apart from the project sigil's, which hashes the bare id
   const random = createRandom(hashString(`emblem-print:${seed}`));
   const emblem = LORE_EMBLEMS[category] ?? LORE_EMBLEMS.other;

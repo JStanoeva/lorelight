@@ -1,4 +1,4 @@
-import { LORE_CATEGORIES } from "../../../lore/constants/categories.js";
+import { LORE_CATEGORIES } from "../../../lore/constants/categories.ts";
 import { STAR_PATH } from "../../constants/starPath.js";
 import { useShowcasePlayback } from "../../hooks/useShowcasePlayback.js";
 import { createStardust, toCueList } from "../../utils/showcaseTime.js";

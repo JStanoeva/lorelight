@@ -1,7 +1,7 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
-import { LORE_COLUMNS, withAppreciationCount } from "../../lore/utils/loreRows.js";
-import { isEffectivelyPublic } from "../../lore/utils/visibility.js";
+import { LORE_COLUMNS, withAppreciationCount } from "../../lore/utils/loreRows.ts";
+import { isEffectivelyPublic } from "../../lore/utils/visibility.ts";
 
 // Postgres "unique violation": a user can appreciate an entry only once
 const ALREADY_EXISTS = "23505";

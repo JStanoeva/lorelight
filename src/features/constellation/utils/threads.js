@@ -1,6 +1,6 @@
 import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts";
-import { LORE_CATEGORIES } from "../../lore/constants/categories.js";
-import { getCategory } from "../../lore/utils/getCategory.js";
+import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
+import { getCategory } from "../../lore/utils/getCategory.ts";
 
 // The furthest a thread bows away from the straight line between its two pins, in pixels
 const MAX_BOW = 44;

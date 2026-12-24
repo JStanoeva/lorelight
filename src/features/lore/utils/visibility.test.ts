@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getVisibility, isEffectivelyPublic } from "./visibility.js";
+import { getVisibility, isEffectivelyPublic } from "./visibility.ts";
 
 describe("getVisibility", () => {
   it("calls an entry public when the entry and its project are public", () => {

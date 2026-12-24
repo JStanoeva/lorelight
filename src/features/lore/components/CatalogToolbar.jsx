@@ -1,9 +1,9 @@
 import { useId } from "react";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import Icon from "../../../shared/components/Icon.tsx";
-import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.js";
-import { hasActiveFilters } from "../utils/catalogFilters.js";
-import { getCategory } from "../utils/getCategory.js";
+import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.ts";
+import { hasActiveFilters } from "../utils/catalogFilters.ts";
+import { getCategory } from "../utils/getCategory.ts";
 
 // count is null while the lore loads or failed to load. The page moves focus to countRef
 // after a filter button disappears.
