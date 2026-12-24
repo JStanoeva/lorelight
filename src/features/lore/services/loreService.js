@@ -1,5 +1,5 @@
 import { supabase } from "../../../lib/supabase.js";
-import { isValidUuid } from "../../../shared/utils/isValidUuid.js";
+import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { LORE_CATEGORIES } from "../constants/categories.js";
 import { DEFAULT_SORT } from "../constants/sortOptions.js";
 import { LORE_COLUMNS, withAppreciationCount } from "../utils/loreRows.js";

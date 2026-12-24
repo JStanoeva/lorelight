@@ -1,4 +1,4 @@
-import { createRandom, hashString } from "../../../shared/utils/seededRandom.js";
+import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts";
 
 // Shared by the skeletons and the error state, so the decoration doesn't jump between them
 export const PENDING_SEED = "pending";

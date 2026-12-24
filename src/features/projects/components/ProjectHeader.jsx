@@ -3,7 +3,7 @@ import VisibilityBadge from "../../lore/components/VisibilityBadge.jsx";
 import CoverImage from "../../../shared/components/CoverImage.jsx";
 import CreatorLink from "../../../shared/components/CreatorLink.jsx";
 import Icon from "../../../shared/components/Icon.jsx";
-import { formatDate } from "../../../shared/utils/formatDate.js";
+import { formatDate } from "../../../shared/utils/formatDate.ts";
 import { formatEntryCount } from "../utils/projectContents.js";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.js";
 

@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 
 const NOT_PUBLIC_MESSAGE = "Only public lore can be appreciated. This entry may have just been made private or deleted.";
 

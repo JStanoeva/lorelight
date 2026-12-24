@@ -1,6 +1,6 @@
 import { useState } from "react";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { loreService } from "../services/loreService.js";
 
 // Rendered only while open, so isOpen is always true.

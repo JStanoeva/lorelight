@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatMonthYear, formatShortMonthYear } from "./formatDate.js";
+import { formatDate, formatMonthYear, formatShortMonthYear } from "./formatDate.ts";
 
 // No "Z" at the end, so the dates are read as local time and show the same day in every time zone
 

@@ -4,7 +4,7 @@ import { useAuth } from "../../auth/hooks/useAuth.js";
 import EmptyState from "../../../shared/components/EmptyState.jsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import PageTitle from "../../../shared/components/PageTitle.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectsLoading from "../components/ProjectsLoading.jsx";
 import { useProjects } from "../hooks/useProjects.js";

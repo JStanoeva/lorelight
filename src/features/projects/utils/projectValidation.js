@@ -1,4 +1,4 @@
-import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.js";
+import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.ts";
 import { PROJECT_GENRES } from "../constants/genres.js";
 import { PROJECT_FORMATS } from "../constants/projectFormats.js";
 

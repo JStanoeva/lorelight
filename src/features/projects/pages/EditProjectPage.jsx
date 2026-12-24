@@ -5,7 +5,7 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import Loader from "../../../shared/components/Loader.jsx";
 import NotFoundState from "../../../shared/components/NotFoundState.jsx";
 import PageTitle from "../../../shared/components/PageTitle.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectForm from "../components/ProjectForm.jsx";
 import { useProject } from "../hooks/useProject.js";
 import { projectService } from "../services/projectService.js";

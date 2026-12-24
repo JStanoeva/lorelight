@@ -1,5 +1,5 @@
 import { supabase } from "../../../lib/supabase.js";
-import { isValidUuid } from "../../../shared/utils/isValidUuid.js";
+import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { LORE_COLUMNS } from "../../lore/utils/loreRows.js";
 
 // Postgres "unique violation": a user can save an entry to their Constellation only once

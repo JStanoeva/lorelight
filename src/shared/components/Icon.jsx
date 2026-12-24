@@ -1,4 +1,4 @@
-import { ICONS } from "../constants/icons.js";
+import { ICONS } from "../constants/icons.ts";
 
 export default function Icon({ name, size = 16, className = "" }) {
   const icon = ICONS[name];

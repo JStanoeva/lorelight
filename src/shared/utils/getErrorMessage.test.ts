@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getErrorMessage } from "./getErrorMessage.js";
+import { getErrorMessage } from "./getErrorMessage.ts";
 
 describe("getErrorMessage", () => {
   it("explains a failed request as a connection problem", () => {

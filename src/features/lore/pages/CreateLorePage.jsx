@@ -6,7 +6,7 @@ import EmptyState from "../../../shared/components/EmptyState.jsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import Loader from "../../../shared/components/Loader.jsx";
 import PageTitle from "../../../shared/components/PageTitle.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreForm from "../components/LoreForm.jsx";
 import { loreService } from "../services/loreService.js";
 import { EMPTY_LORE_VALUES, getLoreSaveErrorMessage } from "../utils/loreValidation.js";

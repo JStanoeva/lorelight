@@ -1,5 +1,5 @@
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
-import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
+import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.ts";
 import { LORE_CATEGORIES } from "../constants/categories.js";
 import { formatTags, getTagsError, parseTags } from "./tags.js";
 

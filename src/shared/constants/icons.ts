@@ -1,6 +1,13 @@
 const HEART_PATH = "M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z";
 const STAR_PATH = "M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1-2.1 7.4-2.1-7.4L2.5 12l7.4-2.1z";
 
+export interface IconShape {
+  path: string;
+  strokeWidth?: number;
+  filled?: boolean;
+}
+
+// `satisfies` checks every icon but keeps the exact names, so IconName lists them all.
 export const ICONS = {
   chevronRight: { path: "M9 6l6 6-6 6" },
   chevronLeft: { path: "M15 6l-6 6 6 6" },
@@ -21,4 +28,6 @@ export const ICONS = {
   star: { path: STAR_PATH, filled: true },
   starOutline: { path: STAR_PATH },
   eye: { path: "M2.5 12S6 5.75 12 5.75 21.5 12 21.5 12 18 18.25 12 18.25 2.5 12 2.5 12z M12 14.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5z" },
-};
+} satisfies Record<string, IconShape>;
+
+export type IconName = keyof typeof ICONS;

@@ -2,7 +2,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { Link, useLocation } from "react-router";
 import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import Icon from "../../../shared/components/Icon.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { useAuth } from "../../auth/hooks/useAuth.js";
 import { useSaveStatus } from "../hooks/useSaveStatus.js";
 import { constellationService } from "../services/constellationService.js";

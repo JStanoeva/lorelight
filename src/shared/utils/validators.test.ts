@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countCharacters, isEmail, isHttpUrl } from "./validators.js";
+import { countCharacters, isEmail, isHttpUrl } from "./validators.ts";
 
 describe("countCharacters", () => {
   it("counts every letter and space", () => {

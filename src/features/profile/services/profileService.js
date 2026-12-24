@@ -1,5 +1,5 @@
 import { supabase } from "../../../lib/supabase.js";
-import { isValidUuid } from "../../../shared/utils/isValidUuid.js";
+import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 
 const PROFILE_COLUMNS = "id, username, display_name, bio, avatar_url, star_color, created_at";
 

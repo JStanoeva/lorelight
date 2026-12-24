@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { createSigil } from "../utils/sigil.js";
+import { createSigil } from "../utils/sigil.ts";
 import "../styles/sigil.css";
 
 // A seal generated from `seed` (a record id), the same on every visit. The parent sets the size

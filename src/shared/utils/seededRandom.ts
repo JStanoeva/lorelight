@@ -1,7 +1,9 @@
 // Unlike Math.random(), the same seed (e.g. a record id) always gives the same numbers.
 
+export type Random = () => number;
+
 // FNV-1a (32-bit): turns a text seed into a whole number.
-export function hashString(text) {
+export function hashString(text: string) {
   let hash = 2166136261;
   for (let index = 0; index < text.length; index += 1) {
     hash ^= text.charCodeAt(index);
@@ -11,7 +13,7 @@ export function hashString(text) {
 }
 
 // mulberry32: each call to random() returns the next number in [0, 1) (4294967296 is 2^32).
-export function createRandom(seedNumber) {
+export function createRandom(seedNumber: number): Random {
   let state = seedNumber;
   return function random() {
     state = (state + 0x6d2b79f5) | 0;
@@ -21,10 +23,10 @@ export function createRandom(seedNumber) {
   };
 }
 
-export function pick(random, items) {
+export function pick<Item>(random: Random, items: Item[]) {
   return items[Math.floor(random() * items.length)];
 }
 
-export function chance(random, probability) {
+export function chance(random: Random, probability: number) {
   return random() < probability;
 }

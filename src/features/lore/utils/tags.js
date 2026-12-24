@@ -1,4 +1,4 @@
-import { countCharacters } from "../../../shared/utils/validators.js";
+import { countCharacters } from "../../../shared/utils/validators.ts";
 
 // The database checks the same limits (tags_are_valid in 001_tables.sql).
 export const TAGS_MAX = 10;

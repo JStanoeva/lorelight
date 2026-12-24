@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import Loader from "../../../shared/components/Loader.jsx";
 import PageTitle from "../../../shared/components/PageTitle.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import CatalogHero from "../components/CatalogHero.jsx";
 import CatalogNotice from "../components/CatalogNotice.jsx";
 import CatalogToolbar from "../components/CatalogToolbar.jsx";

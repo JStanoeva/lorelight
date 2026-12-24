@@ -6,8 +6,8 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import FormField from "../../../shared/components/FormField.jsx";
 import SubmitButton from "../../../shared/components/SubmitButton.jsx";
 import { useForm } from "../../../shared/hooks/useForm.js";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
-import { countCharacters } from "../../../shared/utils/validators.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
+import { countCharacters } from "../../../shared/utils/validators.ts";
 import { LORE_CATEGORIES } from "../constants/categories.js";
 import {
   FOLDER_GONE_MESSAGE,

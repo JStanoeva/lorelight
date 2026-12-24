@@ -1,5 +1,5 @@
 import { supabase } from "../../../lib/supabase.js";
-import { isValidUuid } from "../../../shared/utils/isValidUuid.js";
+import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { LORE_COLUMNS, withAppreciationCount } from "../../lore/utils/loreRows.js";
 import { isEffectivelyPublic } from "../../lore/utils/visibility.js";
 

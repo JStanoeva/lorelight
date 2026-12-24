@@ -1,4 +1,4 @@
-import { createRandom, hashString } from "../../../shared/utils/seededRandom.js";
+import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts";
 import { LORE_CATEGORIES } from "../../lore/constants/categories.js";
 import { getCategory } from "../../lore/utils/getCategory.js";
 

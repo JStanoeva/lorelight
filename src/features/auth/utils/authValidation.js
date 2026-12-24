@@ -1,5 +1,5 @@
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
-import { countCharacters, isEmail } from "../../../shared/utils/validators.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
+import { countCharacters, isEmail } from "../../../shared/utils/validators.ts";
 
 const USERNAME_MIN_LENGTH = 3;
 const USERNAME_MAX_LENGTH = 30;

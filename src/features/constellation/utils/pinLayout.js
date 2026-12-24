@@ -1,4 +1,4 @@
-import { createRandom, hashString } from "../../../shared/utils/seededRandom.js";
+import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts";
 
 // Seeded by an entry id or the owner's id, so a card keeps its tilt and a board its stars
 

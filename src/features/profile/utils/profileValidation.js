@@ -1,4 +1,4 @@
-import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.js";
+import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.ts";
 import { STAR_COLORS } from "../constants/starColors.js";
 import { getStarColor } from "./getStarColor.js";
 

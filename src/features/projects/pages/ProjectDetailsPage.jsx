@@ -5,7 +5,7 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import Loader from "../../../shared/components/Loader.jsx";
 import NotFoundState from "../../../shared/components/NotFoundState.jsx";
 import PageTitle from "../../../shared/components/PageTitle.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import DeleteProjectDialog from "../components/DeleteProjectDialog.jsx";
 import ProjectHeader from "../components/ProjectHeader.jsx";
 import ProjectLoreSection from "../components/ProjectLoreSection.jsx";

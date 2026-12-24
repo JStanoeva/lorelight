@@ -1,4 +1,15 @@
-import { chance, createRandom, hashString, pick } from "./seededRandom.js";
+import { chance, createRandom, hashString, pick } from "./seededRandom.ts";
+import type { Random } from "./seededRandom.ts";
+
+type FigureType = "star" | "rosette" | "nested";
+type CenterType = "star" | "ring" | "seal";
+type FrameType = "single" | "double" | "none";
+
+interface Figure {
+  paths: string[];
+  circles: { cx: number; cy: number; r: number }[];
+  innerRadius: number;
+}
 
 // The seal is drawn in coordinates from -100 to 100, with (0, 0) at the centre.
 
@@ -25,27 +36,27 @@ const TEXTURES = [
 ];
 
 // Star polygon steps {points/step} that look good for each number of points.
-const STAR_STEPS = { 5: [2], 6: [2], 7: [2, 3], 8: [3, 2], 9: [2, 4] };
+const STAR_STEPS: Record<number, number[]> = { 5: [2], 6: [2], 7: [2, 3], 8: [3, 2], 9: [2, 4] };
 
 const ECHO_RADII = [108, 126, 150, 180, 214];
 
-function round(value) {
+function round(value: number) {
   return Math.round(value * 100) / 100;
 }
 
 // The point at `radius` from the centre, `angle` degrees clockwise from the right.
-function polar(radius, angle) {
+function polar(radius: number, angle: number): [x: number, y: number] {
   const radians = (angle * Math.PI) / 180;
   return [round(radius * Math.cos(radians)), round(radius * Math.sin(radians))];
 }
 
-function evenAngles(count, rotation) {
+function evenAngles(count: number, rotation: number) {
   return Array.from({ length: count }, (_, index) => rotation + (360 / count) * index);
 }
 
 // Draws {points/step}. Compound stars such as {6/2} need one closed path per cycle (two triangles).
-function starPolygonPath(points, step, radius, rotation) {
-  const visited = new Array(points).fill(false);
+function starPolygonPath(points: number, step: number, radius: number, rotation: number) {
+  const visited = new Array<boolean>(points).fill(false);
   let path = "";
   for (let start = 0; start < points; start += 1) {
     if (visited[start]) {
@@ -65,7 +76,7 @@ function starPolygonPath(points, step, radius, rotation) {
   return path;
 }
 
-function radialLinesPath(angles, innerRadius, outerRadius) {
+function radialLinesPath(angles: number[], innerRadius: number, outerRadius: number) {
   return angles
     .map((angle) => {
       const [x1, y1] = polar(innerRadius, angle);
@@ -76,7 +87,7 @@ function radialLinesPath(angles, innerRadius, outerRadius) {
 }
 
 // A zero-length segment with round caps draws a dot, so a whole ring of beads is one path.
-function beadsPath(angles, radius) {
+function beadsPath(angles: number[], radius: number) {
   return angles
     .map((angle) => {
       const [x, y] = polar(radius, angle);
@@ -85,7 +96,7 @@ function beadsPath(angles, radius) {
     .join("");
 }
 
-function fourPointStarPath(outerRadius, innerRadius) {
+function fourPointStarPath(outerRadius: number, innerRadius: number) {
   const corners = evenAngles(8, -90).map((angle, index) => {
     const [x, y] = polar(index % 2 === 0 ? outerRadius : innerRadius, angle);
     return `${index === 0 ? "M" : "L"}${x} ${y}`;
@@ -94,13 +105,19 @@ function fourPointStarPath(outerRadius, innerRadius) {
 }
 
 // A horizontal rule out to the edges of wide banners, with a small lozenge on each side.
-function meridianPaths(lozengeX) {
+function meridianPaths(lozengeX: number) {
   const lozenges = [lozengeX, -lozengeX].map((x) => `M${x - 4} 0L${x} -2.6L${x + 4} 0L${x} 2.6Z`).join("");
   const lineStart = lozengeX + 7;
   return { lozenges, lines: `M${lineStart} 0H420M${-lineStart} 0H-420` };
 }
 
-function buildFigure(random, figureType, points, step, rotation) {
+function buildFigure(
+  random: Random,
+  figureType: FigureType,
+  points: number,
+  step: number,
+  rotation: number,
+): Figure {
   const sector = 360 / points;
   const halfTurn = Math.PI / points;
 
@@ -130,14 +147,14 @@ function buildFigure(random, figureType, points, step, rotation) {
   return { paths, circles: [], innerRadius: round(innerRadius) };
 }
 
-export function createSigil(seed) {
+export function createSigil(seed: string) {
   const random = createRandom(hashString(String(seed)));
 
   const points = 5 + Math.floor(random() * 5);
   const step = pick(random, STAR_STEPS[points]);
   const sector = 360 / points;
   const rotation = chance(random, 0.5) ? -90 : -90 + sector / 2;
-  const figureType = pick(random, ["star", "star", "rosette", "nested"]);
+  const figureType = pick<FigureType>(random, ["star", "star", "rosette", "nested"]);
   const figure = buildFigure(random, figureType, points, step, rotation);
   const vertexAngles = evenAngles(points, rotation);
 
@@ -176,7 +193,7 @@ export function createSigil(seed) {
     : null;
   const vertexDots = chance(random, 0.8) ? beadsPath(vertexAngles, STAR_RADIUS) : null;
 
-  const centerType = pick(random, ["star", "star", "ring", "seal"]);
+  const centerType = pick<CenterType>(random, ["star", "star", "ring", "seal"]);
   const center = {
     type: centerType,
     path: centerType === "seal" ? starPolygonPath(points, 1, 8, rotation) : fourPointStarPath(10, 2.6),
@@ -187,7 +204,7 @@ export function createSigil(seed) {
   const echoBeads = chance(random, 0.5) ? beadsPath(evenAngles(points * 8, rotation), echoRings[0] - 8) : null;
   const meridian = chance(random, 0.5) ? meridianPaths(OUTER_RADIUS + 14) : null;
 
-  const frame = pick(random, ["double", "double", "single", "none"]);
+  const frame = pick<FrameType>(random, ["double", "double", "single", "none"]);
   const texture = pick(random, TEXTURES);
   const ink = pick(random, PROJECT_INKS);
   const glow = pick(random, PROJECT_GLOWS);

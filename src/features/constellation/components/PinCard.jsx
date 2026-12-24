@@ -2,7 +2,7 @@ import { useRef, useState, useTransition } from "react";
 import { Link } from "react-router";
 import CoverImage from "../../../shared/components/CoverImage.jsx";
 import Icon from "../../../shared/components/Icon.jsx";
-import { formatDate } from "../../../shared/utils/formatDate.js";
+import { formatDate } from "../../../shared/utils/formatDate.ts";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import LorePlaceholder from "../../lore/components/LorePlaceholder.jsx";
 import { getCategory } from "../../lore/utils/getCategory.js";

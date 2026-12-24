@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.jsx";
 import FormField from "../../../shared/components/FormField.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { useProjects } from "../hooks/useProjects.js";
 import { projectService } from "../services/projectService.js";
 

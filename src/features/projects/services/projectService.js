@@ -1,5 +1,5 @@
 import { supabase } from "../../../lib/supabase.js";
-import { isValidUuid } from "../../../shared/utils/isValidUuid.js";
+import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 
 const PROJECT_COLUMNS =
   "id, owner_id, title, description, cover_url, genre, format, is_public, created_at, updated_at";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidUuid } from "./isValidUuid.js";
+import { isValidUuid } from "./isValidUuid.ts";
 
 describe("isValidUuid", () => {
   it("accepts a UUID in lower or upper case", () => {

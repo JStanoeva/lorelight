@@ -1,5 +1,5 @@
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
-import { countCharacters } from "../../../shared/utils/validators.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
+import { countCharacters } from "../../../shared/utils/validators.ts";
 
 // Same rules as the database: 1–50 characters after trimming, unique per project ignoring case
 export const FOLDER_NAME_MAX = 50;

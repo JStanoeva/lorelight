@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Icon from "../../../shared/components/Icon.jsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import CategoryChips from "../../lore/components/CategoryChips.jsx";
 import { getCategory } from "../../lore/utils/getCategory.js";
 import { getBoardCountText } from "../utils/constellationText.js";

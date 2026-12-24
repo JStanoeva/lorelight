@@ -1,4 +1,4 @@
-import { chance, createRandom, hashString, pick } from "../../../shared/utils/seededRandom.js";
+import { chance, createRandom, hashString, pick } from "../../../shared/utils/seededRandom.ts";
 import { LORE_EMBLEMS } from "../constants/loreEmblems.js";
 
 // One pattern tile is described in screen pixels and the browser repeats it.

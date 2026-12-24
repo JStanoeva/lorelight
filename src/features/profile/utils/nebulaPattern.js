@@ -1,4 +1,4 @@
-import { createRandom, hashString, pick } from "../../../shared/utils/seededRandom.js";
+import { createRandom, hashString, pick } from "../../../shared/utils/seededRandom.ts";
 
 // A square canvas, so circles, hexagons and rounded squares all crop it evenly
 export const VIEW_SIZE = 200;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
-import { getErrorMessage } from "../../shared/utils/getErrorMessage.js";
+import { getErrorMessage } from "../../shared/utils/getErrorMessage.ts";
 import Header from "./Header.jsx";
 import Footer from "./Footer.jsx";
 
