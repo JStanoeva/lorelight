@@ -1,8 +1,14 @@
 import { HOME_SECTIONS } from "../../features/home/constants/homeSections.js";
 
+interface HomeSectionLinksProps {
+  activeSectionId: string;
+  onNavigate: () => void;
+  isInlineFromXl?: boolean;
+}
+
 // Plain #anchors instead of <Link>: the browser scrolls natively (stopping below the sticky
 // header), and clicking the same link again scrolls again.
-export default function HomeSectionLinks({ activeSectionId, onNavigate, isInlineFromXl = false }) {
+export default function HomeSectionLinks({ activeSectionId, onNavigate, isInlineFromXl = false }: HomeSectionLinksProps) {
   const breakpointClasses = isInlineFromXl ? "lg:hidden xl:flex" : "";
 
   return (

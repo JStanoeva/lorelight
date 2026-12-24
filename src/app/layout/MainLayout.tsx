@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import { getErrorMessage } from "../../shared/utils/getErrorMessage.ts";
-import Header from "./Header.jsx";
-import Footer from "./Footer.jsx";
+import Header from "./Header.tsx";
+import Footer from "./Footer.tsx";
 
 export default function MainLayout() {
   const { pathname } = useLocation();

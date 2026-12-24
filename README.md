@@ -134,7 +134,7 @@ For the curious, here's what holds the lanterns up.
 
 ### Tech Stack
 
-- **Frontend:** React 19, JavaScript (moving to TypeScript), Vite, React Router 8 (declarative routes in `App.jsx`)
+- **Frontend:** React 19, JavaScript (moving to TypeScript), Vite, React Router 8 (declarative routes in `App.tsx`)
 - **Styling:** Tailwind CSS 4 and external CSS files
 - **Backend:** Supabase (PostgreSQL, Auth, Row Level Security), used through the Supabase JavaScript client
 - **Deployment:** Vercel (frontend), Supabase (backend)
@@ -146,7 +146,7 @@ The code is organized by feature: each feature folder holds the code for one par
 
 ```
 src/
-├── app/            # App.jsx (all routes, wrapped in AuthProvider), layout (header, footer), Home and Not Found pages
+├── app/            # App.tsx (all routes, wrapped in AuthProvider), layout (header, footer), Home and Not Found pages
 ├── features/
 │   ├── auth/           # AuthContext, route guards, Login and Register, auth service
 │   ├── home/           # Home page sections and their animations (no data)
@@ -159,7 +159,7 @@ src/
 ├── lib/            # Supabase client and database types
 ├── styles/         # shared component classes (components.css)
 ├── index.css       # Tailwind, theme colours and fonts, base styles
-└── main.jsx        # entry point
+└── main.tsx        # entry point
 ```
 
 A feature folder can have:

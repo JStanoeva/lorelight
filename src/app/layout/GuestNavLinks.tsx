@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router";
 
-export default function GuestNavLinks({ onNavigate }) {
+export default function GuestNavLinks({ onNavigate }: { onNavigate: () => void }) {
   const location = useLocation();
   // Pass on the page the guest wanted (state.from) between /login and /register so it isn't
   // lost; GuestGuard validates it.

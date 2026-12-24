@@ -1,6 +1,15 @@
+import type { User } from "@supabase/supabase-js";
 import { Link, NavLink } from "react-router";
 
 const SAVED_USERNAME_PATTERN = /^[a-z0-9]{3,30}$/;
+
+interface UserNavLinksProps {
+  user: User;
+  isHome?: boolean;
+  isLoggingOut?: boolean;
+  onNavigate: () => void;
+  onLogout: () => void;
+}
 
 export default function UserNavLinks({
   user,
@@ -8,7 +17,7 @@ export default function UserNavLinks({
   isLoggingOut = false,
   onNavigate,
   onLogout,
-}) {
+}: UserNavLinksProps) {
   // Users can edit their own metadata, so anything that isn't a username in the database's
   // format (an object would even crash the render) falls back to "My profile".
   const metadataUsername = user.user_metadata?.username;

@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Link } from "react-router";
 
 const REPOSITORY_URL = "https://github.com/JStanoeva/lorelight";
@@ -5,7 +6,7 @@ const REPOSITORY_URL = "https://github.com/JStanoeva/lorelight";
 export default function Footer() {
   // While a field has focus, its blur error would push the footer down mid-click and lose the
   // click, so a main-button press keeps the focus in the field.
-  function handleMouseDown(event) {
+  function handleMouseDown(event: MouseEvent) {
     if (event.button === 0 && document.activeElement?.matches("input, textarea, select")) {
       event.preventDefault();
     }

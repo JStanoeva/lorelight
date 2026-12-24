@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
 import { Link, NavLink } from "react-router";
 import { useActiveSection } from "../../shared/hooks/useActiveSection.ts";
 import { useIsBelowHeader } from "../../shared/hooks/useIsBelowHeader.ts";
@@ -7,9 +8,9 @@ import {
   HERO_EYEBROW_ID,
   HOME_SPY_SECTION_IDS,
 } from "../../features/home/constants/homeSections.js";
-import GuestNavLinks from "./GuestNavLinks.jsx";
-import HomeSectionLinks from "./HomeSectionLinks.jsx";
-import UserNavLinks from "./UserNavLinks.jsx";
+import GuestNavLinks from "./GuestNavLinks.tsx";
+import HomeSectionLinks from "./HomeSectionLinks.tsx";
+import UserNavLinks from "./UserNavLinks.tsx";
 
 const FROSTED_CLASSES = "border-night-700 bg-night-900/90 backdrop-blur";
 // The border stays 1px wide, so the height never shifts.
@@ -17,7 +18,13 @@ const TRANSPARENT_CLASSES = "border-transparent bg-transparent";
 // Below lg, an open dropdown keeps the bar frosted, so the bar and the panel read as one surface.
 const MENU_OPEN_CLASSES = "max-lg:border-night-700 max-lg:bg-night-900/90 max-lg:backdrop-blur";
 
-export default function Header({ isHome = false, isLoggingOut = false, onLogout }) {
+interface HeaderProps {
+  isHome?: boolean;
+  isLoggingOut?: boolean;
+  onLogout: () => void;
+}
+
+export default function Header({ isHome = false, isLoggingOut = false, onLogout }: HeaderProps) {
   const { user, isAuthLoading } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const activeSectionId = useActiveSection(HOME_SPY_SECTION_IDS, isHome);
@@ -30,7 +37,7 @@ export default function Header({ isHome = false, isLoggingOut = false, onLogout 
   const surfaceClasses = isTransparent ? transparentClasses : FROSTED_CLASSES;
 
   // Neither link set shows while the session restores, so guest links never flash on refresh
-  const isLoggedIn = !isAuthLoading && Boolean(user);
+  const isLoggedIn = !isAuthLoading && user !== null;
   const isGuest = !isAuthLoading && !user;
 
   function toggleMenu() {
@@ -56,7 +63,7 @@ export default function Header({ isHome = false, isLoggingOut = false, onLogout 
     onLogout();
   }
 
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape" && isMenuOpen) {
       closeMenu();
       // The focused link disappears with the dropdown, so focus returns to the menu button
@@ -66,7 +73,7 @@ export default function Header({ isHome = false, isLoggingOut = false, onLogout 
 
   // Tabbing out closes the dropdown. relatedTarget is empty for clicks on things that can't take
   // focus (Safari doesn't focus clicked buttons), so those clicks never close it.
-  function handleBlur(event) {
+  function handleBlur(event: FocusEvent<HTMLElement>) {
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
       closeMenu();
     }

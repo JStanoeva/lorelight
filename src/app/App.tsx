@@ -18,9 +18,9 @@ import EditProjectPage from "../features/projects/pages/EditProjectPage.tsx";
 import MyProjectsPage from "../features/projects/pages/MyProjectsPage.tsx";
 import ProjectDetailsPage from "../features/projects/pages/ProjectDetailsPage.tsx";
 import ScrollToTop from "../shared/components/ScrollToTop.tsx";
-import MainLayout from "./layout/MainLayout.jsx";
-import HomePage from "./pages/HomePage.jsx";
-import NotFoundPage from "./pages/NotFoundPage.jsx";
+import MainLayout from "./layout/MainLayout.tsx";
+import HomePage from "./pages/HomePage.tsx";
+import NotFoundPage from "./pages/NotFoundPage.tsx";
 
 export default function App() {
   return (
