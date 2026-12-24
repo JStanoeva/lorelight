@@ -1,13 +1,23 @@
+import type { Ref } from "react";
 import { Link } from "react-router";
 import VisibilityBadge from "../../lore/components/VisibilityBadge.tsx";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
+import type { ProjectDetails } from "../services/projectService.ts";
 import { formatEntryCount } from "../utils/projectContents.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 
-export default function ProjectHeader({ headingRef, project, entryCount, isOwner, onDelete }) {
+interface ProjectHeaderProps {
+  headingRef: Ref<HTMLHeadingElement>;
+  project: ProjectDetails;
+  entryCount: number;
+  isOwner: boolean;
+  onDelete: () => void;
+}
+
+export default function ProjectHeader({ headingRef, project, entryCount, isOwner, onDelete }: ProjectHeaderProps) {
   const details = [getFormatLabel(project.format), getGenreLabel(project.genre)].filter(Boolean).join(" · ");
 
   return (

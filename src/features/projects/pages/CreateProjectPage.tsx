@@ -1,15 +1,21 @@
 import { useNavigate } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
-import ProjectForm from "../components/ProjectForm.jsx";
+import ProjectForm from "../components/ProjectForm.tsx";
 import { projectService } from "../services/projectService.ts";
 import { EMPTY_PROJECT_VALUES } from "../utils/projectValidation.ts";
+import type { ProjectPayload } from "../utils/projectValidation.ts";
 
 export default function CreateProjectPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  async function handleCreate(payload) {
+  async function handleCreate(payload: ProjectPayload) {
+    // AuthGuard only shows this page to a logged-in user, but the type can't know that
+    if (!user) {
+      return "Log in to create a project.";
+    }
+
     const project = await projectService.createProject(payload, user.id);
     navigate(`/projects/${project.id}`);
   }

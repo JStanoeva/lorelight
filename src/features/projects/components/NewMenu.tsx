@@ -1,30 +1,36 @@
 import { useCallback, useRef, useState } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
 import { useOutsideClick } from "../../../shared/hooks/useOutsideClick.ts";
 import { getNewEntryPath } from "../utils/projectContents.ts";
 
-export default function NewMenu({ projectId, onNewFolder }) {
+interface NewMenuProps {
+  projectId: string;
+  onNewFolder: () => void;
+}
+
+export default function NewMenu({ projectId, onNewFolder }: NewMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const anchorRef = useRef(null);
-  const buttonRef = useRef(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   const close = useCallback(() => setIsOpen(false), []);
   useOutsideClick(anchorRef, isOpen, close);
 
   // Tabbing out of the menu closes it (a click elsewhere is handled by useOutsideClick)
-  function handleBlur(event) {
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
       close();
     }
   }
 
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape" && isOpen) {
       // Escape closes only the menu, not the Contents drawer; the focused item goes with the
       // menu, so focus returns to the button
       event.stopPropagation();
-      buttonRef.current.focus();
+      buttonRef.current?.focus();
       close();
     }
   }

@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import type { MouseEvent, SubmitEvent } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
@@ -10,9 +11,24 @@ import { countCharacters } from "../../../shared/utils/validators.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
 import { PROJECT_DESCRIPTION_MAX, toProjectPayload, validateProject } from "../utils/projectValidation.ts";
+import type { ProjectPayload, ProjectValues } from "../utils/projectValidation.ts";
+
+interface ProjectFormProps {
+  initialValues: ProjectValues;
+  submitLabel: string;
+  pendingLabel: string;
+  cancelTo: string;
+  onSubmit: (payload: ProjectPayload) => Promise<string | undefined>;
+}
 
 // onSubmit(payload) may return a message (e.g. project not found) to show above the fields
-export default function ProjectForm({ initialValues, submitLabel, pendingLabel, cancelTo, onSubmit }) {
+export default function ProjectForm({
+  initialValues,
+  submitLabel,
+  pendingLabel,
+  cancelTo,
+  onSubmit,
+}: ProjectFormProps) {
   const { values, getShownError, handleChange, handleBlur, validateBeforeSubmit } = useForm(
     initialValues,
     validateProject,
@@ -25,7 +41,7 @@ export default function ProjectForm({ initialValues, submitLabel, pendingLabel, 
 
   // A blur error could push this target down before mouseup and lose the click; left button
   // only, so a middle-click on Cancel still opens a new tab
-  function handleMouseDown(event) {
+  function handleMouseDown(event: MouseEvent) {
     if (event.button === 0) {
       event.preventDefault();
     }
@@ -33,7 +49,7 @@ export default function ProjectForm({ initialValues, submitLabel, pendingLabel, 
 
   // The disabled submit lost focus, so it returns to the title; focus() won't scroll if the title
   // already has it, so the alert (rendered first by flushSync) is scrolled into view
-  function showServerError(form, message) {
+  function showServerError(form: HTMLFormElement, message: string) {
     // The user left the page (e.g. through a header link) while the request was running
     if (!form.isConnected) {
       return;
@@ -44,11 +60,14 @@ export default function ProjectForm({ initialValues, submitLabel, pendingLabel, 
       setFailedAttempts((count) => count + 1);
       setIsPending(false);
     });
-    form.elements.namedItem("title").focus({ preventScroll: true });
-    form.querySelector('[role="alert"]').scrollIntoView({ block: "nearest" });
+    const field = form.elements.namedItem("title");
+    if (field instanceof HTMLElement) {
+      field.focus({ preventScroll: true });
+    }
+    form.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     // Saved now: after the await, event.currentTarget is already null
     const form = event.currentTarget;

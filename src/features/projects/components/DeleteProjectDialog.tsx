@@ -5,21 +5,29 @@ import FormField from "../../../shared/components/FormField.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { useProjects } from "../hooks/useProjects.ts";
 import { projectService } from "../services/projectService.ts";
+import type { ProjectDetails } from "../services/projectService.ts";
 
-function formatEntryCount(count) {
+function formatEntryCount(count: number) {
   return count === 1 ? "1 lore entry" : `${count} lore entries`;
 }
 
+interface DeleteProjectDialogProps {
+  project: Pick<ProjectDetails, "id" | "owner_id" | "title">;
+  entryCount: number;
+  onCancel: () => void;
+  onDeleted: () => void;
+}
+
 // Mounted only while open (hence isOpen), and only for the owner
-export default function DeleteProjectDialog({ project, entryCount, onCancel, onDeleted }) {
+export default function DeleteProjectDialog({ project, entryCount, onCancel, onDeleted }: DeleteProjectDialogProps) {
   const { projects, isLoading: isLoadingProjects, error: projectsError } = useProjects(project.owner_id);
-  const [choice, setChoice] = useState("delete");
+  const [choice, setChoice] = useState<"delete" | "move">("delete");
   const [targetId, setTargetId] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState("");
   // Delete was pressed with no move target; the select's error is derived from it
   const [hasMissedTarget, setHasMissedTarget] = useState(false);
-  const selectRef = useRef(null);
+  const selectRef = useRef<HTMLSelectElement>(null);
 
   const otherProjects = projects.filter((item) => item.id !== project.id);
   const canMove = entryCount > 0 && otherProjects.length > 0;
@@ -31,7 +39,7 @@ export default function DeleteProjectDialog({ project, entryCount, onCancel, onD
     // flushSync renders the error before focus moves, so the screen reader reads both together
     if (isMoving && !targetId) {
       flushSync(() => setHasMissedTarget(true));
-      selectRef.current.focus();
+      selectRef.current?.focus();
       return;
     }
 
@@ -82,7 +90,7 @@ export default function DeleteProjectDialog({ project, entryCount, onCancel, onD
               name="delete-choice"
               value="delete"
               checked={!isMoving}
-              onChange={(event) => setChoice(event.target.value)}
+              onChange={() => setChoice("delete")}
               className="mt-1 accent-gold-400"
             />
             <span>Delete it with the project. Its appreciations and Constellation saves go too.</span>
@@ -95,7 +103,7 @@ export default function DeleteProjectDialog({ project, entryCount, onCancel, onD
                 name="delete-choice"
                 value="move"
                 checked={isMoving}
-                onChange={(event) => setChoice(event.target.value)}
+                onChange={() => setChoice("move")}
                 className="mt-1 accent-gold-400"
               />
               <span>Move it to another of my projects first, then delete this one.</span>

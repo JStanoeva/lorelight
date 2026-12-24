@@ -1,6 +1,6 @@
 import PinCard from "../../constellation/components/PinCard.jsx";
 import LoreCard from "../../lore/components/LoreCard.tsx";
-import ProjectCard from "../../projects/components/ProjectCard.jsx";
+import ProjectCard from "../../projects/components/ProjectCard.tsx";
 import "../../constellation/styles/constellation.css";
 
 // Card titles are h3s: the grid always sits under an h2 (the tab panel's or a hidden one).

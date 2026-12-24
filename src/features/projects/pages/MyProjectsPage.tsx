@@ -5,15 +5,15 @@ import EmptyState from "../../../shared/components/EmptyState.tsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import ProjectCard from "../components/ProjectCard.jsx";
-import ProjectsLoading from "../components/ProjectsLoading.jsx";
+import ProjectCard from "../components/ProjectCard.tsx";
+import ProjectsLoading from "../components/ProjectsLoading.tsx";
 import { useProjects } from "../hooks/useProjects.ts";
 import "../styles/my-projects.css";
 
 export default function MyProjectsPage() {
   const { user } = useAuth();
-  const { projects, isLoading, error, refetch } = useProjects(user.id);
-  const headingRef = useRef(null);
+  const { projects, isLoading, error, refetch } = useProjects(user?.id);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   // The New Project button appears only with the projects, so it never shows up just to vanish;
   // the empty state has its own button
   const hasProjects = !isLoading && !error && projects.length > 0;
@@ -21,7 +21,7 @@ export default function MyProjectsPage() {
   // Try again disappears when pressed, so focus moves to the heading, which stays
   function handleRetry() {
     refetch();
-    headingRef.current.focus();
+    headingRef.current?.focus();
   }
 
   let content;

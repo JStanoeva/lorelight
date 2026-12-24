@@ -1,14 +1,32 @@
 import { useId, useRef, useState } from "react";
+import type { FocusEvent, KeyboardEvent, Ref } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
+import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { folderService } from "../services/folderService.ts";
+import type { LoreFolder } from "../services/folderService.ts";
+import type { ProjectDetails } from "../services/projectService.ts";
 import { filterEntries, formatEntryCount, getFolderEntries } from "../utils/projectContents.ts";
-import FolderNameForm from "./FolderNameForm.jsx";
-import NewMenu from "./NewMenu.jsx";
-import SidebarEntry from "./SidebarEntry.jsx";
-import SidebarFolder from "./SidebarFolder.jsx";
+import FolderNameForm from "./FolderNameForm.tsx";
+import NewMenu from "./NewMenu.tsx";
+import SidebarEntry from "./SidebarEntry.tsx";
+import SidebarFolder from "./SidebarFolder.tsx";
+
+interface ProjectSidebarProps {
+  project: ProjectDetails;
+  folders: LoreFolder[];
+  entries: ProjectLoreEntry[];
+  isOwner: boolean;
+  activeEntryId?: string;
+  isOpen: boolean;
+  onClose: () => void;
+  onNavigate: () => void;
+  closeButtonRef: Ref<HTMLButtonElement>;
+  onFolderSaved: (folder: LoreFolder) => void;
+  onFolderDeleted: (folderId: string) => void;
+}
 
 // Below 1024px it's a drawer: onClose (close button, Escape) and onNavigate (a followed link,
 // focus leaving) both close it
@@ -24,13 +42,13 @@ export default function ProjectSidebar({
   closeButtonRef,
   onFolderSaved,
   onFolderDeleted,
-}) {
+}: ProjectSidebarProps) {
   const [filterText, setFilterText] = useState("");
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   // Announced since the row is gone; count re-announces it even when two folders share a name
   const [deleted, setDeleted] = useState({ name: "", count: 0 });
   const filterId = useId();
-  const treeRef = useRef(null);
+  const treeRef = useRef<HTMLDivElement>(null);
 
   // The filter box is hidden without entries, so leftover text there must not hide every folder
   const isFiltering = entries.length > 0 && filterText.trim() !== "";
@@ -43,40 +61,41 @@ export default function ProjectSidebar({
 
   // The form is gone, so focus moves to the new folder (flushSync renders it first), or to the
   // tree while filtering hides the empty folder
-  async function handleCreateFolder(name) {
+  async function handleCreateFolder(name: string) {
     const folder = await folderService.createFolder(project.id, name);
     flushSync(() => {
       onFolderSaved(folder);
       setIsCreatingFolder(false);
     });
     // SidebarFolder's button points at its entry list, whose id is "ws-folder-" + the folder's id
-    const folderButton = treeRef.current.querySelector(`[aria-controls="ws-folder-${folder.id}"]`);
-    (folderButton ?? treeRef.current).focus();
+    const tree = treeRef.current;
+    const folderButton = tree?.querySelector<HTMLElement>(`[aria-controls="ws-folder-${folder.id}"]`);
+    (folderButton ?? tree)?.focus();
   }
 
   // The form is gone after cancelling, so focus moves to the tree (flushSync first)
   function closeFolderForm() {
     flushSync(() => setIsCreatingFolder(false));
-    treeRef.current.focus();
+    treeRef.current?.focus();
   }
 
   // Focus moves to the tree, not the page top; flushSync first removes the folder and its open
   // dialog, since nothing outside an open dialog can take focus
-  function handleFolderDeleted(folderId) {
+  function handleFolderDeleted(folderId: string) {
     const folder = folders.find((item) => item.id === folderId);
     flushSync(() => onFolderDeleted(folderId));
-    setDeleted((current) => ({ name: folder.name, count: current.count + 1 }));
-    treeRef.current.focus();
+    setDeleted((current) => ({ name: folder?.name ?? "", count: current.count + 1 }));
+    treeRef.current?.focus();
   }
 
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape" && isOpen) {
       onClose();
     }
   }
 
   // Tabbing out of the open drawer closes it, so it never covers the element that gets focus
-  function handleBlur(event) {
+  function handleBlur(event: FocusEvent<HTMLElement>) {
     if (isOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
       onNavigate();
     }

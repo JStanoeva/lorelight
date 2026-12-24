@@ -1,9 +1,18 @@
 import { Link } from "react-router";
 import LoreCard from "../../lore/components/LoreCard.tsx";
+import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import Icon from "../../../shared/components/Icon.tsx";
+import type { LoreFolder } from "../services/folderService.ts";
 import { getNewEntryPath } from "../utils/projectContents.ts";
 
-export default function ProjectLoreSection({ projectId, entries, folders, isOwner }) {
+interface ProjectLoreSectionProps {
+  projectId: string;
+  entries: ProjectLoreEntry[];
+  folders: LoreFolder[];
+  isOwner: boolean;
+}
+
+export default function ProjectLoreSection({ projectId, entries, folders, isOwner }: ProjectLoreSectionProps) {
   const folderNames = Object.fromEntries(folders.map((folder) => [folder.id, folder.name]));
 
   return (
@@ -43,7 +52,11 @@ export default function ProjectLoreSection({ projectId, entries, folders, isOwne
         <ul className="ws-grid">
           {entries.map((entry) => (
             <li key={entry.id}>
-              <LoreCard entry={entry} folderName={folderNames[entry.folder_id]} isOwner={isOwner} />
+              <LoreCard
+                entry={entry}
+                folderName={entry.folder_id ? folderNames[entry.folder_id] : undefined}
+                isOwner={isOwner}
+              />
             </li>
           ))}
         </ul>

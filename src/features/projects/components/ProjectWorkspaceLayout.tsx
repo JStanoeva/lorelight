@@ -6,7 +6,7 @@ import { useRetryFocus } from "../../profile/hooks/useRetryFocus.js";
 import { useProject } from "../hooks/useProject.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import { withoutFolder, withSavedFolder } from "../utils/projectContents.ts";
-import ProjectWorkspace from "./ProjectWorkspace.jsx";
+import ProjectWorkspace from "./ProjectWorkspace.tsx";
 
 // What the pages inside the layout get from useOutletContext()
 export interface WorkspaceContext {

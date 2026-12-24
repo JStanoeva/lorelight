@@ -6,15 +6,16 @@ import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import DeleteProjectDialog from "../components/DeleteProjectDialog.jsx";
-import ProjectHeader from "../components/ProjectHeader.jsx";
-import ProjectLoreSection from "../components/ProjectLoreSection.jsx";
+import DeleteProjectDialog from "../components/DeleteProjectDialog.tsx";
+import ProjectHeader from "../components/ProjectHeader.tsx";
+import ProjectLoreSection from "../components/ProjectLoreSection.tsx";
+import type { WorkspaceContext } from "../components/ProjectWorkspaceLayout.tsx";
 
 // ProjectWorkspaceLayout loads the project and shows the sidebar beside this page
 export default function ProjectDetailsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { projectState, retryFocus } = useOutletContext();
+  const { projectState, retryFocus } = useOutletContext<WorkspaceContext>();
   const { project, entries, folders, isLoading, error } = projectState;
   const { headingRef, retry } = retryFocus;
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);

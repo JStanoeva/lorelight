@@ -1,36 +1,45 @@
 import { useCallback, useRef, useState } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
 import { useOutsideClick } from "../../../shared/hooks/useOutsideClick.ts";
 
-export default function FolderMenu({ folderId, folderName, newEntryPath, onRename, onDelete }) {
+interface FolderMenuProps {
+  folderId: string;
+  folderName: string;
+  newEntryPath: string;
+  onRename: () => void;
+  onDelete: () => void;
+}
+
+export default function FolderMenu({ folderId, folderName, newEntryPath, onRename, onDelete }: FolderMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const anchorRef = useRef(null);
-  const buttonRef = useRef(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = `ws-folder-menu-${folderId}`;
 
   const close = useCallback(() => setIsOpen(false), []);
   useOutsideClick(anchorRef, isOpen, close);
 
   // Tabbing out of the menu closes it (a click elsewhere is handled by useOutsideClick)
-  function handleBlur(event) {
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
       close();
     }
   }
 
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape" && isOpen) {
       // The focused item disappears with the menu, so focus goes back to the "⋯" button
       event.stopPropagation();
-      buttonRef.current.focus();
+      buttonRef.current?.focus();
       close();
     }
   }
 
   // Focus the "⋯" button first: a dialog opened next (Delete) returns focus to it when it closes
-  function choose(action) {
-    buttonRef.current.focus();
+  function choose(action: () => void) {
+    buttonRef.current?.focus();
     close();
     action();
   }

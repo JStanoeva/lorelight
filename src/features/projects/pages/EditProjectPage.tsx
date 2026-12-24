@@ -6,32 +6,33 @@ import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import ProjectForm from "../components/ProjectForm.jsx";
+import ProjectForm from "../components/ProjectForm.tsx";
 import { useProject } from "../hooks/useProject.ts";
 import { projectService } from "../services/projectService.ts";
 import { toProjectFormValues } from "../utils/projectValidation.ts";
+import type { ProjectPayload } from "../utils/projectValidation.ts";
 
 export default function EditProjectPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
   const { project, isLoading, error, refetch } = useProject(projectId);
-  const headingRef = useRef(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  async function handleSave(payload) {
-    const updated = await projectService.updateProject(project.id, payload);
+  async function handleSave(id: string, payload: ProjectPayload) {
+    const updated = await projectService.updateProject(id, payload);
 
     // No row was updated: the project was deleted meanwhile (e.g. in another tab)
     if (!updated) {
       return "This project no longer exists. It may have been deleted.";
     }
 
-    navigate(`/projects/${project.id}`);
+    navigate(`/projects/${id}`);
   }
 
   // Try again disappears when pressed, so focus moves to the heading, which stays
   function handleRetry() {
     refetch();
-    headingRef.current.focus();
+    headingRef.current?.focus();
   }
 
   if (!isLoading && !error && !project) {
@@ -48,7 +49,7 @@ export default function EditProjectPage() {
     content = <Loader label="Loading the project…" />;
   } else if (error) {
     content = <ErrorMessage message={getErrorMessage(error)} onRetry={handleRetry} />;
-  } else {
+  } else if (project) {
     content = (
       <OwnerGuard ownerId={project.owner_id} redirectTo={`/projects/${project.id}`}>
         <p className="mb-8 text-parchment-300 wrap-anywhere">
@@ -60,7 +61,7 @@ export default function EditProjectPage() {
           submitLabel="Save changes"
           pendingLabel="Saving changes…"
           cancelTo={`/projects/${project.id}`}
-          onSubmit={handleSave}
+          onSubmit={(payload) => handleSave(project.id, payload)}
         />
       </OwnerGuard>
     );

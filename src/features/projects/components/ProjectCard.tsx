@@ -1,15 +1,22 @@
 import { Link } from "react-router";
 import VisibilityBadge from "../../lore/components/VisibilityBadge.tsx";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
+import type { ProjectSummary } from "../services/projectService.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 
-function formatLoreCount(count) {
+function formatLoreCount(count: number) {
   if (count === 0) return "No lore yet";
   if (count === 1) return "1 lore entry";
   return `${count} lore entries`;
 }
 
-export default function ProjectCard({ project, showVisibility = false, headingLevel = 2 }) {
+interface ProjectCardProps {
+  project: ProjectSummary;
+  showVisibility?: boolean;
+  headingLevel?: 2 | 3;
+}
+
+export default function ProjectCard({ project, showVisibility = false, headingLevel = 2 }: ProjectCardProps) {
   const Title = headingLevel === 3 ? "h3" : "h2";
   const formatLabel = getFormatLabel(project.format);
   const genreLabel = getGenreLabel(project.genre);

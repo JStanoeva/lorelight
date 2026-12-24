@@ -1,8 +1,16 @@
 import { Link } from "react-router";
+import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import Icon from "../../../shared/components/Icon.tsx";
 
-export default function SidebarEntry({ entry, isOwner, isActive, onNavigate }) {
+interface SidebarEntryProps {
+  entry: ProjectLoreEntry;
+  isOwner: boolean;
+  isActive: boolean;
+  onNavigate: () => void;
+}
+
+export default function SidebarEntry({ entry, isOwner, isActive, onNavigate }: SidebarEntryProps) {
   const category = getCategory(entry.category);
   const isPrivate = isOwner && !entry.is_public;
 

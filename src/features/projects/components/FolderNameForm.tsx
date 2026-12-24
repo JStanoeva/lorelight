@@ -1,30 +1,48 @@
 import { useId, useRef, useState } from "react";
+import type { ChangeEvent, KeyboardEvent, SubmitEvent } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
+import type { LoreFolder } from "../services/folderService.ts";
 import { getFolderErrorMessage, validateFolderName } from "../utils/folderValidation.ts";
 
+interface FolderNameFormProps {
+  label: string;
+  initialName?: string;
+  folders: LoreFolder[];
+  folderId?: string | null;
+  onSave: (name: string) => Promise<string | void>;
+  onCancel: () => void;
+}
+
 // onSave(name) may return an error message to show; on success the parent closes the form
-export default function FolderNameForm({ label, initialName = "", folders, folderId = null, onSave, onCancel }) {
+export default function FolderNameForm({
+  label,
+  initialName = "",
+  folders,
+  folderId = null,
+  onSave,
+  onCancel,
+}: FolderNameFormProps) {
   const [name, setName] = useState(initialName);
   const [error, setError] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isPending, setIsPending] = useState(false);
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
 
-  function handleChange(event) {
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
     setName(event.target.value);
     setError("");
   }
 
   // ?. because the form may be gone: a link was followed while the folder was saving
-  function showError(message) {
+  function showError(message: string) {
     setError(message);
     setFailedAttempts((count) => count + 1);
     setIsPending(false);
     inputRef.current?.focus();
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (isPending) {
@@ -49,7 +67,7 @@ export default function FolderNameForm({ label, initialName = "", folders, folde
     }
   }
 
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
       // Escape closes only this form, not the whole Contents drawer
       event.stopPropagation();
