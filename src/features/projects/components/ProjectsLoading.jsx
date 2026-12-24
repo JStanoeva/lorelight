@@ -1,4 +1,4 @@
-import Loader from "../../../shared/components/Loader.jsx";
+import Loader from "../../../shared/components/Loader.tsx";
 
 // Where each folder's tab starts in the 120-wide drawing, staggered like in an archive drawer
 const TAB_POSITIONS = [12, 40, 68];

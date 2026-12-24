@@ -1,7 +1,14 @@
 import { ICONS } from "../constants/icons.ts";
+import type { IconName, IconShape } from "../constants/icons.ts";
 
-export default function Icon({ name, size = 16, className = "" }) {
-  const icon = ICONS[name];
+interface IconProps {
+  name: IconName;
+  size?: number;
+  className?: string;
+}
+
+export default function Icon({ name, size = 16, className = "" }: IconProps) {
+  const icon: IconShape = ICONS[name];
 
   return (
     <svg

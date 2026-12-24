@@ -2,10 +2,10 @@ import { useNavigate, useOutletContext } from "react-router";
 import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.js";
 import { useAuth } from "../../auth/hooks/useAuth.js";
 import { withAppreciationChange, withoutEntry } from "../../projects/utils/projectContents.js";
-import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
-import Loader from "../../../shared/components/Loader.jsx";
-import NotFoundState from "../../../shared/components/NotFoundState.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
+import Loader from "../../../shared/components/Loader.tsx";
+import NotFoundState from "../../../shared/components/NotFoundState.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreArticle from "../components/LoreArticle.jsx";
 

@@ -4,7 +4,7 @@ import "../styles/sigil.css";
 
 // A seal generated from `seed` (a record id), the same on every visit. The parent sets the size
 // and must be `relative overflow-hidden`.
-export default function ImagePlaceholder({ seed }) {
+export default function ImagePlaceholder({ seed }: { seed: string }) {
   // Many placeholders share a page, so every gradient and pattern id must be unique.
   const idBase = `sigil-${useId()}`;
   const textureId = `${idBase}-texture`;

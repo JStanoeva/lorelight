@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { formatCollectionCount, getAllPageTitle } from "../utils/profileTabText.js";
 import ProfileAvatar from "./ProfileAvatar.jsx";
 import ProfileAvatarImage from "./ProfileAvatarImage.jsx";

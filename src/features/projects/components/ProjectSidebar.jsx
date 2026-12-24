@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
-import CoverImage from "../../../shared/components/CoverImage.jsx";
-import Icon from "../../../shared/components/Icon.jsx";
+import CoverImage from "../../../shared/components/CoverImage.tsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { folderService } from "../services/folderService.js";
 import { filterEntries, formatEntryCount, getFolderEntries } from "../utils/projectContents.js";
 import FolderNameForm from "./FolderNameForm.jsx";

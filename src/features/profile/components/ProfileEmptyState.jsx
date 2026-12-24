@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import EmptyState from "../../../shared/components/EmptyState.jsx";
+import EmptyState from "../../../shared/components/EmptyState.tsx";
 import { getEmptyState } from "../utils/profileTabText.js";
 
 export default function ProfileEmptyState({ tab, isOwner, name }) {

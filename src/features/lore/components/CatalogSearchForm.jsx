@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { SEARCH_TERM_MAX } from "../utils/searchTerm.js";
 
 // The parent remounts this form with key={q}, so a new q needs no state-syncing effect.

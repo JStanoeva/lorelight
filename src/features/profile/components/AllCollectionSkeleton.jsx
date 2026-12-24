@@ -1,4 +1,4 @@
-import Loader from "../../../shared/components/Loader.jsx";
+import Loader from "../../../shared/components/Loader.tsx";
 import { PENDING_SEED } from "../utils/profileArt.js";
 import ProfileAvatar from "./ProfileAvatar.jsx";
 import ProfileHero from "./ProfileHero.jsx";

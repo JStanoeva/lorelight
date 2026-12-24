@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import ConstellationBoard from "../../constellation/components/ConstellationBoard.jsx";
 import { getCategoryFilter } from "../../lore/utils/catalogFilters.js";
 

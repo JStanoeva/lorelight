@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocation } from "react-router";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import ProjectSidebar from "./ProjectSidebar.jsx";
 import "../styles/workspace.css";
 

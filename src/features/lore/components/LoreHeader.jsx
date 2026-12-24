@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import CoverImage from "../../../shared/components/CoverImage.jsx";
-import CreatorLink from "../../../shared/components/CreatorLink.jsx";
-import Icon from "../../../shared/components/Icon.jsx";
+import CoverImage from "../../../shared/components/CoverImage.tsx";
+import CreatorLink from "../../../shared/components/CreatorLink.tsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
 import { getCategory } from "../utils/getCategory.js";
 import LorePlaceholder from "./LorePlaceholder.jsx";

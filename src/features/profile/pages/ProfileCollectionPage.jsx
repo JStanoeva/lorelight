@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
-import NotFoundState from "../../../shared/components/NotFoundState.jsx";
+import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import AllCollectionView from "../components/AllCollectionView.jsx";
 import { getProfileTab, isProfileCollection } from "../utils/getProfileTab.js";
 import "../styles/profile.css";

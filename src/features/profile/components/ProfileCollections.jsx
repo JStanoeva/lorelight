@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useSearchParams } from "react-router";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { PROFILE_TABS } from "../constants/profileTabs.js";
 import { getProfileTab } from "../utils/getProfileTab.js";
 import ProfileTabPanel from "./ProfileTabPanel.jsx";

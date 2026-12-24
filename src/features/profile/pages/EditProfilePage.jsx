@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { useNavigate } from "react-router";
-import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
-import Loader from "../../../shared/components/Loader.jsx";
-import NotFoundState from "../../../shared/components/NotFoundState.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
+import Loader from "../../../shared/components/Loader.tsx";
+import NotFoundState from "../../../shared/components/NotFoundState.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProfileForm from "../components/ProfileForm.jsx";
 import { useOwnProfile } from "../hooks/useOwnProfile.js";

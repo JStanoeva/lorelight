@@ -1,15 +1,29 @@
 import { useId } from "react";
+import type { ComponentProps, ElementType } from "react";
 
-export default function FormField({
+type FieldTag = "input" | "textarea" | "select";
+
+// `as` decides which other props are allowed: `rows` only with a textarea, `type` only with an input.
+type FormFieldProps<Tag extends FieldTag> = ComponentProps<Tag> & {
+  as?: Tag;
+  label: string;
+  error?: string;
+  hint?: string;
+  describedById?: string;
+};
+
+export default function FormField<Tag extends FieldTag = "input">({
   label,
   error,
   hint,
   describedById,
-  as: Control = "input",
+  as: tag,
   className,
   children,
   ...controlProps
-}) {
+}: FormFieldProps<Tag>) {
+  // FormFieldProps already matched the props to the tag, so inside any element type will do
+  const Control = (tag ?? "input") as ElementType;
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;

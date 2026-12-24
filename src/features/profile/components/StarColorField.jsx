@@ -1,5 +1,5 @@
 import { useId } from "react";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { STAR_COLORS } from "../constants/starColors.js";
 
 // Native radios drawn as tiles; the chosen one gets a check mark, so it never relies on colour

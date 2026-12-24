@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import LoreCard from "../../lore/components/LoreCard.jsx";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { getNewEntryPath } from "../utils/projectContents.js";
 
 export default function ProjectLoreSection({ projectId, entries, folders, isOwner }) {

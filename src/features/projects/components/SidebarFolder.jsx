@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import ConfirmDialog from "../../../shared/components/ConfirmDialog.jsx";
-import Icon from "../../../shared/components/Icon.jsx";
+import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { folderService } from "../services/folderService.js";
 import { getNewEntryPath } from "../utils/projectContents.js";

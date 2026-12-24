@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
-import FormField from "../../../shared/components/FormField.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
-import SubmitButton from "../../../shared/components/SubmitButton.jsx";
+import FormField from "../../../shared/components/FormField.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
+import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import AuthAlert from "../components/AuthAlert.jsx";
 import AuthPanel from "../components/AuthPanel.jsx";

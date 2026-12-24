@@ -1,5 +1,5 @@
-import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
-import Loader from "../../../shared/components/Loader.jsx";
+import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
+import Loader from "../../../shared/components/Loader.tsx";
 import { fourPointStarPath } from "../utils/pinLayout.js";
 
 const GHOST_TILTS = [-2, 1.5, -1];

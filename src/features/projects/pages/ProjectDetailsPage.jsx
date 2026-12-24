@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.js";
-import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
-import Loader from "../../../shared/components/Loader.jsx";
-import NotFoundState from "../../../shared/components/NotFoundState.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
+import Loader from "../../../shared/components/Loader.tsx";
+import NotFoundState from "../../../shared/components/NotFoundState.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import DeleteProjectDialog from "../components/DeleteProjectDialog.jsx";
 import ProjectHeader from "../components/ProjectHeader.jsx";

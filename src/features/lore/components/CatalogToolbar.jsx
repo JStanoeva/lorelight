@@ -1,6 +1,6 @@
 import { useId } from "react";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.js";
 import { hasActiveFilters } from "../utils/catalogFilters.js";
 import { getCategory } from "../utils/getCategory.js";

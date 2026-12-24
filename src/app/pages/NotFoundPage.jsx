@@ -1,4 +1,4 @@
-import NotFoundState from "../../shared/components/NotFoundState.jsx";
+import NotFoundState from "../../shared/components/NotFoundState.tsx";
 
 export default function NotFoundPage() {
   return (

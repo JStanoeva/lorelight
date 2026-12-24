@@ -1,10 +1,10 @@
 import { useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import OwnerGuard from "../../auth/guards/OwnerGuard.jsx";
-import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
-import Loader from "../../../shared/components/Loader.jsx";
-import NotFoundState from "../../../shared/components/NotFoundState.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
+import Loader from "../../../shared/components/Loader.tsx";
+import NotFoundState from "../../../shared/components/NotFoundState.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectForm from "../components/ProjectForm.jsx";
 import { useProject } from "../hooks/useProject.js";

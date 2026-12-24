@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { formatShortMonthYear } from "../../../shared/utils/formatDate.ts";
 import StarGlyph from "../../home/components/StarGlyph.jsx";
 import ProfileAvatar from "./ProfileAvatar.jsx";

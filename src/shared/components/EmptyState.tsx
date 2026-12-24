@@ -1,4 +1,12 @@
-export default function EmptyState({ title, text, children }) {
+import type { ReactNode } from "react";
+
+interface EmptyStateProps {
+  title: string;
+  text?: string;
+  children?: ReactNode;
+}
+
+export default function EmptyState({ title, text, children }: EmptyStateProps) {
   return (
     <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
       <h2>{title}</h2>

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { useOutsideClick } from "../../../shared/hooks/useOutsideClick.ts";
 
 export default function FolderMenu({ folderId, folderName, newEntryPath, onRename, onDelete }) {

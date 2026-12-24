@@ -1,4 +1,19 @@
 import { useEffect, useId, useRef } from "react";
+import type { KeyboardEvent, ReactNode, SyntheticEvent } from "react";
+
+interface ConfirmDialogProps {
+  isOpen: boolean;
+  title: string;
+  children: ReactNode;
+  error?: string;
+  confirmLabel?: string;
+  pendingLabel?: string;
+  cancelLabel?: string;
+  isPending?: boolean;
+  isConfirmDisabled?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
 
 export default function ConfirmDialog({
   isOpen,
@@ -12,14 +27,17 @@ export default function ConfirmDialog({
   isConfirmDisabled = false,
   onConfirm,
   onCancel,
-}) {
-  const dialogRef = useRef(null);
+}: ConfirmDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
 
   // A native <dialog> opens and closes through its own methods, so this keeps it in sync
   useEffect(() => {
     const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
 
     if (isOpen && !dialog.open) {
       dialog.showModal();
@@ -29,14 +47,14 @@ export default function ConfirmDialog({
   }, [isOpen]);
 
   // Escape fires the native "cancel" event; keep the dialog open while a request is running.
-  function handleEscape(event) {
+  function handleEscape(event: SyntheticEvent) {
     if (isPending) {
       event.preventDefault();
     }
   }
 
   // Escape belongs to this dialog only, not to a drawer or menu the dialog sits in
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
       event.stopPropagation();
     }
@@ -45,7 +63,7 @@ export default function ConfirmDialog({
   // Closing through the dialog itself lets the browser give focus back to the button that
   // opened it; the "close" event then calls onCancel.
   function handleCancelClick() {
-    dialogRef.current.close();
+    dialogRef.current?.close();
   }
 
   function handleConfirmClick() {

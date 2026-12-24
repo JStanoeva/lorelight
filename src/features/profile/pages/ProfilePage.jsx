@@ -1,6 +1,6 @@
 import { useParams } from "react-router";
-import NotFoundState from "../../../shared/components/NotFoundState.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import NotFoundState from "../../../shared/components/NotFoundState.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { useAuth } from "../../auth/hooks/useAuth.js";
 import ProfileCollections from "../components/ProfileCollections.jsx";
 import ProfileErrorState from "../components/ProfileErrorState.jsx";

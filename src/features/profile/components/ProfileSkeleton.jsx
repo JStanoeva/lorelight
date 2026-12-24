@@ -1,4 +1,4 @@
-import Loader from "../../../shared/components/Loader.jsx";
+import Loader from "../../../shared/components/Loader.tsx";
 import { PROFILE_TABS } from "../constants/profileTabs.js";
 import { PENDING_SEED } from "../utils/profileArt.js";
 import ProfileAvatar from "./ProfileAvatar.jsx";

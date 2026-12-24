@@ -1,5 +1,5 @@
-import NotFoundState from "../../../shared/components/NotFoundState.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import NotFoundState from "../../../shared/components/NotFoundState.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { useAuth } from "../../auth/hooks/useAuth.js";
 import { useProfile } from "../hooks/useProfile.js";
 import { useRetryFocus } from "../hooks/useRetryFocus.js";

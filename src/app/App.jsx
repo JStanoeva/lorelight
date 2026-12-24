@@ -17,7 +17,7 @@ import CreateProjectPage from "../features/projects/pages/CreateProjectPage.jsx"
 import EditProjectPage from "../features/projects/pages/EditProjectPage.jsx";
 import MyProjectsPage from "../features/projects/pages/MyProjectsPage.jsx";
 import ProjectDetailsPage from "../features/projects/pages/ProjectDetailsPage.jsx";
-import ScrollToTop from "../shared/components/ScrollToTop.jsx";
+import ScrollToTop from "../shared/components/ScrollToTop.tsx";
 import MainLayout from "./layout/MainLayout.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";

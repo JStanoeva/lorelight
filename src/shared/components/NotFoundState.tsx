@@ -1,10 +1,15 @@
 import { Link } from "react-router";
-import PageTitle from "./PageTitle.jsx";
+import PageTitle from "./PageTitle.tsx";
+
+interface NotFoundStateProps {
+  title?: string;
+  text?: string;
+}
 
 export default function NotFoundState({
   title = "Page not found",
   text = "The page you are looking for does not exist.",
-}) {
+}: NotFoundStateProps) {
   return (
     <div className="flex flex-col items-center gap-4 py-16 text-center">
       <PageTitle title={title} />

@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import Loader from "../../../shared/components/Loader.jsx";
+import Loader from "../../../shared/components/Loader.tsx";
 import { useAuth } from "../hooks/useAuth.js";
 
 const DEFAULT_TARGET = "/lore";

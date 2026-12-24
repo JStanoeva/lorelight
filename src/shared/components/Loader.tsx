@@ -1,4 +1,4 @@
-export default function Loader({ label = "Loading…" }) {
+export default function Loader({ label = "Loading…" }: { label?: string }) {
   return (
     <div role="status" className="flex items-center justify-center gap-3 py-12 text-parchment-300">
       <span

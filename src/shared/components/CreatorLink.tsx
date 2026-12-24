@@ -1,8 +1,14 @@
 import { Link } from "react-router";
+import type { Tables } from "../../lib/database.types.ts";
 import "../styles/creator-link.css";
 
+interface CreatorLinkProps {
+  userId: string;
+  profile: Pick<Tables<"profiles">, "username" | "display_name"> | null;
+}
+
 // `profile` is the joined profiles row, or null when it couldn't be read.
-export default function CreatorLink({ userId, profile }) {
+export default function CreatorLink({ userId, profile }: CreatorLinkProps) {
   const name = profile?.display_name ?? "Unknown creator";
 
   return (

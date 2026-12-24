@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import FormField from "../../../shared/components/FormField.jsx";
+import FormField from "../../../shared/components/FormField.tsx";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.ts";
 import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
 import { isHttpUrl } from "../../../shared/utils/validators.ts";

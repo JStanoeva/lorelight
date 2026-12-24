@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import AppreciateButton from "../../appreciation/components/AppreciateButton.jsx";
 import { formatAppreciationCount } from "../../appreciation/utils/appreciationCount.js";
 import SaveToConstellationButton from "../../constellation/components/SaveToConstellationButton.jsx";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 import { getVisibility } from "../utils/visibility.js";
 import DeleteLoreDialog from "./DeleteLoreDialog.jsx";
 import VisibilityBadge from "./VisibilityBadge.jsx";

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { getCategory } from "../../lore/utils/getCategory.js";
-import Icon from "../../../shared/components/Icon.jsx";
+import Icon from "../../../shared/components/Icon.tsx";
 
 export default function SidebarEntry({ entry, isOwner, isActive, onNavigate }) {
   const category = getCategory(entry.category);

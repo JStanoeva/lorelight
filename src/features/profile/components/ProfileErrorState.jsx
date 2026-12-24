@@ -1,5 +1,5 @@
-import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { PENDING_SEED } from "../utils/profileArt.js";
 import ProfileAvatar from "./ProfileAvatar.jsx";

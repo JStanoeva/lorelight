@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.js";
-import EmptyState from "../../../shared/components/EmptyState.jsx";
-import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
-import PageTitle from "../../../shared/components/PageTitle.jsx";
+import EmptyState from "../../../shared/components/EmptyState.tsx";
+import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
+import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectsLoading from "../components/ProjectsLoading.jsx";
