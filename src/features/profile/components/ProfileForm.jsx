@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import ErrorMessage from "../../../shared/components/ErrorMessage.jsx";
 import FormField from "../../../shared/components/FormField.jsx";
 import SubmitButton from "../../../shared/components/SubmitButton.jsx";
-import { useForm } from "../../../shared/hooks/useForm.js";
+import { useForm } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
 import { BIO_MAX, DISPLAY_NAME_MAX, toProfilePayload, validateProfile } from "../utils/profileValidation.js";

@@ -1,4 +1,4 @@
-import { supabase } from "../../../lib/supabase.js";
+import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { LORE_CATEGORIES } from "../constants/categories.js";
 import { DEFAULT_SORT } from "../constants/sortOptions.js";

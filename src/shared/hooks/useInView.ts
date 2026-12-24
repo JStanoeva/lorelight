@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // Pass setElement as the ref: keeping the element in state makes the effect start and clean up
 // the observer when the element appears or goes.
 export function useInView(rootMargin = "0px") {
-  const [element, setElement] = useState(null);
+  const [element, setElement] = useState<Element | null>(null);
   const [isInView, setIsInView] = useState(false);
 
   useEffect(() => {
@@ -20,5 +20,5 @@ export function useInView(rootMargin = "0px") {
     return () => observer.disconnect();
   }, [element, rootMargin]);
 
-  return [setElement, isInView];
+  return [setElement, isInView] as const;
 }

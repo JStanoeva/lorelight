@@ -1,14 +1,19 @@
 import { useEffect } from "react";
+import type { RefObject } from "react";
 
 // Uses pointerdown, not focus events: Safari doesn't move focus to a clicked button.
-export function useOutsideClick(ref, isActive, onOutsideClick) {
+export function useOutsideClick(
+  ref: RefObject<HTMLElement | null>,
+  isActive: boolean,
+  onOutsideClick: () => void,
+) {
   useEffect(() => {
     if (!isActive) {
       return;
     }
 
-    function handlePointerDown(event) {
-      if (!ref.current.contains(event.target)) {
+    function handlePointerDown(event: PointerEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
         onOutsideClick();
       }
     }

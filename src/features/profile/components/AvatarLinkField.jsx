@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import FormField from "../../../shared/components/FormField.jsx";
-import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.js";
-import { useImageCheck } from "../../../shared/hooks/useImageCheck.js";
+import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.ts";
+import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
 import { isHttpUrl } from "../../../shared/utils/validators.ts";
 import { getStarColor } from "../utils/getStarColor.js";
 import ProfileAvatar from "./ProfileAvatar.jsx";

@@ -1,4 +1,4 @@
-import { supabase } from "../../../lib/supabase.js";
+import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 
 const FOLDER_COLUMNS = "id, project_id, name, created_at, updated_at";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useInView } from "../../../shared/hooks/useInView.js";
-import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.js";
+import { useInView } from "../../../shared/hooks/useInView.ts";
+import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
 import { useHomeMotion } from "./useHomeMotion.js";
 
 // The bottom 15% of the screen doesn't count as on screen yet

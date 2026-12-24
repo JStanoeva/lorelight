@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useInView } from "../../../shared/hooks/useInView.js";
-import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.js";
+import { useInView } from "../../../shared/hooks/useInView.ts";
+import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
 import { ORRERY_CSS_SIZES } from "../constants/orreryGeometry.js";
 import { useHomeMotion } from "../hooks/useHomeMotion.js";
 import { useLinePhase } from "../hooks/useLinePhase.js";

@@ -10,7 +10,7 @@ export function usePrefersReducedMotion() {
   useEffect(() => {
     const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY);
 
-    function handleChange(event) {
+    function handleChange(event: MediaQueryListEvent) {
       setPrefersReducedMotion(event.matches);
     }
 

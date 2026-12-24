@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { useInView } from "../../../shared/hooks/useInView.js";
-import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.js";
+import { useInView } from "../../../shared/hooks/useInView.ts";
+import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
 import {
   ARCH_LINES,
   DETAIL_LINES,

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 
+type CheckResult = { src: null; status: null } | { src: string; status: "loaded" | "failed" };
+
 // "none", "checking", "loaded" or "failed". "checking" is derived from the last result, so the
 // effect never sets state synchronously.
-export function useImageCheck(src) {
-  const [result, setResult] = useState({ src: null, status: null });
+export function useImageCheck(src: string | null) {
+  const [result, setResult] = useState<CheckResult>({ src: null, status: null });
 
   useEffect(() => {
     if (!src) {

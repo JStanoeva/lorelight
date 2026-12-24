@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.jsx";
-import { useOutsideClick } from "../../../shared/hooks/useOutsideClick.js";
+import { useOutsideClick } from "../../../shared/hooks/useOutsideClick.ts";
 import { getNewEntryPath } from "../utils/projectContents.js";
 
 export default function NewMenu({ projectId, onNewFolder }) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // True while the element with this id is fully visible below the sticky header.
-export function useIsBelowHeader(elementId, isEnabled) {
+export function useIsBelowHeader(elementId: string, isEnabled: boolean) {
   const [isBelowHeader, setIsBelowHeader] = useState(true);
 
   useEffect(() => {

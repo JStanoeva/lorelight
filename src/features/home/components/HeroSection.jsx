@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { Link } from "react-router";
-import { useInView } from "../../../shared/hooks/useInView.js";
-import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.js";
+import { useInView } from "../../../shared/hooks/useInView.ts";
+import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
 import { HERO_EYEBROW_ID, SECTION_IDS } from "../constants/homeSections.js";
 import { useHomeMotion } from "../hooks/useHomeMotion.js";
 import { useSectionReveal } from "../hooks/useSectionReveal.js";

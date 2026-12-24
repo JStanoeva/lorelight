@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // Scroll-spy. `sectionIds` must be a constant array defined outside any component, in page order.
-export function useActiveSection(sectionIds, isEnabled = true) {
+export function useActiveSection(sectionIds: string[], isEnabled = true) {
   const [activeId, setActiveId] = useState(sectionIds[0]);
 
   useEffect(() => {
@@ -12,7 +12,7 @@ export function useActiveSection(sectionIds, isEnabled = true) {
     // rootMargin accepts only px or %, so rem is converted here, which keeps the band right when
     // the browser's default font size is larger.
     const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const visibleIds = new Set();
+    const visibleIds = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

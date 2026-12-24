@@ -156,7 +156,7 @@ src/
 │   ├── appreciation/   # Appreciate button, hook and service
 │   └── profile/        # Creator Profile and Edit Profile
 ├── shared/         # shared components, hooks, utilities, constants and styles
-├── lib/            # Supabase client
+├── lib/            # Supabase client and database types
 ├── styles/         # shared component classes (components.css)
 ├── index.css       # Tailwind, theme colours and fonts, base styles
 └── main.jsx        # entry point

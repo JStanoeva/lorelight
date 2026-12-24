@@ -1,4 +1,4 @@
-import { supabase } from "../../../lib/supabase.js";
+import { supabase } from "../../../lib/supabase.ts";
 
 function onAuthChange(callback) {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => callback(session));
