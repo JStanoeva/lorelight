@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFolderErrorMessage, validateFolderName } from "./folderValidation.js";
+import { getFolderErrorMessage, validateFolderName } from "./folderValidation.ts";
 
 const folders = [
   { id: "f1", name: "Locations" },

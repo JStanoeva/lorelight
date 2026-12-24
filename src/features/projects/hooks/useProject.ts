@@ -1,15 +1,30 @@
 import { useCallback, useEffect, useState } from "react";
 import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { loreService } from "../../lore/services/loreService.ts";
-import { folderService } from "../services/folderService.js";
-import { projectService } from "../services/projectService.js";
+import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import { folderService } from "../services/folderService.ts";
+import type { LoreFolder } from "../services/folderService.ts";
+import { projectService } from "../services/projectService.ts";
+import type { ProjectDetails } from "../services/projectService.ts";
 
-const EMPTY_RESULT = { project: null, entries: [], folders: [] };
+export interface ProjectData {
+  project: ProjectDetails | null;
+  entries: ProjectLoreEntry[];
+  folders: LoreFolder[];
+}
 
-export function useProject(projectId) {
+interface ProjectResult {
+  key: string | null;
+  data: ProjectData;
+  error: unknown;
+}
+
+const EMPTY_RESULT: ProjectData = { project: null, entries: [], folders: [] };
+
+export function useProject(projectId: string | null | undefined) {
   const viewerKey = useViewerKey();
   const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState({ key: null, data: EMPTY_RESULT, error: null });
+  const [result, setResult] = useState<ProjectResult>({ key: null, data: EMPTY_RESULT, error: null });
 
   // A new key means a new request; no key while the session is still being read
   const requestKey = viewerKey && `${projectId}|${viewerKey}|${reloadCount}`;
@@ -46,7 +61,7 @@ export function useProject(projectId) {
   // Applies a just-saved change without reloading, only for the current key, so a save that
   // finishes after the viewer or project changed can't touch the newly loaded data
   const updateData = useCallback(
-    (updater) =>
+    (updater: (data: ProjectData) => ProjectData) =>
       setResult((current) => (current.key === requestKey ? { ...current, data: updater(current.data) } : current)),
     [requestKey],
   );

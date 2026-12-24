@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAppreciationErrorMessage } from "./appreciationErrors.js";
+import { getAppreciationErrorMessage } from "./appreciationErrors.ts";
 
 const notPublicMessage =
   "Only public lore can be appreciated. This entry may have just been made private or deleted.";

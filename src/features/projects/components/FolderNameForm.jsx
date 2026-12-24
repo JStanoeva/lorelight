@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
-import { getFolderErrorMessage, validateFolderName } from "../utils/folderValidation.js";
+import { getFolderErrorMessage, validateFolderName } from "../utils/folderValidation.ts";
 
 // onSave(name) may return an error message to show; on success the parent closes the form
 export default function FolderNameForm({ label, initialName = "", folders, folderId = null, onSave, onCancel }) {

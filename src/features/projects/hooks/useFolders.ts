@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
-import { folderService } from "../services/folderService.js";
+import { folderService } from "../services/folderService.ts";
+import type { LoreFolder } from "../services/folderService.ts";
 
-export function useFolders(projectId) {
+interface FoldersResult {
+  key: string | null;
+  data: LoreFolder[];
+  error: unknown;
+}
+
+export function useFolders(projectId: string) {
   const viewerKey = useViewerKey();
   const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState({ key: null, data: [], error: null });
+  const [result, setResult] = useState<FoldersResult>({ key: null, data: [], error: null });
 
   // A new key means a new request; no key while the session is still being read
   const requestKey = viewerKey && `${projectId}|${viewerKey}|${reloadCount}`;

@@ -1,22 +1,26 @@
-import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.js";
+import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
+import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
+import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import type { ProjectData } from "../hooks/useProject.ts";
+import type { LoreFolder } from "../services/folderService.ts";
 
 // A null folderId gives the unfiled entries
-export function getFolderEntries(entries, folderId) {
+export function getFolderEntries(entries: ProjectLoreEntry[], folderId: string | null) {
   return entries.filter((entry) => entry.folder_id === folderId);
 }
 
-export function filterEntries(entries, filterText) {
+export function filterEntries(entries: ProjectLoreEntry[], filterText: string) {
   const query = filterText.trim().toLowerCase();
   return query ? entries.filter((entry) => entry.title.toLowerCase().includes(query)) : entries;
 }
 
 // Case-insensitive, like the database's own sorting
-export function sortFolders(folders) {
+export function sortFolders(folders: LoreFolder[]) {
   return [...folders].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }
 
 // The with* helpers are updaters for useProject's updateData
-export function withSavedFolder(data, savedFolder) {
+export function withSavedFolder(data: ProjectData, savedFolder: LoreFolder): ProjectData {
   return {
     ...data,
     folders: sortFolders([...data.folders.filter((folder) => folder.id !== savedFolder.id), savedFolder]),
@@ -24,7 +28,7 @@ export function withSavedFolder(data, savedFolder) {
 }
 
 // Like the database, which moves a deleted folder's entries to the top level
-export function withoutFolder(data, folderId) {
+export function withoutFolder(data: ProjectData, folderId: string): ProjectData {
   return {
     ...data,
     folders: data.folders.filter((folder) => folder.id !== folderId),
@@ -32,27 +36,31 @@ export function withoutFolder(data, folderId) {
   };
 }
 
-export function withoutEntry(data, entryId) {
+export function withoutEntry(data: ProjectData, entryId: string): ProjectData {
   return {
     ...data,
     entries: data.entries.filter((entry) => entry.id !== entryId),
   };
 }
 
-export function withAppreciationChange(data, entryId, change) {
+export function withAppreciationChange(
+  data: ProjectData,
+  entryId: string,
+  change: AppreciationChange,
+): ProjectData {
   return {
     ...data,
     entries: data.entries.map((entry) => (entry.id === entryId ? changeAppreciationCount(entry, change) : entry)),
   };
 }
 
-export function formatEntryCount(count) {
+export function formatEntryCount(count: number) {
   if (count === 0) return "No entries";
   if (count === 1) return "1 entry";
   return `${count} entries`;
 }
 
-export function getNewEntryPath(projectId, folderId = null) {
+export function getNewEntryPath(projectId: string, folderId: string | null = null) {
   const path = `/lore/create?projectId=${projectId}`;
   return folderId ? `${path}&folderId=${folderId}` : path;
 }

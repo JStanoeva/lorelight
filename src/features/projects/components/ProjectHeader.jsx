@@ -4,8 +4,8 @@ import CoverImage from "../../../shared/components/CoverImage.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
-import { formatEntryCount } from "../utils/projectContents.js";
-import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.js";
+import { formatEntryCount } from "../utils/projectContents.ts";
+import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 
 export default function ProjectHeader({ headingRef, project, entryCount, isOwner, onDelete }) {
   const details = [getFormatLabel(project.format), getGenreLabel(project.genre)].filter(Boolean).join(" · ");

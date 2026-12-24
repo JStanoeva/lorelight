@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeAppreciationCount, formatAppreciationCount, formatPillCount } from "./appreciationCount.js";
+import { changeAppreciationCount, formatAppreciationCount, formatPillCount } from "./appreciationCount.ts";
 
 describe("changeAppreciationCount", () => {
   it("adds 1 for an appreciation and takes 1 away when it is removed", () => {
@@ -14,7 +14,9 @@ describe("changeAppreciationCount", () => {
   });
 
   it("treats a missing count as 0", () => {
-    expect(changeAppreciationCount({ id: "a1" }, 1)).toEqual({ id: "a1", appreciation_count: 1 });
+    const entry: { id: string; appreciation_count?: number } = { id: "a1" };
+
+    expect(changeAppreciationCount(entry, 1)).toEqual({ id: "a1", appreciation_count: 1 });
   });
 
   it("leaves the original entry unchanged", () => {

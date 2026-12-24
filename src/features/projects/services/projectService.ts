@@ -1,16 +1,25 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
+import type { ProjectPayload } from "../utils/projectValidation.ts";
 
 const PROJECT_COLUMNS =
   "id, owner_id, title, description, cover_url, genre, format, is_public, created_at, updated_at";
 
+// Read from the queries below, so the types always match the columns they select.
+export type ProjectSummary = Awaited<ReturnType<typeof getProjectsByOwner>>[number];
+export type ProjectDetails = NonNullable<Awaited<ReturnType<typeof getProjectById>>>;
+
+interface LoreCountRows {
+  lore_entries?: { count: number }[];
+}
+
 // Supabase returns the count as lore_entries: [{ count: 3 }]; RLS counts only the entries the
 // viewer may see
-function withLoreCount({ lore_entries: loreEntries, ...project }) {
+function withLoreCount<Row extends LoreCountRows>({ lore_entries: loreEntries, ...project }: Row) {
   return { ...project, lore_count: loreEntries?.[0]?.count ?? 0 };
 }
 
-async function getProjectsByOwner(ownerId) {
+async function getProjectsByOwner(ownerId: string | undefined) {
   if (!isValidUuid(ownerId)) {
     return [];
   }
@@ -29,7 +38,7 @@ async function getProjectsByOwner(ownerId) {
 }
 
 // Returns null when the project doesn't exist or is someone else's private project
-async function getProjectById(id) {
+async function getProjectById(id: string | null | undefined) {
   if (!isValidUuid(id)) {
     return null;
   }
@@ -47,7 +56,7 @@ async function getProjectById(id) {
   return data;
 }
 
-async function createProject(payload, ownerId) {
+async function createProject(payload: ProjectPayload, ownerId: string) {
   const { data, error } = await supabase
     .from("projects")
     .insert({ ...payload, owner_id: ownerId })
@@ -63,7 +72,7 @@ async function createProject(payload, ownerId) {
 
 // Build `payload` with toProjectPayload: users may update only its columns. Returns null when
 // no row was updated: the project doesn't exist or isn't the user's
-async function updateProject(id, payload) {
+async function updateProject(id: string, payload: ProjectPayload) {
   if (!isValidUuid(id)) {
     return null;
   }
@@ -84,7 +93,7 @@ async function updateProject(id, payload) {
 
 // The database also deletes its folders and lore. Returns null when nothing was deleted: the
 // project doesn't exist or isn't the user's
-async function deleteProject(id) {
+async function deleteProject(id: string) {
   if (!isValidUuid(id)) {
     return null;
   }
@@ -105,7 +114,7 @@ async function deleteProject(id) {
 
 // One transaction (migration 006), so an entry added meanwhile can't be deleted with the project
 // and a failure changes nothing. Returns null like deleteProject
-async function moveLoreAndDeleteProject(id, targetProjectId) {
+async function moveLoreAndDeleteProject(id: string, targetProjectId: string) {
   if (!isValidUuid(id) || !isValidUuid(targetProjectId)) {
     return null;
   }

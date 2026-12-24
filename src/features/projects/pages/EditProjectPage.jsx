@@ -7,9 +7,9 @@ import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectForm from "../components/ProjectForm.jsx";
-import { useProject } from "../hooks/useProject.js";
-import { projectService } from "../services/projectService.js";
-import { toProjectFormValues } from "../utils/projectValidation.js";
+import { useProject } from "../hooks/useProject.ts";
+import { projectService } from "../services/projectService.ts";
+import { toProjectFormValues } from "../utils/projectValidation.ts";
 
 export default function EditProjectPage() {
   const { projectId } = useParams();

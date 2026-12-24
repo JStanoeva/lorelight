@@ -6,11 +6,7 @@ import { isEffectivelyPublic } from "../../lore/utils/visibility.ts";
 // Postgres "unique violation": a user can appreciate an entry only once
 const ALREADY_EXISTS = "23505";
 
-function toAppreciatedEntry({ created_at, lore }) {
-  return { appreciated_at: created_at, ...withAppreciationCount(lore) };
-}
-
-async function getAppreciatedLore(userId) {
+async function getAppreciatedLore(userId: string | undefined) {
   if (!isValidUuid(userId)) {
     return [];
   }
@@ -42,10 +38,10 @@ async function getAppreciatedLore(userId) {
   // own private lore, so keep only public lore and the profile owner's own entries
   return data
     .filter((row) => row.lore !== null && (isEffectivelyPublic(row.lore) || row.lore.author_id === ownerId))
-    .map(toAppreciatedEntry);
+    .map(({ created_at, lore }) => ({ appreciated_at: created_at, ...withAppreciationCount(lore) }));
 }
 
-async function hasAppreciated(loreId, userId) {
+async function hasAppreciated(loreId: string, userId: string | null) {
   if (!isValidUuid(loreId) || !isValidUuid(userId)) {
     return false;
   }
@@ -66,7 +62,7 @@ async function hasAppreciated(loreId, userId) {
 
 // The writes get ids from loaded data, never from the URL, so an invalid id is a bug: send nothing
 
-async function appreciate(loreId, userId) {
+async function appreciate(loreId: string, userId: string) {
   if (!isValidUuid(loreId) || !isValidUuid(userId)) {
     return;
   }
@@ -80,7 +76,7 @@ async function appreciate(loreId, userId) {
 }
 
 // Deleting nothing (already removed, e.g. in another tab) isn't an error: the goal is reached
-async function removeAppreciation(loreId, userId) {
+async function removeAppreciation(loreId: string, userId: string) {
   if (!isValidUuid(loreId) || !isValidUuid(userId)) {
     return;
   }

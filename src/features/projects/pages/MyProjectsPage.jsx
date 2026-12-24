@@ -7,7 +7,7 @@ import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectsLoading from "../components/ProjectsLoading.jsx";
-import { useProjects } from "../hooks/useProjects.js";
+import { useProjects } from "../hooks/useProjects.ts";
 import "../styles/my-projects.css";
 
 export default function MyProjectsPage() {

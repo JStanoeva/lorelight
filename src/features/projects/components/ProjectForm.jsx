@@ -7,9 +7,9 @@ import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
-import { PROJECT_GENRES } from "../constants/genres.js";
-import { PROJECT_FORMATS } from "../constants/projectFormats.js";
-import { PROJECT_DESCRIPTION_MAX, toProjectPayload, validateProject } from "../utils/projectValidation.js";
+import { PROJECT_GENRES } from "../constants/genres.ts";
+import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
+import { PROJECT_DESCRIPTION_MAX, toProjectPayload, validateProject } from "../utils/projectValidation.ts";
 
 // onSubmit(payload) may return a message (e.g. project not found) to show above the fields
 export default function ProjectForm({ initialValues, submitLabel, pendingLabel, cancelTo, onSubmit }) {

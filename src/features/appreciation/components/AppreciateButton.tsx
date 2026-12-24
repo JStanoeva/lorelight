@@ -4,16 +4,23 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
-import { useAppreciation } from "../hooks/useAppreciation.js";
-import { appreciationService } from "../services/appreciationService.js";
-import { formatAppreciationCount, formatPillCount } from "../utils/appreciationCount.js";
-import { getAppreciationErrorMessage } from "../utils/appreciationErrors.js";
+import type { LoreDetails } from "../../lore/services/loreService.ts";
+import { useAppreciation } from "../hooks/useAppreciation.ts";
+import { appreciationService } from "../services/appreciationService.ts";
+import { formatAppreciationCount, formatPillCount } from "../utils/appreciationCount.ts";
+import type { AppreciationChange } from "../utils/appreciationCount.ts";
+import { getAppreciationErrorMessage } from "../utils/appreciationErrors.ts";
 import "../../../shared/styles/pill-button.css";
 import "../styles/appreciate-button.css";
 
+interface AppreciateButtonProps {
+  entry: Pick<LoreDetails, "id" | "appreciation_count">;
+  onCountChange: (change: AppreciationChange) => void;
+}
+
 // The count is read as the description, not part of the name, so the name never changes.
 // Nothing changes before the database answers; onCountChange gets 1 or -1.
-export default function AppreciateButton({ entry, onCountChange }) {
+export default function AppreciateButton({ entry, onCountChange }: AppreciateButtonProps) {
   const { user, isAuthLoading } = useAuth();
   const location = useLocation();
   const { hasAppreciated, isLoading, error: statusError, refetch, setHasAppreciated } = useAppreciation(entry.id);
@@ -26,7 +33,7 @@ export default function AppreciateButton({ entry, onCountChange }) {
   const [popCount, setPopCount] = useState(0);
   // A ref, not isPending: two clicks in the same moment both still see the old isPending
   const isRequestingRef = useRef(false);
-  const pillRef = useRef(null);
+  const pillRef = useRef<HTMLButtonElement>(null);
 
   const count = entry.appreciation_count;
 
@@ -69,7 +76,7 @@ export default function AppreciateButton({ entry, onCountChange }) {
   }
 
   function handleClick() {
-    if (isWaiting || isRequestingRef.current) {
+    if (!user || isWaiting || isRequestingRef.current) {
       return;
     }
 
@@ -113,7 +120,7 @@ export default function AppreciateButton({ entry, onCountChange }) {
   // Try again disappears with the error, so focus moves to the pill instead of the page
   function handleRetry() {
     refetch();
-    pillRef.current.focus();
+    pillRef.current?.focus();
   }
 
   return (
@@ -158,7 +165,7 @@ export default function AppreciateButton({ entry, onCountChange }) {
         </p>
       )}
 
-      {statusError && (
+      {Boolean(statusError) && (
         <div className="pill-button-status-error">
           <ErrorMessage
             message={`We couldn't check whether you've appreciated this entry. ${getErrorMessage(statusError)}`}

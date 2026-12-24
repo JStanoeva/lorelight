@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { projectService } from "../services/projectService.js";
+import { projectService } from "../services/projectService.ts";
+import type { ProjectSummary } from "../services/projectService.ts";
 
-export function useProjects(ownerId) {
+interface ProjectsResult {
+  key: string | null;
+  data: ProjectSummary[];
+  error: unknown;
+}
+
+export function useProjects(ownerId: string | undefined) {
   const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState({ key: null, data: [], error: null });
+  const [result, setResult] = useState<ProjectsResult>({ key: null, data: [], error: null });
 
   // A new key (another owner or a refetch) means a new request
   const requestKey = `${ownerId}|${reloadCount}`;

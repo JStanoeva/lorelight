@@ -1,7 +1,7 @@
 import { useNavigate, useOutletContext } from "react-router";
-import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.js";
+import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
-import { withAppreciationChange, withoutEntry } from "../../projects/utils/projectContents.js";
+import { withAppreciationChange, withoutEntry } from "../../projects/utils/projectContents.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";

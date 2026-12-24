@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
-import { useFolders } from "../../projects/hooks/useFolders.js";
+import { useFolders } from "../../projects/hooks/useFolders.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import FormField from "../../../shared/components/FormField.tsx";
 import SubmitButton from "../../../shared/components/SubmitButton.tsx";

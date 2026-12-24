@@ -3,8 +3,8 @@ import { Outlet, useParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useLoreEntry } from "../../lore/hooks/useLoreEntry.ts";
 import { useRetryFocus } from "../../profile/hooks/useRetryFocus.js";
-import { useProject } from "../hooks/useProject.js";
-import { withoutFolder, withSavedFolder } from "../utils/projectContents.js";
+import { useProject } from "../hooks/useProject.ts";
+import { withoutFolder, withSavedFolder } from "../utils/projectContents.ts";
 import ProjectWorkspace from "./ProjectWorkspace.jsx";
 
 // Renders the sidebar once around Project and Lore Details, so it keeps its filter, open folders

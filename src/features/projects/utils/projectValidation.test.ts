@@ -4,7 +4,7 @@ import {
   toProjectFormValues,
   toProjectPayload,
   validateProject,
-} from "./projectValidation.js";
+} from "./projectValidation.ts";
 
 const validProject = { ...EMPTY_PROJECT_VALUES, title: "The Luminous Divide", format: "novel" };
 

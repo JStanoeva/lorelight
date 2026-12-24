@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import AppreciateButton from "../../appreciation/components/AppreciateButton.jsx";
-import { formatAppreciationCount } from "../../appreciation/utils/appreciationCount.js";
+import AppreciateButton from "../../appreciation/components/AppreciateButton.tsx";
+import { formatAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
 import SaveToConstellationButton from "../../constellation/components/SaveToConstellationButton.jsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getVisibility } from "../utils/visibility.ts";

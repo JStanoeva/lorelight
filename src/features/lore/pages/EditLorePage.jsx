@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import OwnerGuard from "../../auth/guards/OwnerGuard.tsx";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
-import { useProjects } from "../../projects/hooks/useProjects.js";
+import { useProjects } from "../../projects/hooks/useProjects.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";

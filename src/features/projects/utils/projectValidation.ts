@@ -1,13 +1,30 @@
+import type { Tables } from "../../../lib/database.types.ts";
+import type { FormErrors } from "../../../shared/hooks/useForm.ts";
 import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.ts";
-import { PROJECT_GENRES } from "../constants/genres.js";
-import { PROJECT_FORMATS } from "../constants/projectFormats.js";
+import { PROJECT_GENRES } from "../constants/genres.ts";
+import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
+
+export interface ProjectValues {
+  title: string;
+  description: string;
+  cover_url: string;
+  format: string;
+  genre: string;
+  is_public: boolean;
+}
+
+// The columns users are allowed to update
+export type ProjectPayload = Pick<
+  Tables<"projects">,
+  "title" | "description" | "cover_url" | "format" | "genre" | "is_public"
+>;
 
 // The same limits as the database check constraints
 export const PROJECT_TITLE_MIN = 3;
 export const PROJECT_TITLE_MAX = 80;
 export const PROJECT_DESCRIPTION_MAX = 1000;
 
-export const EMPTY_PROJECT_VALUES = {
+export const EMPTY_PROJECT_VALUES: ProjectValues = {
   title: "",
   description: "",
   cover_url: "",
@@ -16,8 +33,8 @@ export const EMPTY_PROJECT_VALUES = {
   is_public: false,
 };
 
-export function validateProject(values) {
-  const errors = {};
+export function validateProject(values: ProjectValues) {
+  const errors: FormErrors<ProjectValues> = {};
 
   const titleLength = countCharacters(values.title.trim());
   if (titleLength === 0) {
@@ -50,7 +67,7 @@ export function validateProject(values) {
 }
 
 // Empty optional fields become null: the database rejects "" as a cover link or genre
-export function toProjectPayload(values) {
+export function toProjectPayload(values: ProjectValues): ProjectPayload {
   return {
     title: values.title.trim(),
     description: values.description.trim() || null,
@@ -62,7 +79,7 @@ export function toProjectPayload(values) {
 }
 
 // null becomes "", since controlled inputs need strings
-export function toProjectFormValues(project) {
+export function toProjectFormValues(project: ProjectPayload): ProjectValues {
   return {
     title: project.title,
     description: project.description ?? "",

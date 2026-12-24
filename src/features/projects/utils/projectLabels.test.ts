@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFormatLabel, getGenreLabel } from "./projectLabels.js";
+import { getFormatLabel, getGenreLabel } from "./projectLabels.ts";
 
 describe("getFormatLabel", () => {
   it("returns the readable label of a format", () => {

@@ -13,6 +13,7 @@ export interface PublicLoreQuery extends Partial<CatalogFilters> {
 
 // Read from the queries below, so the types always match the columns they select.
 export type PublicLoreEntry = Awaited<ReturnType<typeof getPublicLore>>[number];
+export type ProjectLoreEntry = Awaited<ReturnType<typeof getLoreByProject>>[number];
 export type LoreDetails = NonNullable<Awaited<ReturnType<typeof getLoreById>>>;
 
 // Row Level Security would also return the user's own private entries, so both public rules are
@@ -66,7 +67,7 @@ async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit
 }
 
 // Row Level Security decides what comes back: everything for the owner, public lore for visitors.
-async function getLoreByProject(projectId: string | undefined) {
+async function getLoreByProject(projectId: string | null | undefined) {
   if (!isValidUuid(projectId)) {
     return [];
   }

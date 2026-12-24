@@ -2,8 +2,8 @@ import { useNavigate } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import ProjectForm from "../components/ProjectForm.jsx";
-import { projectService } from "../services/projectService.js";
-import { EMPTY_PROJECT_VALUES } from "../utils/projectValidation.js";
+import { projectService } from "../services/projectService.ts";
+import { EMPTY_PROJECT_VALUES } from "../utils/projectValidation.ts";
 
 export default function CreateProjectPage() {
   const { user } = useAuth();

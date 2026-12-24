@@ -3,8 +3,8 @@ import { flushSync } from "react-dom";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
 import FormField from "../../../shared/components/FormField.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import { useProjects } from "../hooks/useProjects.js";
-import { projectService } from "../services/projectService.js";
+import { useProjects } from "../hooks/useProjects.ts";
+import { projectService } from "../services/projectService.ts";
 
 function formatEntryCount(count) {
   return count === 1 ? "1 lore entry" : `${count} lore entries`;

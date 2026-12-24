@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
 import { useOutsideClick } from "../../../shared/hooks/useOutsideClick.ts";
-import { getNewEntryPath } from "../utils/projectContents.js";
+import { getNewEntryPath } from "../utils/projectContents.ts";
 
 export default function NewMenu({ projectId, onNewFolder }) {
   const [isOpen, setIsOpen] = useState(false);
