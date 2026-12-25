@@ -28,5 +28,17 @@ dist-ssr
 .env.*
 !.env.example
 
+# Database backups (they hold real user data)
+/backups/
+*.dump
+*.backup
+*.backup.gz
+/*.sql
+
+# Local tool folders
+supabase/.temp/
+supabase/.branches/
+.vercel/
+
 # Local browser-testing output
 .playwright-mcp/
