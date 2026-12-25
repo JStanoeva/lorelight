@@ -1,6 +1,6 @@
 import type { Tables } from "../../../lib/database.types.ts";
 import type { FormErrors } from "../../../shared/hooks/useForm.ts";
-import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.ts";
+import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
 
@@ -49,9 +49,9 @@ export function validateProject(values: ProjectValues) {
     errors.description = "The description can be at most 1,000 characters.";
   }
 
-  const coverUrl = values.cover_url.trim();
-  if (coverUrl && !isHttpUrl(coverUrl)) {
-    errors.cover_url = "Enter a full link that starts with http:// or https://.";
+  const coverError = getLinkError(values.cover_url.trim());
+  if (coverError) {
+    errors.cover_url = coverError;
   }
 
   if (!PROJECT_FORMATS.some((format) => format.value === values.format)) {

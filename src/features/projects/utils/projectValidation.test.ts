@@ -52,6 +52,12 @@ describe("validateProject", () => {
     expect(validateProject({ ...validProject, cover_url: "javascript:alert(1)" })).toEqual(linkError);
   });
 
+  it("rejects a cover link that is too long for the database", () => {
+    expect(validateProject({ ...validProject, cover_url: `https://example.com/${"a".repeat(2048)}` })).toEqual({
+      cover_url: "The link can be at most 2,048 characters.",
+    });
+  });
+
   it("requires a format from the list", () => {
     expect(validateProject({ ...validProject, format: "" })).toEqual({ format: "Choose a format." });
     expect(validateProject({ ...validProject, format: "board_game" })).toEqual({

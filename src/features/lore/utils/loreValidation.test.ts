@@ -84,6 +84,12 @@ describe("validateLore", () => {
       "Enter a full link that starts with http:// or https://.",
     );
   });
+
+  it("rejects an image link that is too long for the database", () => {
+    const longLink = { ...validValues, image_url: `https://example.com/${"a".repeat(2048)}` };
+
+    expect(validateLore(longLink, ownProjects).image_url).toBe("The link can be at most 2,048 characters.");
+  });
 });
 
 describe("toLorePayload", () => {

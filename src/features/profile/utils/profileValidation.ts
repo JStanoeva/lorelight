@@ -1,6 +1,6 @@
 import type { Tables } from "../../../lib/database.types.ts";
 import type { FormErrors } from "../../../shared/hooks/useForm.ts";
-import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.ts";
+import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
 import { STAR_COLORS } from "../constants/starColors.ts";
 import { getStarColor } from "./getStarColor.ts";
 
@@ -31,9 +31,9 @@ export function validateProfile(values: ProfileValues) {
     errors.bio = `The bio can be at most ${BIO_MAX} characters.`;
   }
 
-  const avatarUrl = values.avatar_url.trim();
-  if (avatarUrl && !isHttpUrl(avatarUrl)) {
-    errors.avatar_url = "Enter a full link that starts with http:// or https://.";
+  const avatarError = getLinkError(values.avatar_url.trim());
+  if (avatarError) {
+    errors.avatar_url = avatarError;
   }
 
   if (!STAR_COLORS.some((color) => color.value === values.star_color)) {

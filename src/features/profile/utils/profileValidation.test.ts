@@ -48,6 +48,12 @@ describe("validateProfile", () => {
     });
   });
 
+  it("rejects an avatar link that is too long for the database", () => {
+    expect(validateProfile({ ...validValues, avatar_url: `https://example.com/${"a".repeat(2048)}` })).toEqual({
+      avatar_url: "The link can be at most 2,048 characters.",
+    });
+  });
+
   it("accepts one of the six star colours and rejects anything else", () => {
     const error = { star_color: "Choose one of the star colours." };
 

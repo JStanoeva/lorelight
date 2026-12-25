@@ -273,7 +273,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_lore_public: { Args: { lore_id: string }; Returns: boolean }
       move_lore_and_delete_project: {
         Args: { source_project_id: string; target_project_id: string }
         Returns: boolean

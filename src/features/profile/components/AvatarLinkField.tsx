@@ -3,7 +3,7 @@ import type { ChangeEvent, FocusEventHandler, MouseEvent, MouseEventHandler } fr
 import FormField from "../../../shared/components/FormField.tsx";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.ts";
 import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
-import { isHttpUrl } from "../../../shared/utils/validators.ts";
+import { getLinkError } from "../../../shared/utils/validators.ts";
 import { getStarColor } from "../utils/getStarColor.ts";
 import ProfileAvatar from "./ProfileAvatar.tsx";
 import ProfileAvatarImage from "./ProfileAvatarImage.tsx";
@@ -39,13 +39,13 @@ export default function AvatarLinkField({
   const statusId = useId();
   const link = value.trim();
   const debouncedLink = useDebouncedValue(link, 500);
-  const checkStatus = useImageCheck(isHttpUrl(debouncedLink) ? debouncedLink : null);
+  const checkStatus = useImageCheck(getLinkError(debouncedLink) ? null : debouncedLink);
   const color = getStarColor(starColor);
 
-  // "none" (no full link), "waiting" (typing hasn't paused, so the last check was for the previous
+  // "none" (no valid link), "waiting" (typing hasn't paused, so the last check was for the previous
   // link), "checking", "loaded" or "failed"
   let status: typeof checkStatus | "waiting" = checkStatus;
-  if (!isHttpUrl(link)) {
+  if (!link || getLinkError(link)) {
     status = "none";
   } else if (debouncedLink !== link) {
     status = "waiting";

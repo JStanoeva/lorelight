@@ -2,7 +2,7 @@ import type { Tables } from "../../../lib/database.types.ts";
 import type { FormErrors } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
-import { countCharacters, isHttpUrl } from "../../../shared/utils/validators.ts";
+import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
 import { LORE_CATEGORIES } from "../constants/categories.ts";
 import { formatTags, getTagsError, parseTags } from "./tags.ts";
 
@@ -103,9 +103,9 @@ export function validateLore(values: LoreValues, projectIds: string[]) {
     errors.tagsText = tagsError;
   }
 
-  const imageUrl = values.image_url.trim();
-  if (imageUrl && !isHttpUrl(imageUrl)) {
-    errors.image_url = "Enter a full link that starts with http:// or https://.";
+  const imageError = getLinkError(values.image_url.trim());
+  if (imageError) {
+    errors.image_url = imageError;
   }
 
   return errors;
