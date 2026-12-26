@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
+import ErrorBoundary from "../../shared/components/ErrorBoundary.tsx";
 import { getErrorMessage } from "../../shared/utils/getErrorMessage.ts";
 import Header from "./Header.tsx";
 import Footer from "./Footer.tsx";
 
 export default function MainLayout() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [logoutError, setLogoutError] = useState("");
@@ -70,10 +71,13 @@ export default function MainLayout() {
         </div>
       )}
 
-      {/* A column, so a page can stretch to fill the space above the footer */}
-      <main className="flex flex-1 flex-col">
-        <Outlet />
-      </main>
+      {/* A page that crashes is replaced, while the header and footer keep working */}
+      <ErrorBoundary resetKey={key}>
+        {/* A column, so a page can stretch to fill the space above the footer */}
+        <main className="flex flex-1 flex-col">
+          <Outlet />
+        </main>
+      </ErrorBoundary>
       <Footer />
     </div>
   );
