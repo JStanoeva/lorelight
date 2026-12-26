@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import type { SubmitEvent } from "react";
+import { flushSync } from "react-dom";
 import FormField from "../../../shared/components/FormField.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import SubmitButton from "../../../shared/components/SubmitButton.tsx";
@@ -40,15 +41,19 @@ export default function RegisterPage() {
     ? ""
     : getMatchState(values.password, values.repeatPassword);
 
-  // The submit button was disabled, so focus moves to the field to correct
+  // The submit button was disabled, so focus moves to the field to correct. flushSync renders the
+  // alert first, so it can be scrolled to: on this long form it's often above the screen.
   function showServerError(form: HTMLFormElement, message: string, fieldName: string) {
-    setServerError(message);
-    setFailedAttempts((count) => count + 1);
-    setIsPending(false);
+    flushSync(() => {
+      setServerError(message);
+      setFailedAttempts((count) => count + 1);
+      setIsPending(false);
+    });
     const field = form.elements.namedItem(fieldName);
     if (field instanceof HTMLElement) {
-      field.focus();
+      field.focus({ preventScroll: true });
     }
+    form.parentElement?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {

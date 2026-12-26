@@ -145,10 +145,17 @@ describe("getAuthErrorMessage", () => {
   it("turns Supabase errors into readable messages", () => {
     expect(getAuthErrorMessage({ code: "invalid_credentials" })).toBe("Wrong email or password.");
     expect(getAuthErrorMessage({ code: "user_already_exists" })).toBe("An account with this email already exists.");
-    expect(getAuthErrorMessage({ code: "weak_password", reasons: ["length", "pwned"] })).toBe(
-      "Please choose a stronger password. It is too short. It has appeared in a known data leak, so it isn't safe to use.",
+    expect(getAuthErrorMessage({ code: "weak_password", reasons: ["length"] })).toBe(
+      "Please choose a stronger password. It is too short.",
     );
     expect(getAuthErrorMessage({ status: 429 })).toBe("Too many attempts. Please wait a minute and try again.");
+  });
+
+  it("asks for another password, not a stronger one, when it was leaked", () => {
+    const message = "This password appeared in a data leak. Please choose another.";
+
+    expect(getAuthErrorMessage({ code: "weak_password", reasons: ["pwned"] })).toBe(message);
+    expect(getAuthErrorMessage({ code: "weak_password", reasons: ["length", "pwned"] })).toBe(message);
   });
 
   it("explains a username taken a moment ago instead of showing the network message", () => {

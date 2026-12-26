@@ -179,13 +179,16 @@ export function validateRegister({ username, email, password, repeatPassword }: 
 const WEAK_PASSWORD_REASONS: Record<string, string | undefined> = {
   length: "It is too short.",
   characters: "It needs an uppercase letter, a lowercase letter, a number and a special character.",
-  pwned: "It has appeared in a known data leak, so it isn't safe to use.",
 };
 
 function getWeakPasswordMessage(reasons: string[] | undefined) {
-  const explanations = Array.isArray(reasons)
-    ? reasons.map((reason) => WEAK_PASSWORD_REASONS[reason]).filter(Boolean)
-    : [];
+  const knownReasons = Array.isArray(reasons) ? reasons : [];
+
+  if (knownReasons.includes("pwned")) {
+    return "This password appeared in a data leak. Please choose another.";
+  }
+
+  const explanations = knownReasons.map((reason) => WEAK_PASSWORD_REASONS[reason]).filter(Boolean);
 
   return ["Please choose a stronger password.", ...explanations].join(" ");
 }
