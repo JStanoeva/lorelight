@@ -70,7 +70,7 @@ export default function DeleteProjectDialog({ project, entryCount, onCancel, onD
       title={`Delete "${project.title}"?`}
       error={error}
       confirmLabel="Delete project"
-      pendingLabel={isMoving ? "Moving lore and deleting…" : "Deleting…"}
+      pendingLabel={isMoving ? "Moving lore…" : "Deleting…"}
       isPending={isPending}
       isConfirmDisabled={isCheckingProjects}
       onConfirm={handleConfirm}

@@ -142,7 +142,7 @@ export default function ProfileForm({ profileId, initialValues, cancelTo, onSubm
             Cancel
           </Link>
         )}
-        <SubmitButton isPending={isPending} label="Save changes" pendingLabel="Saving changes…" />
+        <SubmitButton isPending={isPending} label="Save changes" pendingLabel="Saving…" />
       </div>
     </form>
   );

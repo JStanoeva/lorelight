@@ -82,7 +82,7 @@ export default function CreateLorePage() {
         initialValues={initialValues}
         projects={projects}
         submitLabel="Create entry"
-        pendingLabel="Creating entry…"
+        pendingLabel="Creating…"
         cancelTo={projectFromUrl ? `/projects/${projectFromUrl.id}` : "/projects"}
         onSubmit={handleCreate}
       />

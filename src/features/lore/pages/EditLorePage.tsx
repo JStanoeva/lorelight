@@ -86,7 +86,7 @@ export default function EditLorePage() {
             projects={projects}
             currentFolder={entry.folder}
             submitLabel="Save changes"
-            pendingLabel="Saving changes…"
+            pendingLabel="Saving…"
             cancelTo={`/lore/${entry.id}`}
             onSubmit={(payload) => handleSave(entry.id, payload)}
           />

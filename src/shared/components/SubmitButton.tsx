@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import ButtonLabel from "./ButtonLabel.tsx";
 
 interface SubmitButtonProps {
   isPending: boolean;
@@ -22,7 +23,7 @@ export default function SubmitButton({
   return (
     <>
       <button type="submit" disabled={isPending} onMouseDown={handleMouseDown} className={className}>
-        {isPending ? pendingLabel : label}
+        <ButtonLabel isPending={isPending} label={label} pendingLabel={pendingLabel} />
       </button>
 
       {/* Focus usually stays in a field, so the new button text alone isn't announced */}

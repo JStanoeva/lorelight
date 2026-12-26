@@ -59,7 +59,7 @@ export default function EditProjectPage() {
           key={project.id}
           initialValues={toProjectFormValues(project)}
           submitLabel="Save changes"
-          pendingLabel="Saving changes…"
+          pendingLabel="Saving…"
           cancelTo={`/projects/${project.id}`}
           onSubmit={(payload) => handleSave(project.id, payload)}
         />

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import type { KeyboardEvent, ReactNode, SyntheticEvent } from "react";
+import ButtonLabel from "./ButtonLabel.tsx";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -107,7 +108,7 @@ export default function ConfirmDialog({
           aria-disabled={isPending || undefined}
           className="btn btn-danger"
         >
-          {isPending ? pendingLabel : confirmLabel}
+          <ButtonLabel isPending={isPending} label={confirmLabel} pendingLabel={pendingLabel} />
         </button>
       </div>
       {/* Focus stays on the button while it waits, so this tells screen readers what's happening.

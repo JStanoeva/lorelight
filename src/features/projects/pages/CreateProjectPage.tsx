@@ -34,7 +34,7 @@ export default function CreateProjectPage() {
           <ProjectForm
             initialValues={EMPTY_PROJECT_VALUES}
             submitLabel="Create project"
-            pendingLabel="Creating project…"
+            pendingLabel="Creating…"
             cancelTo="/projects"
             onSubmit={handleCreate}
           />
