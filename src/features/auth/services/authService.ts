@@ -64,6 +64,8 @@ async function isUsernameTaken(username: string) {
     .from("profiles")
     .select("id")
     .eq("username", username.toLowerCase())
+    // Offline, the default retries would hold back the error message for about 7 seconds
+    .retry(false)
     .maybeSingle();
 
   if (error) {

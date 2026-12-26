@@ -39,6 +39,17 @@ export default function ProjectWorkspaceLayout() {
   const projectState = useProject(projectId);
   const { project, entries, folders, updateData } = projectState;
 
+  // The project stays loaded between these pages, and so would its error: opening another page
+  // tries again once
+  const pageId = routeProjectId ?? entryId;
+  const [lastPageId, setLastPageId] = useState(pageId);
+  if (pageId !== lastPageId) {
+    setLastPageId(pageId);
+    if (projectState.error) {
+      projectState.refetch();
+    }
+  }
+
   function handleFolderSaved(savedFolder: LoreFolder) {
     updateData((data) => withSavedFolder(data, savedFolder));
   }
@@ -59,12 +70,19 @@ export default function ProjectWorkspaceLayout() {
     }
   }
 
+  // Offline, both can fail: one Try again reloads whatever did
+  function refetchFailed() {
+    if (entryState.error) {
+      entryState.refetch();
+    }
+    if (projectState.error) {
+      projectState.refetch();
+    }
+  }
+
   // Lives here, not in the pages: a page remounts when the sidebar appears around it, which would
   // forget that Try again was pressed
-  const retryFocus = useRetryFocus(
-    entryState.isLoading || projectState.isLoading,
-    entryId ? entryState.refetch : projectState.refetch,
-  );
+  const retryFocus = useRetryFocus(entryState.isLoading || projectState.isLoading, refetchFailed);
 
   const outletContext: WorkspaceContext = { entryState, projectState, retryFocus };
 

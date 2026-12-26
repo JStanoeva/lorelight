@@ -16,6 +16,11 @@ export function getAllPageTitle(tab: ProfileTab, name: string) {
   return `${tab.allTitlePrefix} ${name}`;
 }
 
+// While the page loads or after an error, when the creator's name isn't known
+export function getAllPageFallbackTitle(tab: ProfileTab) {
+  return `All ${tab.nouns.other}`;
+}
+
 export function getEmptyState(tab: ProfileTab, isOwner: boolean, name: string) {
   if (isOwner) {
     return tab.ownerEmpty;

@@ -42,14 +42,15 @@ export default function EditLorePage() {
     }
   }
 
-  // Try again disappears when pressed, so focus moves to the heading, which stays
+  // Offline, both requests fail, so one press reloads everything that did. Try again disappears
+  // when pressed, so focus moves to the heading, which stays.
   function handleRetry() {
-    refetch();
-    headingRef.current?.focus();
-  }
-
-  function handleRetryProjects() {
-    refetchProjects();
+    if (error) {
+      refetch();
+    }
+    if (projectsError) {
+      refetchProjects();
+    }
     headingRef.current?.focus();
   }
 
@@ -73,7 +74,7 @@ export default function EditLorePage() {
     if (isLoadingProjects) {
       formContent = <Loader label="Loading your projects…" />;
     } else if (projectsError) {
-      formContent = <ErrorMessage message={getErrorMessage(projectsError)} onRetry={handleRetryProjects} />;
+      formContent = <ErrorMessage message={getErrorMessage(projectsError)} onRetry={handleRetry} />;
     } else {
       formContent = (
         <>

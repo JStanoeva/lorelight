@@ -5,15 +5,16 @@ import ProfileAvatar from "./ProfileAvatar.tsx";
 import ProfileHero from "./ProfileHero.tsx";
 
 interface AllCollectionSkeletonProps {
+  title: string;
   label: string;
   headingRef: Ref<HTMLHeadingElement>;
 }
 
-export default function AllCollectionSkeleton({ label, headingRef }: AllCollectionSkeletonProps) {
+export default function AllCollectionSkeleton({ title, label, headingRef }: AllCollectionSkeletonProps) {
   return (
     <div className="profile-page profile-page-pending profile-page-loading">
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        Creator profile
+        {title}
       </h1>
 
       <ProfileHero seed={PENDING_SEED} isCompact>

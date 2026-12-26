@@ -7,13 +7,13 @@ import type { ProfileItem } from "../hooks/useProfile.ts";
 import { useRetryFocus } from "../hooks/useRetryFocus.ts";
 import { getStarColor } from "../utils/getStarColor.ts";
 import { sortByNewest } from "../utils/profileStats.ts";
-import { getAllPageTitle } from "../utils/profileTabText.ts";
+import { getAllPageFallbackTitle, getAllPageTitle } from "../utils/profileTabText.ts";
+import AllCollectionErrorState from "./AllCollectionErrorState.tsx";
 import AllCollectionHeader from "./AllCollectionHeader.tsx";
 import AllCollectionSkeleton from "./AllCollectionSkeleton.tsx";
 import ProfileCollectionGrid from "./ProfileCollectionGrid.tsx";
 import ProfileConstellationBoard from "./ProfileConstellationBoard.tsx";
 import ProfileEmptyState from "./ProfileEmptyState.tsx";
-import ProfileErrorState from "./ProfileErrorState.tsx";
 import ProfileHero from "./ProfileHero.tsx";
 
 interface AllCollectionViewProps {
@@ -28,11 +28,17 @@ export default function AllCollectionView({ userId, tab }: AllCollectionViewProp
   const { headingRef, retry } = useRetryFocus(isLoading, refetch);
 
   if (isLoading) {
-    return <AllCollectionSkeleton label={`Loading ${tab.nouns.other}…`} headingRef={headingRef} />;
+    return (
+      <AllCollectionSkeleton
+        title={getAllPageFallbackTitle(tab)}
+        label={`Loading ${tab.nouns.other}…`}
+        headingRef={headingRef}
+      />
+    );
   }
 
   if (error) {
-    return <ProfileErrorState error={error} onRetry={retry} headingRef={headingRef} />;
+    return <AllCollectionErrorState userId={userId} tab={tab} error={error} onRetry={retry} headingRef={headingRef} />;
   }
 
   // An invalid id or an unknown creator; tabIndex -1 because focus can land here after Try again

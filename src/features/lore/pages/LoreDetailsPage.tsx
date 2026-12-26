@@ -91,7 +91,7 @@ export default function LoreDetailsPage() {
         <div className="mb-6">
           <ErrorMessage
             message={`The project's contents couldn't be loaded. ${getErrorMessage(projectError)}`}
-            onRetry={refetchProject}
+            onRetry={retry}
           />
         </div>
       )}

@@ -695,6 +695,11 @@
       flex-direction: column;
       align-items: flex-start;
     }
+
+    /* As tall as the skeleton's bars, so the card keeps its height after Try again */
+    .profile-all-text-error {
+      min-height: 4.5rem;
+    }
   }
 
   .profile-all-text {
