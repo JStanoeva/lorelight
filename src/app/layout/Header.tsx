@@ -1,159 +1,84 @@
-import { useState } from "react";
-import type { FocusEvent, KeyboardEvent } from "react";
-import { Link, NavLink } from "react-router";
-import { useActiveSection } from "../../shared/hooks/useActiveSection.ts";
-import { useIsBelowHeader } from "../../shared/hooks/useIsBelowHeader.ts";
+import { Link, NavLink, useLocation } from "react-router";
+import type { Location } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
-import {
-  HERO_EYEBROW_ID,
-  HOME_SPY_SECTION_IDS,
-} from "../../features/home/constants/homeSections.ts";
-import GuestNavLinks from "./GuestNavLinks.tsx";
-import HomeSectionLinks from "./HomeSectionLinks.tsx";
-import UserNavLinks from "./UserNavLinks.tsx";
+import AccountMenu from "./AccountMenu.tsx";
+import PhoneMenu from "./PhoneMenu.tsx";
+import { GUEST_LINKS, USER_LINKS } from "./navLinks.ts";
+import "./header.css";
 
-const FROSTED_CLASSES = "border-line bg-panel/90 backdrop-blur";
-// The border stays 1px wide, so the height never shifts.
-const TRANSPARENT_CLASSES = "border-transparent bg-transparent";
-// Below lg, an open dropdown keeps the bar frosted, so the bar and the panel read as one surface.
-const MENU_OPEN_CLASSES = "max-lg:border-line max-lg:bg-panel/90 max-lg:backdrop-blur";
+// After logging in, GuestGuard sends people back to state.from. Between Login and Register, the
+// page they first came from is passed on.
+function getLoginState(location: Location) {
+  if (location.pathname === "/login" || location.pathname === "/register") {
+    return location.state;
+  }
+
+  return location.pathname === "/" ? undefined : { from: location };
+}
 
 interface HeaderProps {
-  isHome?: boolean;
   isLoggingOut?: boolean;
   onLogout: () => void;
 }
 
-export default function Header({ isHome = false, isLoggingOut = false, onLogout }: HeaderProps) {
+export default function Header({ isLoggingOut = false, onLogout }: HeaderProps) {
   const { user, isAuthLoading } = useAuth();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const activeSectionId = useActiveSection(HOME_SPY_SECTION_IDS, isHome);
-  const isHeroTextClear = useIsBelowHeader(HERO_EYEBROW_ID, isHome);
+  const location = useLocation();
+  const { pathname } = location;
+  const links = user ? USER_LINKS : GUEST_LINKS;
 
-  const isTransparent = isHome && isHeroTextClear;
-  const transparentClasses = isMenuOpen
-    ? `${TRANSPARENT_CLASSES} ${MENU_OPEN_CLASSES}`
-    : TRANSPARENT_CLASSES;
-  const surfaceClasses = isTransparent ? transparentClasses : FROSTED_CLASSES;
+  const loginState = getLoginState(location);
 
-  // Neither link set shows while the session restores, so guest links never flash on refresh
-  const isLoggedIn = !isAuthLoading && user !== null;
-  const isGuest = !isAuthLoading && !user;
-
-  function toggleMenu() {
-    setIsMenuOpen((isOpen) => !isOpen);
-  }
-
-  function closeMenu() {
-    setIsMenuOpen(false);
-  }
-
+  // On Home the link alone wouldn't scroll
   function handleBrandClick() {
-    closeMenu();
-
-    // On Home the link alone wouldn't scroll; with no behavior given, the CSS decides (smooth
-    // unless reduced motion is on).
-    if (isHome) {
+    if (pathname === "/") {
       window.scrollTo({ top: 0 });
     }
   }
 
-  function handleLogoutClick() {
-    closeMenu();
-    onLogout();
-  }
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && isMenuOpen) {
-      closeMenu();
-      // The focused link disappears with the dropdown, so focus returns to the menu button
-      document.getElementById("menu-button")?.focus();
-    }
-  }
-
-  // Tabbing out closes the dropdown. relatedTarget is empty for clicks on things that can't take
-  // focus (Safari doesn't focus clicked buttons), so those clicks never close it.
-  function handleBlur(event: FocusEvent<HTMLElement>) {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
-      closeMenu();
-    }
-  }
-
   return (
-    <header
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
-      className={`sticky top-0 z-40 h-(--header-height) border-b transition-colors duration-300 motion-reduce:transition-none ${surfaceClasses}`}
-    >
-      <div className="site-column relative flex h-full items-center justify-between gap-4 px-4 sm:px-6">
-        <Link
-          to="/"
-          onClick={handleBrandClick}
-          className="flex items-center gap-2 font-display text-2xl font-medium tracking-tight text-ink no-underline hover:text-accent"
-        >
-          <img src="/favicon.svg" alt="" className="size-9" />
+    <header className="site-header">
+      <div className="site-header-bar">
+        <Link to="/" onClick={handleBrandClick} className="site-brand">
+          <img src="/favicon.svg" alt="" className="site-brand-mark" />
           Lorelight
         </Link>
 
-        {/* p-2.5 around the 24px icon gives a 44px touch target */}
-        <button
-          id="menu-button"
-          type="button"
-          onClick={toggleMenu}
-          aria-expanded={isMenuOpen}
-          aria-controls="main-menu"
-          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-          className="rounded-md p-2.5 text-ink hover:text-accent lg:hidden"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            {isMenuOpen ? (
-              <path d="M6 6l12 12M18 6L6 18" />
-            ) : (
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            )}
-          </svg>
-        </button>
+        {/* Empty until the session is restored, so guest links never flash on a refresh */}
+        <nav aria-label="Main" className="site-nav">
+          {!isAuthLoading &&
+            links.map((link) => (
+              // end: the pages below /projects and /lore can belong to someone else
+              <NavLink key={link.to} to={link.to} end className="site-nav-link" data-label={link.label}>
+                {link.label}
+              </NavLink>
+            ))}
+        </nav>
 
-        {/* A dropdown panel below lg, an inline row from lg up */}
-        <div
-          id="main-menu"
-          className={`${isMenuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100svh-var(--header-height))] flex-col overflow-y-auto border-b border-line bg-panel p-4 shadow-lg shadow-black/40 lg:static lg:flex lg:max-h-none lg:flex-row lg:items-center lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
-        >
-          {/* Logged-in links are longer, so the section links only fit inline from xl up */}
-          {isHome && (
-            <HomeSectionLinks
-              activeSectionId={activeSectionId}
-              onNavigate={closeMenu}
-              isInlineFromXl={!isGuest}
+        {!isAuthLoading && (
+          <div className="site-tools">
+            {user && <AccountMenu user={user} isLoggingOut={isLoggingOut} onLogout={onLogout} />}
+
+            {!user && pathname !== "/login" && (
+              <Link to="/login" state={loginState} className="site-login">
+                Log in
+              </Link>
+            )}
+            {!user && pathname !== "/register" && (
+              <Link to="/register" state={loginState} className="btn btn-ghost site-register">
+                Register
+              </Link>
+            )}
+
+            <PhoneMenu
+              links={links}
+              userId={user?.id}
+              loginState={loginState}
+              isLoggingOut={isLoggingOut}
+              onLogout={onLogout}
             />
-          )}
-
-          {/* py-3 gives 44px touch targets in the dropdown */}
-          <nav aria-label="Main" className="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-2">
-            {/* end: /lore/create and /lore/:id/edit aren't the catalog page */}
-            <NavLink to="/lore" end onClick={closeMenu} className="nav-link py-3 lg:py-2">
-              Lore Catalog
-            </NavLink>
-            {isLoggedIn && (
-              <UserNavLinks
-                user={user}
-                isHome={isHome}
-                isLoggingOut={isLoggingOut}
-                onNavigate={closeMenu}
-                onLogout={handleLogoutClick}
-              />
-            )}
-            {isGuest && <GuestNavLinks onNavigate={closeMenu} />}
-          </nav>
-        </div>
+          </div>
+        )}
       </div>
     </header>
   );

@@ -73,8 +73,14 @@
 
 @layer base {
   :root {
-    --header-height: 4rem;
+    --header-height: 4.1875rem;
     color-scheme: light;
+  }
+
+  @media (width >= 51rem) {
+    :root {
+      --header-height: 4.8125rem;
+    }
   }
 
   [data-theme="dark"] {
@@ -100,8 +106,8 @@
   }
 
   html {
-    /* Fragment jumps and keyboard focus stop below the sticky header */
-    scroll-padding-top: var(--header-height);
+    /* Fragment jumps and keyboard focus stop a little below the window's edge */
+    scroll-padding-top: 1rem;
   }
 
   body {

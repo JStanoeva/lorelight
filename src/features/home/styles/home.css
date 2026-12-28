@@ -2,8 +2,7 @@
 
 /* No outer vertical margins here: spacing between blocks is set with mt-* utilities in the JSX */
 @layer components {
-  /* clip, not hidden: wide glows can't cause sideways scroll, and no scroll container is made,
-     so the sticky header still works */
+  /* clip, not hidden: wide glows can't cause sideways scroll, and no scroll container is made */
   .home-page {
     overflow-x: clip;
 

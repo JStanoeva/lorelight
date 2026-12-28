@@ -8,13 +8,12 @@
 
   .ws-sidebar {
     position: sticky;
-    top: var(--header-height);
+    top: 0;
     align-self: start;
-    height: calc(100dvh - var(--header-height));
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    overscroll-behavior: contain;
     border-right: 1px solid var(--color-night-700);
     background:
       radial-gradient(120% 16rem at 0% 0%, var(--color-wash), transparent 70%),
@@ -669,7 +668,7 @@
   }
 
   @media (width < 64rem) {
-    /* Focus and fragment jumps also stop below the sticky Contents bar under the header */
+    /* Focus and fragment jumps also stop below the sticky Contents bar */
     .ws-main * {
       scroll-margin-top: 3.75rem;
     }
@@ -686,7 +685,7 @@
 
     .ws-mobile-bar {
       position: sticky;
-      top: var(--header-height);
+      top: 0;
       z-index: 30;
       display: flex;
       align-items: center;
@@ -741,6 +740,7 @@
       z-index: 60;
       width: min(20rem, 88vw);
       height: 100dvh;
+      overscroll-behavior: contain;
       border-right-color: var(--color-night-500);
       box-shadow: 24px 0 48px -12px rgb(0 0 0 / 0.7);
       transform: translateX(-100%);

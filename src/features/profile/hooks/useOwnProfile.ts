@@ -5,18 +5,21 @@ import type { Profile } from "../services/profileService.ts";
 
 interface OwnProfileResult {
   key: string | null;
+  userId?: string;
   profile: Profile | null;
   error: unknown;
 }
 
-export function useOwnProfile() {
+// When `reloadKey` changes, the profile is asked for again
+export function useOwnProfile(reloadKey = "") {
   const { user } = useAuth();
   const userId = user?.id;
   const [reloadCount, setReloadCount] = useState(0);
   const [result, setResult] = useState<OwnProfileResult>({ key: null, profile: null, error: null });
 
-  // A new key means a new request: another user or a refetch(). No user, no key: nothing to load.
-  const requestKey = userId && `${userId}|${reloadCount}`;
+  // A new key means a new request: another user, a new reloadKey or a refetch(). No user, no key:
+  // nothing to load.
+  const requestKey = userId && `${userId}|${reloadKey}|${reloadCount}`;
 
   useEffect(() => {
     if (!requestKey) {
@@ -27,10 +30,16 @@ export function useOwnProfile() {
 
     profileService.getProfileById(userId).then(
       (profile) => {
-        if (!isStale) setResult({ key: requestKey, profile, error: null });
+        if (!isStale) setResult({ key: requestKey, userId, profile, error: null });
       },
       (error) => {
-        if (!isStale) setResult({ key: requestKey, profile: null, error });
+        if (isStale) return;
+        setResult((last) => ({
+          key: requestKey,
+          userId,
+          profile: last.userId === userId ? last.profile : null,
+          error,
+        }));
       },
     );
 
@@ -45,7 +54,8 @@ export function useOwnProfile() {
   const isLoading = !requestKey || result.key !== requestKey;
 
   return {
-    profile: isLoading ? null : result.profile,
+    // The last profile stays while it's asked for again, so the header's portrait never blinks
+    profile: result.userId === userId ? result.profile : null,
     error: isLoading ? null : result.error,
     isLoading,
     refetch,

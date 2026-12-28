@@ -12,10 +12,7 @@ export default function MainLayout() {
   const { logout } = useAuth();
   const [logoutError, setLogoutError] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const isHome = pathname === "/";
 
-  // Logout lives here, not in Header: going to Home gives Header a new key, so state set in
-  // the old Header after the await would be lost.
   async function handleLogout() {
     if (isLoggingOut) {
       return;
@@ -25,7 +22,7 @@ export default function MainLayout() {
     setLogoutError("");
 
     // Home first, then clear the session, or AuthGuard would send the guest to /login.
-    if (!isHome) {
+    if (pathname !== "/") {
       navigate("/");
     }
 
@@ -44,13 +41,7 @@ export default function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* A new key on entering or leaving Home resets the scroll-spy and closes the menu */}
-      <Header
-        key={isHome ? "home" : "app"}
-        isHome={isHome}
-        isLoggingOut={isLoggingOut}
-        onLogout={handleLogout}
-      />
+      <Header isLoggingOut={isLoggingOut} onLogout={handleLogout} />
 
       {/* Fixed, so it never moves the page. The solid outer box sits under alert-error's tint. */}
       {logoutError && (

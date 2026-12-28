@@ -116,14 +116,4 @@
   .arrow {
     font-family: system-ui, sans-serif;
   }
-
-  .nav-link {
-    @apply rounded-md px-3 py-2 text-sm font-medium text-text no-underline transition-colors not-disabled:hover:text-accent disabled:opacity-60;
-  }
-
-  /* NavLink adds "active". Underlined too, so colour is never the only signal. */
-  .nav-link.active,
-  .nav-link[aria-current="true"] {
-    @apply text-accent underline decoration-accent/60 decoration-1 underline-offset-8;
-  }
 }

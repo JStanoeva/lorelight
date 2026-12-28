@@ -29,7 +29,7 @@ export default function Footer() {
                 onMouseDown={handleMouseDown}
                 className="inline-block py-1 text-text no-underline hover:text-accent"
               >
-                Lore Catalog
+                Catalogue
               </Link>
             </li>
             <li>

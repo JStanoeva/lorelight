@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { useInView } from "../../../shared/hooks/useInView.ts";
 import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
-import { HERO_EYEBROW_ID, SECTION_IDS } from "../constants/homeSections.ts";
+import { SECTION_IDS } from "../constants/homeSections.ts";
 import { useHomeMotion } from "../hooks/useHomeMotion.ts";
 import { useSectionReveal } from "../hooks/useSectionReveal.ts";
 import HeroBackdrop from "./HeroBackdrop.tsx";
@@ -52,7 +52,7 @@ export default function HeroSection({ isLoggedIn = false, isAuthLoading = false 
 
       <div className="relative my-auto flex w-full max-w-3xl flex-col items-center pt-10 pb-6">
         {/* data-sky-guard marks the small text that the sky's embers and stars stay out of */}
-        <p id={HERO_EYEBROW_ID} className="hero-eyebrow" data-sky-guard data-reveal-item>
+        <p className="hero-eyebrow" data-sky-guard data-reveal-item>
           <StarGlyph className="hero-eyebrow-star" />
           A worldbuilding archive
           <StarGlyph className="hero-eyebrow-star" />

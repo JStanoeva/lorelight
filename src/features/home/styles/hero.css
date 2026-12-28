@@ -22,7 +22,7 @@
     overflow: hidden;
     min-height: 100vh;
     min-height: 100svh;
-    /* Slides under the sticky header; the padding keeps the content below it */
+    /* Slides under the header; the padding keeps the content below it */
     margin-top: calc(-1 * var(--header-height));
     padding-top: var(--header-height);
   }
