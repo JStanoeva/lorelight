@@ -19,20 +19,24 @@
     margin-left: calc((100vw - var(--bar-width)) / 2);
   }
 
+  /* The font size sets the size of the lettering, which is measured in em */
   .site-brand {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    font: 500 2rem/1 var(--font-display);
-    letter-spacing: -0.042em;
+    gap: 0.23em;
+    font-size: 2rem;
     color: var(--color-ink);
-    text-decoration: none;
   }
 
   .site-brand-mark {
     width: 2.6875rem;
     height: 2.6875rem;
-    margin-left: -0.4375rem;
+    margin-left: -0.09em;
+  }
+
+  .site-brand-lettering {
+    width: 3.64em;
+    margin-top: 0.104em;
   }
 
   .site-nav {
@@ -277,7 +281,6 @@
     }
 
     .site-brand {
-      gap: 0.0625rem;
       font-size: 1.625rem;
     }
 

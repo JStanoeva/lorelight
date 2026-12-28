@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import type { Location } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import AccountMenu from "./AccountMenu.tsx";
+import LorelightLettering from "./LorelightLettering.tsx";
 import PhoneMenu from "./PhoneMenu.tsx";
 import { GUEST_LINKS, USER_LINKS } from "./navLinks.ts";
 import "./header.css";
@@ -39,9 +40,9 @@ export default function Header({ isLoggingOut = false, onLogout }: HeaderProps) 
   return (
     <header className="site-header">
       <div className="site-header-bar">
-        <Link to="/" onClick={handleBrandClick} className="site-brand">
+        <Link to="/" onClick={handleBrandClick} aria-label="Lorelight home" className="site-brand">
           <img src="/favicon.svg" alt="" className="site-brand-mark" />
-          Lorelight
+          <LorelightLettering />
         </Link>
 
         {/* Empty until the session is restored, so guest links never flash on a refresh */}
