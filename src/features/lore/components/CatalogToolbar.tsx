@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { Ref } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.ts";
 import type { LoreSort } from "../constants/sortOptions.ts";
 import { hasActiveFilters } from "../utils/catalogFilters.ts";
@@ -43,7 +44,7 @@ export default function CatalogToolbar({
           {count !== null && (
             <>
               <strong>{count.toLocaleString("en-US")}</strong> {count === 1 ? "entry" : "entries"}
-              {filters.q && <> for “{filters.q}”</>}
+              {filters.q && <> for “<WriterText text={filters.q} />”</>}
               {category && <> in {category.label}</>}
               {!isDefaultSort && sortOption && <>, {sortOption.label.toLowerCase()}</>}
             </>
@@ -56,7 +57,9 @@ export default function CatalogToolbar({
               <li>
                 <button type="button" onClick={onRemoveQuery} className="catalog-active-chip">
                   <span className="sr-only">Remove search </span>
-                  <span className="catalog-active-chip-text">“{filters.q}”</span>
+                  <span className="catalog-active-chip-text">
+                    “<WriterText text={filters.q} />”
+                  </span>
                   <Icon name="close" size={14} />
                 </button>
               </li>

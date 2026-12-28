@@ -2,7 +2,9 @@ import type { Ref } from "react";
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { formatShortMonthYear } from "../../../shared/utils/formatDate.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectSummary } from "../../projects/services/projectService.ts";
 import type { StarColor } from "../constants/starColors.ts";
 import type { Profile } from "../services/profileService.ts";
@@ -51,7 +53,12 @@ export default function ProfileHeader({
             </p>
           )}
 
-          <h1 ref={headingRef} tabIndex={-1} className="profile-name">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="profile-name"
+            {...getTextAttributes(profile.display_name)}
+          >
             {profile.display_name}
           </h1>
 
@@ -68,7 +75,9 @@ export default function ProfileHeader({
           </p>
 
           {bio ? (
-            <p className="profile-bio">{bio}</p>
+            <p className="profile-bio" {...getTextAttributes(bio)}>
+              {bio}
+            </p>
           ) : (
             isOwner && <p className="profile-bio-empty">No bio yet. Add a short introduction with Edit profile.</p>
           )}
@@ -95,7 +104,7 @@ export default function ProfileHeader({
               <span className="sr-only">:</span>
             </span>
             <Link to={`/projects/${spotlight.id}`} className="profile-spotlight-link">
-              {spotlight.title}
+              <WriterText text={spotlight.title} />
             </Link>
           </p>
         )}

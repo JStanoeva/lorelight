@@ -291,6 +291,7 @@
     flex: 1;
     min-width: 0;
     overflow: hidden;
+    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -376,6 +377,7 @@
     flex: 1;
     min-width: 0;
     overflow: hidden;
+    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -545,6 +547,7 @@
   }
 
   .ws-title {
+    width: fit-content;
     margin: 0;
     overflow-wrap: anywhere;
   }

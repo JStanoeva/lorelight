@@ -5,6 +5,7 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectForm from "../components/ProjectForm.tsx";
 import { useProject } from "../hooks/useProject.ts";
@@ -53,7 +54,10 @@ export default function EditProjectPage() {
     content = (
       <OwnerGuard ownerId={project.owner_id} redirectTo={`/projects/${project.id}`}>
         <p className="mb-8 text-parchment-300 wrap-anywhere">
-          Editing <span className="font-semibold text-parchment-100">{project.title}</span>
+          Editing{" "}
+          <span className="font-semibold text-parchment-100">
+            <WriterText text={project.title} />
+          </span>
         </p>
         <ProjectForm
           key={project.id}

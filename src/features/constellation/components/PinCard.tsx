@@ -5,6 +5,7 @@ import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
+import { getFirstLetter, getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import LorePlaceholder from "../../lore/components/LorePlaceholder.tsx";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import type { SavedEntry } from "../services/constellationService.ts";
@@ -91,7 +92,7 @@ export default function PinCard({ entry, isOwner, isHighlighted, linkRef, onRemo
             {category.label}
           </span>
 
-          <h3 className="pin-card-title">
+          <h3 className="pin-card-title" {...getTextAttributes(entry.title)}>
             {/* The link stretches over the whole card (see .card-link) */}
             <Link ref={linkRef} to={`/lore/${entry.id}`} className="card-link">
               {entry.title}
@@ -102,17 +103,21 @@ export default function PinCard({ entry, isOwner, isHighlighted, linkRef, onRemo
             <p className="pin-card-world">
               <StarGlyph className="pin-card-world-star" />
               <span className="sr-only">World: </span>
-              <span className="pin-card-world-name">{entry.project.title}</span>
+              <span className="pin-card-world-name" {...getTextAttributes(entry.project.title)}>
+                {entry.project.title}
+              </span>
             </p>
           )}
 
           <div className="pin-card-foot">
             <Link to={`/profile/${entry.author_id}`} className="pin-card-author">
               <span className="creator-avatar" aria-hidden="true">
-                {authorName.charAt(0).toUpperCase()}
+                {getFirstLetter(authorName)}
               </span>
               <span className="sr-only">By </span>
-              <span className="pin-card-author-name">{authorName}</span>
+              <span className="pin-card-author-name" {...getTextAttributes(authorName)}>
+                {authorName}
+              </span>
             </Link>
             <time dateTime={entry.saved_at} className="pin-card-date">
               Pinned <span className="pin-card-date-value">{formatDate(entry.saved_at)}</span>

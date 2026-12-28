@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { useLocation } from "react-router";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import Icon from "../../../shared/components/Icon.tsx";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import ProjectSidebar from "./ProjectSidebar.tsx";
@@ -75,7 +76,9 @@ export default function ProjectWorkspace({
             <span className="sr-only"> {entries.length === 1 ? "entry" : "entries"}</span>
           </span>
         </button>
-        <span className="ws-mobile-bar-title">{project.title}</span>
+        <span className="ws-mobile-bar-title" {...getTextAttributes(project.title)}>
+          {project.title}
+        </span>
       </div>
 
       {isContentsOpen && <div className="ws-backdrop" aria-hidden="true" onClick={closeContents} />}

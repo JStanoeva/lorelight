@@ -4,7 +4,7 @@ import ButtonLabel from "./ButtonLabel.tsx";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   error?: string;
   confirmLabel?: string;

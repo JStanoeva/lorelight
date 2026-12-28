@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { loreService } from "../services/loreService.ts";
 import type { LoreDetails } from "../services/loreService.ts";
@@ -38,7 +39,7 @@ export default function DeleteLoreDialog({ entry, onCancel, onDeleted }: DeleteL
   return (
     <ConfirmDialog
       isOpen
-      title={`Delete "${entry.title}"?`}
+      title={<>Delete "<WriterText text={entry.title} />"?</>}
       error={error}
       confirmLabel="Delete entry"
       isPending={isPending}

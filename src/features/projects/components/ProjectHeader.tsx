@@ -5,6 +5,7 @@ import CoverImage from "../../../shared/components/CoverImage.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import { formatEntryCount } from "../utils/projectContents.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
@@ -34,7 +35,12 @@ export default function ProjectHeader({ headingRef, project, entryCount, isOwner
           </div>
 
           {/* tabIndex -1: it can take focus from code (after Try again), but isn't a Tab stop */}
-          <h1 ref={headingRef} tabIndex={-1} className="page-title ws-title">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="page-title ws-title"
+            {...getTextAttributes(project.title)}
+          >
             {project.title}
           </h1>
 
@@ -61,7 +67,11 @@ export default function ProjectHeader({ headingRef, project, entryCount, isOwner
         )}
       </header>
 
-      {project.description && <p className="ws-description">{project.description}</p>}
+      {project.description && (
+        <p className="ws-description" {...getTextAttributes(project.description)}>
+          {project.description}
+        </p>
+      )}
     </>
   );
 }

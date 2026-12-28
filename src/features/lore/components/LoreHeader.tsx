@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { LoreDetails } from "../services/loreService.ts";
 import { getCategory } from "../utils/getCategory.ts";
 import LorePlaceholder from "./LorePlaceholder.tsx";
@@ -40,7 +42,12 @@ export default function LoreHeader({ headingRef, entry, folderName }: LoreHeader
           </span>
         </span>
 
-        <h1 ref={headingRef} tabIndex={-1} className="page-title lore-title">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="page-title lore-title"
+          {...getTextAttributes(entry.title)}
+        >
           {entry.title}
         </h1>
 
@@ -49,7 +56,7 @@ export default function LoreHeader({ headingRef, entry, folderName }: LoreHeader
           <span>
             in{" "}
             <Link to={`/projects/${entry.project_id}`} className="lore-project-link">
-              {entry.project?.title ?? "its project"}
+              {entry.project ? <WriterText text={entry.project.title} /> : "its project"}
             </Link>
           </span>
         </p>
@@ -57,7 +64,7 @@ export default function LoreHeader({ headingRef, entry, folderName }: LoreHeader
         <p className="lore-meta">
           <span>
             <Icon name="folder" size={14} />
-            {folderName ?? "Unfiled"}
+            {folderName ? <WriterText text={folderName} /> : "Unfiled"}
           </span>
           <span>
             Created <time dateTime={entry.created_at}>{created}</time>

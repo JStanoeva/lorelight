@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { Ref, SubmitEvent } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { SEARCH_TERM_MAX } from "../utils/searchTerm.ts";
 
 interface CatalogSearchFormProps {
@@ -37,6 +38,7 @@ export default function CatalogSearchForm({ initialQuery, inputRef, onSearch }: 
         autoComplete="off"
         enterKeyHint="search"
         className="catalog-search-input"
+        {...getTextAttributes(text)}
       />
       <button type="submit" className="btn btn-primary catalog-search-button">
         Search

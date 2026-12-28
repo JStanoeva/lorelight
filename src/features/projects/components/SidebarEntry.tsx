@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import Icon from "../../../shared/components/Icon.tsx";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 
 interface SidebarEntryProps {
   entry: ProjectLoreEntry;
@@ -23,7 +24,9 @@ export default function SidebarEntry({ entry, isOwner, isActive, onNavigate }: S
         onClick={onNavigate}
       >
         <Icon name="star" size={12} className={category.starClassName} />
-        <span className="ws-entry-title">{entry.title}</span>
+        <span className="ws-entry-title" {...getTextAttributes(entry.title)}>
+          {entry.title}
+        </span>
         {isPrivate && (
           <span className="ws-entry-lock">
             <Icon name="lock" size={13} />

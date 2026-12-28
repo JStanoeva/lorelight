@@ -52,7 +52,7 @@ export default function ProfileTabPanel({
             {hasMore && (
               <Link to={getCollectionPath(profile.id, tab.value)} className="profile-all-link">
                 {getAllLinkLabel(tab, total)}
-                <span className="profile-all-arrow" aria-hidden="true">
+                <span className="arrow profile-all-arrow" aria-hidden="true">
                   →
                 </span>
               </Link>

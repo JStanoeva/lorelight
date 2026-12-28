@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { getFirstLetter, getTextAttributes } from "../utils/writingSystem.ts";
 import type { Tables } from "../../lib/database.types.ts";
 import "../styles/creator-link.css";
 
@@ -14,9 +15,11 @@ export default function CreatorLink({ userId, profile }: CreatorLinkProps) {
   return (
     <Link to={`/profile/${userId}`} className="creator-link">
       <span className="creator-avatar" aria-hidden="true">
-        {name.charAt(0).toUpperCase()}
+        {getFirstLetter(name)}
       </span>
-      <span className="creator-name">{name}</span>
+      <span className="creator-name" {...getTextAttributes(name)}>
+        {name}
+      </span>
       {profile && <span className="creator-handle">@{profile.username}</span>}
     </Link>
   );

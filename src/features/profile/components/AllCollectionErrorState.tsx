@@ -33,7 +33,7 @@ export default function AllCollectionErrorState({
       <ProfileHero seed={PENDING_SEED} isCompact>
         <header className="profile-card profile-all-card">
           <Link to={`/profile/${userId}?tab=${tab.value}`} className="profile-back-link">
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true" className="arrow">←</span>
             Back to the profile
           </Link>
 

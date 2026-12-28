@@ -27,8 +27,23 @@
 
   /* Geologica stands in for the letters DM Sans doesn't have (Cyrillic, Greek, Vietnamese). It
      runs bolder, so index.html loads its 300, which the browser also picks for 400 and 500. */
-  --font-display: "EB Garamond", Georgia, serif;
-  --font-body: "DM Sans", "Geologica", system-ui, sans-serif;
+  --font-display: "EB Garamond", var(--script-fonts-serif), Georgia, serif;
+  --font-body: "DM Sans", "Geologica", var(--script-fonts-sans), system-ui, sans-serif;
+
+  /* A browser downloads one of these only when a page shows its letters. Chinese, Japanese and
+     Korean use the device's own fonts: theirs weigh megabytes. */
+  --script-fonts-serif:
+    "Noto Naskh Arabic", "Noto Serif Hebrew", "Noto Serif Devanagari", "Noto Serif Bengali",
+    "Noto Serif Gurmukhi", "Noto Serif Gujarati", "Noto Serif Oriya", "Noto Serif Tamil",
+    "Noto Serif Telugu", "Noto Serif Kannada", "Noto Serif Malayalam", "Noto Serif Sinhala",
+    "Noto Serif Thai", "Noto Serif Lao", "Noto Serif Khmer", "Noto Serif Myanmar",
+    "Noto Serif Georgian", "Noto Serif Armenian", "Noto Serif Ethiopic", "Noto Serif Tibetan";
+  --script-fonts-sans:
+    "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Bengali",
+    "Noto Sans Gurmukhi", "Noto Sans Gujarati", "Noto Sans Oriya", "Noto Sans Tamil",
+    "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Sinhala",
+    "Noto Sans Thai", "Noto Sans Lao", "Noto Sans Khmer", "Noto Sans Myanmar", "Noto Sans Georgian",
+    "Noto Sans Armenian", "Noto Sans Ethiopic", "Noto Serif Tibetan";
 }
 
 /* The old names, until the last page that uses them has its new design */
@@ -144,5 +159,19 @@
 
   button:disabled {
     cursor: not-allowed;
+  }
+}
+
+/* Titles are set close together for Latin, Greek and Cyrillic (see writingSystem.ts). Other scripts
+   join their letters or stack marks above and below them, and have no slanted form. */
+@layer utilities {
+  [data-script="other"] {
+    font-synthesis-style: none;
+    letter-spacing: 0;
+  }
+
+  :is(h1, h2, h3, .ws-sidebar-project-title)[data-script="other"],
+  :is(h1, h2, h3) [data-script="other"] {
+    line-height: 1.4;
   }
 }

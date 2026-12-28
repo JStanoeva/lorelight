@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent, SubmitEvent } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import { getFolderErrorMessage, validateFolderName } from "../utils/folderValidation.ts";
 
@@ -97,6 +98,7 @@ export default function FolderNameForm({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           autoComplete="off"
+          {...getTextAttributes(name)}
           // Opened by a click on "New folder" or "Rename folder", so typing can start right away
           autoFocus
         />

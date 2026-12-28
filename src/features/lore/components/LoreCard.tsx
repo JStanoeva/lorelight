@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
+import { getFirstLetter, getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import LorePlaceholder from "./LorePlaceholder.tsx";
 import type { ProjectLoreEntry } from "../services/loreService.ts";
 import { getCategory } from "../utils/getCategory.ts";
@@ -72,7 +74,7 @@ export default function LoreCard({
           )}
         </div>
 
-        <h3 className="lore-card-title">
+        <h3 className="lore-card-title" {...getTextAttributes(entry.title)}>
           {/* Stretches over the whole card, picture included (see .card-link) */}
           <Link to={`/lore/${entry.id}`} className="card-link">
             {entry.title}
@@ -83,16 +85,20 @@ export default function LoreCard({
           <p className="lore-card-world">
             <StarGlyph className="lore-card-world-star" />
             <span className="sr-only">World: </span>
-            <span className="lore-card-world-name">{entry.project.title}</span>
+            <span className="lore-card-world-name" {...getTextAttributes(entry.project.title)}>
+              {entry.project.title}
+            </span>
           </p>
         )}
 
-        <p className="lore-card-excerpt">{entry.description}</p>
+        <p className="lore-card-excerpt" {...getTextAttributes(entry.description)}>
+          {entry.description}
+        </p>
 
         {isCatalog && shownTags.length > 0 && (
           <ul aria-label="Tags" className="lore-card-tags">
             {shownTags.map((tag) => (
-              <li key={tag} className="lore-card-tag">
+              <li key={tag} className="lore-card-tag" {...getTextAttributes(tag)}>
                 {tag}
               </li>
             ))}
@@ -111,16 +117,18 @@ export default function LoreCard({
               // Sits above the stretched title link, so it opens the profile, not the entry
               <Link to={`/profile/${entry.author_id}`} className="lore-card-author">
                 <span className="creator-avatar" aria-hidden="true">
-                  {authorName.charAt(0).toUpperCase()}
+                  {getFirstLetter(authorName)}
                 </span>
                 <span className="sr-only">By </span>
-                <span className="lore-card-author-name">{authorName}</span>
+                <span className="lore-card-author-name" {...getTextAttributes(authorName)}>
+                  {authorName}
+                </span>
               </Link>
             )
           ) : (
             <span className="lore-card-folder">
               <Icon name="folder" size={14} />
-              {folderName ?? "Unfiled"}
+              {folderName ? <WriterText text={folderName} /> : "Unfiled"}
             </span>
           )}
           <span className="lore-card-appreciations">

@@ -111,6 +111,12 @@
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1;
   }
 
+  /* DM Sans has no arrows. Without this the browser would load whole fonts for other scripts to
+     find one. */
+  .arrow {
+    font-family: system-ui, sans-serif;
+  }
+
   .nav-link {
     @apply rounded-md px-3 py-2 text-sm font-medium text-text no-underline transition-colors not-disabled:hover:text-accent disabled:opacity-60;
   }

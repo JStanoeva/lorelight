@@ -7,6 +7,7 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreForm from "../components/LoreForm.tsx";
 import { useLoreEntry } from "../hooks/useLoreEntry.ts";
@@ -79,7 +80,10 @@ export default function EditLorePage() {
       formContent = (
         <>
           <p className="mb-8 text-parchment-300 wrap-anywhere">
-            Editing <span className="font-semibold text-parchment-100">{entry.title}</span>
+            Editing{" "}
+            <span className="font-semibold text-parchment-100">
+              <WriterText text={entry.title} />
+            </span>
           </p>
           <LoreForm
             key={entry.id}

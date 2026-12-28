@@ -279,7 +279,7 @@
   }
 
   .lore-tag > span {
-    margin-right: 0.0625rem;
+    margin-inline-end: 0.0625rem;
     color: var(--color-parchment-500);
   }
 

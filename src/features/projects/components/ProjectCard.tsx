@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import VisibilityBadge from "../../lore/components/VisibilityBadge.tsx";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectSummary } from "../services/projectService.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 
@@ -31,7 +32,7 @@ export default function ProjectCard({ project, showVisibility = false, headingLe
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-start justify-between gap-3">
           {/* min-w-0 + wrap-anywhere: a long word wraps instead of pushing the badge off */}
-          <Title className="min-w-0 text-xl wrap-anywhere">
+          <Title className="min-w-0 text-xl wrap-anywhere" {...getTextAttributes(project.title)}>
             {/* .card-link stretches the link over the whole card */}
             <Link to={`/projects/${project.id}`} className="card-link">
               {project.title}
@@ -43,7 +44,12 @@ export default function ProjectCard({ project, showVisibility = false, headingLe
         {details && <p className="text-sm text-parchment-500">{details}</p>}
 
         {project.description && (
-          <p className="line-clamp-3 text-sm text-parchment-300 wrap-anywhere">{project.description}</p>
+          <p
+            className="line-clamp-3 text-sm text-parchment-300 wrap-anywhere"
+            {...getTextAttributes(project.description)}
+          >
+            {project.description}
+          </p>
         )}
 
         <p className="mt-auto pt-2 text-sm text-parchment-500">{formatLoreCount(project.lore_count)}</p>

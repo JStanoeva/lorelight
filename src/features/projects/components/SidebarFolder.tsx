@@ -3,7 +3,9 @@ import { flushSync } from "react-dom";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { folderService } from "../services/folderService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import { getNewEntryPath } from "../utils/projectContents.ts";
@@ -121,7 +123,9 @@ export default function SidebarFolder({
           >
             <Icon name="chevronRight" size={14} className="ws-chevron" />
             <Icon name="folder" className="ws-folder-icon" />
-            <span className="ws-folder-name">{folder.name}</span>
+            <span className="ws-folder-name" {...getTextAttributes(folder.name)}>
+              {folder.name}
+            </span>
             <span className="ws-folder-count">
               {entries.length}
               <span className="sr-only"> {entries.length === 1 ? "entry" : "entries"}</span>
@@ -155,7 +159,7 @@ export default function SidebarFolder({
       {isDeleteOpen && (
         <ConfirmDialog
           isOpen
-          title={`Delete the folder "${folder.name}"?`}
+          title={<>Delete the folder "<WriterText text={folder.name} />"?</>}
           error={deleteError}
           confirmLabel="Delete folder"
           isPending={isDeleting}

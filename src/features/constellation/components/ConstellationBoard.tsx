@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Icon from "../../../shared/components/Icon.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import CategoryChips from "../../lore/components/CategoryChips.tsx";
 import { getCategory } from "../../lore/utils/getCategory.ts";
@@ -165,7 +166,9 @@ export default function ConstellationBoard({
               <>
                 <Icon name="check" size={14} />
                 {/* A new key per removal replaces the text, so it's announced every time */}
-                <span key={removal.count}>Removed “{removal.title}” from your Constellation.</span>
+                <span key={removal.count}>
+                  Removed “<WriterText text={removal.title} />” from your Constellation.
+                </span>
               </>
             )}
           </p>

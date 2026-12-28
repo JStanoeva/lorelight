@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { folderService } from "../services/folderService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
@@ -137,7 +138,9 @@ export default function ProjectSidebar({
             <CoverImage src={project.cover_url} seed={project.id} />
           </span>
           <span className="ws-sidebar-project-text">
-            <span className="ws-sidebar-project-title">{project.title}</span>
+            <span className="ws-sidebar-project-title" {...getTextAttributes(project.title)}>
+              {project.title}
+            </span>
             <span className="ws-sidebar-project-meta">{formatEntryCount(entries.length)}</span>
           </span>
         </Link>
@@ -160,6 +163,7 @@ export default function ProjectSidebar({
               value={filterText}
               onChange={(event) => setFilterText(event.target.value)}
               autoComplete="off"
+              {...getTextAttributes(filterText)}
             />
           </div>
           <p className="ws-filter-status" aria-live="polite">

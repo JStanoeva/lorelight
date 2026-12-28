@@ -1,10 +1,11 @@
 import type { Ref } from "react";
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import type { ProfileTab } from "../constants/profileTabs.ts";
 import type { StarColor } from "../constants/starColors.ts";
 import type { Profile } from "../services/profileService.ts";
-import { formatCollectionCount, getAllPageTitle } from "../utils/profileTabText.ts";
+import { formatCollectionCount } from "../utils/profileTabText.ts";
 import ProfileAvatar from "./ProfileAvatar.tsx";
 import ProfileAvatarImage from "./ProfileAvatarImage.tsx";
 
@@ -31,8 +32,14 @@ export default function AllCollectionHeader({
   return (
     <header className="profile-card profile-all-card">
       <Link to={`/profile/${profile.id}?tab=${tab.value}`} className="profile-back-link">
-        <span aria-hidden="true">←</span>
-        Back to {isOwner ? "your profile" : `${profile.display_name}'s profile`}
+        <span aria-hidden="true" className="arrow">←</span>
+        {isOwner ? (
+          "Back to your profile"
+        ) : (
+          <span>
+            Back to <WriterText text={profile.display_name} />&apos;s profile
+          </span>
+        )}
       </Link>
 
       <div className="profile-all-head">
@@ -42,7 +49,7 @@ export default function AllCollectionHeader({
 
         <div className="profile-all-text">
           <h1 ref={headingRef} tabIndex={-1} className="profile-all-title">
-            {getAllPageTitle(tab, profile.display_name)}
+            {tab.allTitlePrefix} <WriterText text={profile.display_name} />
           </h1>
           {(showCount || isOwner) && (
             <p className="profile-all-count">

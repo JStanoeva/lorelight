@@ -8,6 +8,7 @@ import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { BIO_MAX, DISPLAY_NAME_MAX, toProfilePayload, validateProfile } from "../utils/profileValidation.ts";
 import type { ProfilePayload, ProfileValues } from "../utils/profileValidation.ts";
 import AvatarLinkField from "./AvatarLinkField.tsx";
@@ -109,6 +110,7 @@ export default function ProfileForm({ profileId, initialValues, cancelTo, onSubm
         error={getShownError("display_name")}
         hint={`Shown on your profile and next to your lore. ${displayNameLength} / ${DISPLAY_NAME_MAX} characters.`}
         autoComplete="nickname"
+        {...getTextAttributes(values.display_name)}
       />
 
       <FormField
@@ -122,6 +124,7 @@ export default function ProfileForm({ profileId, initialValues, cancelTo, onSubm
         error={getShownError("bio")}
         hint={`A few lines about you and your worlds. ${bioLength} / ${BIO_MAX} characters.`}
         className="resize-y"
+        {...getTextAttributes(values.bio)}
       />
 
       <StarColorField

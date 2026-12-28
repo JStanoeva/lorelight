@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { ChangeEventHandler, FocusEventHandler } from "react";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { describeTags, TAGS_MAX } from "../utils/tags.ts";
 import "../styles/lore-form.css";
 
@@ -32,6 +33,7 @@ export default function TagsField({ value, onChange, onBlur, error }: TagsFieldP
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${errorId} ${hintId}` : hintId}
         className="input"
+        {...getTextAttributes(value)}
       />
 
       {/* Not a live region on purpose: announcing the chips on every keystroke would be noise */}
@@ -46,7 +48,9 @@ export default function TagsField({ value, onChange, onBlur, error }: TagsFieldP
           <ul className="tags-chips" aria-label="Tags as they will be saved">
             {items.map((item) => (
               <li key={item.tag} className={item.problem ? "tags-chip tags-chip-invalid" : "tags-chip"}>
-                <span className="tags-chip-text">{item.tag}</span>
+                <span className="tags-chip-text" {...getTextAttributes(item.tag)}>
+                  {item.tag}
+                </span>
                 {item.problem && (
                   <span className="tags-chip-problem">
                     <span aria-hidden="true">· </span>

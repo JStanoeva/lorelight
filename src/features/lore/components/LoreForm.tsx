@@ -11,6 +11,7 @@ import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { LORE_CATEGORIES } from "../constants/categories.ts";
 import {
   FOLDER_GONE_MESSAGE,
@@ -220,6 +221,7 @@ export default function LoreForm({
         error={getShownError("title")}
         hint="3–100 characters."
         autoComplete="off"
+        {...getTextAttributes(values.title)}
       />
 
       <FormField
@@ -250,6 +252,7 @@ export default function LoreForm({
         error={getShownError("description")}
         hint={`At least ${LORE_DESCRIPTION_MIN} characters. ${descriptionLength.toLocaleString("en-US")} / ${LORE_DESCRIPTION_MAX.toLocaleString("en-US")} characters.`}
         className="resize-y"
+        {...getTextAttributes(values.description)}
       />
 
       <TagsField

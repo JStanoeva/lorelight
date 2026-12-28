@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
 import FormField from "../../../shared/components/FormField.tsx";
+import WriterText from "../../../shared/components/WriterText.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { useProjects } from "../hooks/useProjects.ts";
 import { projectService } from "../services/projectService.ts";
@@ -67,7 +68,7 @@ export default function DeleteProjectDialog({ project, entryCount, onCancel, onD
   return (
     <ConfirmDialog
       isOpen
-      title={`Delete "${project.title}"?`}
+      title={<>Delete "<WriterText text={project.title} />"?</>}
       error={error}
       confirmLabel="Delete project"
       pendingLabel={isMoving ? "Moving lore…" : "Deleting…"}

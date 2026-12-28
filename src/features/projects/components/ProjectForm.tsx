@@ -8,6 +8,7 @@ import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
 import { PROJECT_DESCRIPTION_MAX, toProjectPayload, validateProject } from "../utils/projectValidation.ts";
@@ -104,6 +105,7 @@ export default function ProjectForm({
         error={getShownError("title")}
         hint="3–80 characters."
         autoComplete="off"
+        {...getTextAttributes(values.title)}
       />
 
       <FormField
@@ -117,6 +119,7 @@ export default function ProjectForm({
         error={getShownError("description")}
         hint={`What is this world about? ${descriptionLength.toLocaleString("en-US")} / ${PROJECT_DESCRIPTION_MAX.toLocaleString("en-US")} characters.`}
         className="resize-y"
+        {...getTextAttributes(values.description)}
       />
 
       <FormField
