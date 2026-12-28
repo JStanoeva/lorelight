@@ -14,11 +14,11 @@ export default function HomeSectionLinks({ activeSectionId, onNavigate, isInline
   return (
     <nav
       aria-label="On this page"
-      className={`mb-2 flex flex-col gap-1 border-b border-night-700 pb-3 lg:mr-1 lg:mb-0 lg:flex-row lg:items-center lg:border-b-0 lg:border-r lg:pr-3 lg:pb-0 ${breakpointClasses}`}
+      className={`mb-2 flex flex-col gap-1 border-b border-line pb-3 lg:mr-1 lg:mb-0 lg:flex-row lg:items-center lg:border-b-0 lg:border-r lg:pr-3 lg:pb-0 ${breakpointClasses}`}
     >
       <p
         aria-hidden="true"
-        className="px-3 pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-parchment-500 lg:hidden"
+        className="px-3 pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-muted lg:hidden"
       >
         On this page
       </p>

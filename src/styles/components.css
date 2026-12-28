@@ -4,7 +4,7 @@
   }
 
   .page-title {
-    @apply text-3xl text-parchment-100 sm:text-4xl;
+    text-wrap: balance;
   }
 
   /* Shared by the Lore Catalog, My Projects and My Constellation, so their titles sit at the same
@@ -20,16 +20,11 @@
     font-weight: 600;
     letter-spacing: 0.24em;
     text-transform: uppercase;
-    color: var(--color-lantern-300);
+    color: var(--color-accent);
   }
 
   .page-hero-title {
     margin: 0.625rem 0 0;
-    font-size: clamp(2.25rem, 1.5rem + 2.4vw, 3.25rem);
-    line-height: 1.1;
-    letter-spacing: 0.04em;
-    color: var(--color-parchment-100);
-    text-shadow: 0 0 28px rgb(122 79 175 / 0.55);
     text-wrap: balance;
   }
 
@@ -37,27 +32,24 @@
     .page-hero {
       padding-top: 2.25rem;
     }
-
-    .page-hero-title {
-      letter-spacing: 0.02em;
-    }
   }
 
-  /* aria-disabled looks like disabled: a waiting button uses it to keep keyboard focus */
+  /* aria-disabled looks like disabled: a waiting button uses it to keep keyboard focus.
+     The see-through border turns visible in forced colours, which drop the backgrounds. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold no-underline transition-colors disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60;
+    @apply inline-flex min-h-10.5 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap no-underline transition disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60;
   }
 
   .btn-primary {
-    @apply bg-gold-400 text-night-950 not-disabled:hover:bg-gold-300;
+    @apply bg-primary text-on-primary not-disabled:not-aria-disabled:hover:brightness-113;
   }
 
   .btn-ghost {
-    @apply border border-night-500 text-parchment-100 not-disabled:hover:border-gold-400 not-disabled:hover:text-gold-300;
+    @apply border-control bg-panel text-text not-disabled:hover:bg-hover not-disabled:hover:text-ink;
   }
 
   .btn-danger {
-    @apply border border-danger/60 text-danger not-disabled:not-aria-disabled:hover:bg-danger/10;
+    @apply border-danger/60 text-danger not-disabled:not-aria-disabled:hover:bg-danger/10;
   }
 
   /* Forced colours draw a disabled button in grey; an aria-disabled one gets the same grey */
@@ -74,38 +66,37 @@
   }
 
   .card {
-    @apply rounded-xl border border-night-700 bg-night-800 p-5 shadow-lg shadow-black/20;
+    @apply rounded-[0.8125rem] border border-line bg-panel p-5 shadow-card;
   }
 
   /* .card-link stretches over the whole card, so the card is one click target named by its title.
      outline-hidden shows only in forced colours, which remove the ring's box-shadow. */
   .card-interactive {
-    @apply relative overflow-hidden rounded-xl border border-night-700 bg-night-800 shadow-lg shadow-black/20 transition-colors hover:border-night-500 has-[.card-link:focus-visible]:border-gold-400 has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-gold-400 has-[.card-link:focus-visible]:outline-hidden;
+    @apply relative overflow-hidden rounded-[0.8125rem] border border-line bg-panel shadow-card transition-colors hover:border-edge has-[.card-link:focus-visible]:border-accent has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-accent has-[.card-link:focus-visible]:outline-hidden;
   }
 
   .card-link {
-    @apply text-parchment-100 no-underline transition-colors after:absolute after:inset-0 hover:text-gold-300 focus-visible:outline-none;
+    @apply text-ink no-underline transition-colors after:absolute after:inset-0 hover:text-accent focus-visible:outline-none;
   }
 
   .dialog {
-    @apply m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border border-night-700 bg-night-800 p-6 text-parchment-100 shadow-2xl shadow-black/40;
+    @apply m-auto w-[min(33rem,calc(100%-2rem))] rounded-2xl border border-line bg-panel p-5 text-text shadow-dialog sm:p-7;
   }
 
   .dialog::backdrop {
-    background-color: rgb(5 8 18 / 0.75);
-    backdrop-filter: blur(2px);
+    background-color: rgb(25 17 33 / 0.38);
   }
 
   .label {
-    @apply text-sm font-medium text-parchment-100;
+    @apply text-sm font-medium text-ink;
   }
 
   .input {
-    @apply w-full rounded-lg border border-night-500 bg-night-900 px-3 py-2 text-parchment-100 placeholder:text-parchment-500 focus:border-gold-400 aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60;
+    @apply w-full rounded-lg border border-control bg-panel px-3 py-2 text-ink placeholder:text-muted focus:border-accent aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .field-hint {
-    @apply text-sm text-parchment-500;
+    @apply text-sm text-muted;
   }
 
   .field-error {
@@ -121,12 +112,12 @@
   }
 
   .nav-link {
-    @apply rounded-md px-3 py-2 text-sm font-medium text-parchment-300 no-underline transition-colors not-disabled:hover:text-parchment-100 disabled:opacity-60;
+    @apply rounded-md px-3 py-2 text-sm font-medium text-text no-underline transition-colors not-disabled:hover:text-accent disabled:opacity-60;
   }
 
   /* NavLink adds "active". Underlined too, so colour is never the only signal. */
   .nav-link.active,
   .nav-link[aria-current="true"] {
-    @apply text-gold-400 underline decoration-gold-400/60 decoration-1 underline-offset-8;
+    @apply text-accent underline decoration-accent/60 decoration-1 underline-offset-8;
   }
 }

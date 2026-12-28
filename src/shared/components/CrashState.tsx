@@ -21,7 +21,7 @@ export default function CrashState({ onRetry }: { onRetry: () => void }) {
         <h1 ref={headingRef} tabIndex={-1} className="page-title outline-hidden">
           {TITLE}
         </h1>
-        <p className="max-w-prose text-parchment-300">
+        <p className="max-w-prose">
           This page couldn&apos;t be shown, but your saved lore is safe.
         </p>
         <div className="mt-2 flex flex-wrap justify-center gap-3">

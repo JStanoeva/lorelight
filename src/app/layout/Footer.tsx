@@ -13,8 +13,8 @@ export default function Footer() {
   }
 
   return (
-    <footer className="border-t border-night-700 bg-night-900">
-      <div className="site-column flex flex-col items-center gap-4 px-4 py-8 text-sm text-parchment-500 sm:px-6 lg:flex-row lg:justify-between">
+    <footer className="border-t border-line bg-panel">
+      <div className="site-column flex flex-col items-center gap-4 px-4 py-8 text-sm text-muted sm:px-6 lg:flex-row lg:justify-between">
         <div className="flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="size-6" />
           <span>&copy; 2026 Lorelight · Where your worlds come to light.</span>
@@ -27,7 +27,7 @@ export default function Footer() {
               <Link
                 to="/lore"
                 onMouseDown={handleMouseDown}
-                className="inline-block py-1 text-parchment-300 no-underline hover:text-gold-300"
+                className="inline-block py-1 text-text no-underline hover:text-accent"
               >
                 Lore Catalog
               </Link>
@@ -38,7 +38,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 onMouseDown={handleMouseDown}
-                className="inline-block py-1 text-parchment-300 no-underline hover:text-gold-300"
+                className="inline-block py-1 text-text no-underline hover:text-accent"
               >
                 GitHub repository
               </a>
@@ -49,7 +49,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 onMouseDown={handleMouseDown}
-                className="inline-block py-1 text-parchment-300 no-underline hover:text-gold-300"
+                className="inline-block py-1 text-text no-underline hover:text-accent"
               >
                 MIT License
               </a>

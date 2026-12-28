@@ -1,31 +1,52 @@
 @import "tailwindcss";
 @import "./styles/components.css";
 
+/* Light mode. A colour is named after its job, so a page is written once for both modes.
+   static: Tailwind would leave out a name that only the dark block below mentions. */
+@theme static {
+  --color-page: #faf8f4;
+  --color-panel: #fffefa;
+  --color-ink: #2e2635;
+  --color-text: #483f50;
+  --color-muted: #6d6671;
+  --color-line: #ded9d3;
+  --color-edge: #cdc6c8;
+  --color-control: #887f89;
+  --color-accent: #654377;
+  --color-wash: #eee8f0;
+  --color-hover: #f1ede9;
+  --color-gold: #885a22;
+  --color-primary: #593b6c;
+  --color-on-primary: #fffcff;
+  --color-heart: #a5465d;
+  --color-danger: #a5303c;
+  --color-success: #2f6b4f;
+
+  --shadow-card: 0 2px 4px rgb(58 32 37 / 0.02), 0 6px 16px rgb(44 23 37 / 0.024);
+  --shadow-dialog: 0 15px 65px rgb(20 11 37 / 0.17);
+
+  /* Geologica stands in for the letters DM Sans doesn't have (Cyrillic, Greek, Vietnamese). It
+     runs bolder, so index.html loads its 300, which the browser also picks for 400 and 500. */
+  --font-display: "EB Garamond", Georgia, serif;
+  --font-body: "DM Sans", "Geologica", system-ui, sans-serif;
+}
+
+/* The old names, until the last page that uses them has its new design */
 @theme {
-  --color-night-950: #0b1020;
-  --color-night-900: #121a33;
-  --color-night-800: #1b2447;
-  --color-night-700: #2c3769;
-  --color-night-500: #5f6ca8;
-
-  --color-parchment-100: #f3ead7;
-  --color-parchment-300: #cfc4ab;
-  --color-parchment-500: #a59a80;
-
-  --color-gold-400: #e8c170;
-  --color-gold-300: #f2d38f;
-
-  --color-danger: #f4a3a3;
-  --color-success: #86d9b4;
-
-  /* Decorative, except lantern-300 for small text on night surfaces (≥ 7.4:1 contrast) */
-  --color-lantern-900: #1d0d43;
-  --color-lantern-700: #392781;
-  --color-lantern-500: #7a4faf;
-  --color-lantern-300: #d3a3ec;
-
-  --font-display: "Cinzel", Georgia, serif;
-  --font-body: "Inter", system-ui, sans-serif;
+  --color-night-950: var(--color-page);
+  --color-night-900: var(--color-panel);
+  --color-night-800: var(--color-panel);
+  --color-night-700: var(--color-line);
+  --color-night-500: var(--color-control);
+  --color-parchment-100: var(--color-ink);
+  --color-parchment-300: var(--color-text);
+  --color-parchment-500: var(--color-muted);
+  --color-gold-400: var(--color-gold);
+  --color-gold-300: var(--color-primary);
+  --color-lantern-900: var(--color-wash);
+  --color-lantern-700: var(--color-edge);
+  --color-lantern-500: var(--color-accent);
+  --color-lantern-300: var(--color-accent);
 }
 
 /* Centered on 100vw (scrollbar included) so it doesn't shift between pages with and without a
@@ -38,59 +59,83 @@
 @layer base {
   :root {
     --header-height: 4rem;
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    --color-page: #161622;
+    --color-panel: #20202e;
+    --color-ink: #f4edde;
+    --color-text: #dfd9e3;
+    --color-muted: #b5afc3;
+    --color-line: #393744;
+    --color-edge: #575365;
+    --color-control: #7f7b94;
+    --color-accent: #d2b5ef;
+    --color-wash: #393049;
+    --color-hover: #292835;
+    --color-gold: #e7be7e;
+    --color-primary: #eac48b;
+    --color-on-primary: #28202d;
+    --color-heart: #ffacc3;
+    --color-danger: #ffb0b0;
+    --color-success: #8fd9b6;
+    --shadow-card: 0 3px 14px rgb(4 3 11 / 0.13);
+    color-scheme: dark;
   }
 
   html {
-    color-scheme: dark;
     /* Fragment jumps and keyboard focus stop below the sticky header */
     scroll-padding-top: var(--header-height);
   }
 
   body {
-    background-color: var(--color-night-950);
-    color: var(--color-parchment-100);
+    background-color: var(--color-page);
+    color: var(--color-text);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Cinzel is only used at 20px and larger, where it stays readable. */
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 700;
-    line-height: 1.2;
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--color-ink);
   }
 
   h1 {
-    font-size: var(--text-3xl);
+    font-size: clamp(2.5rem, 4.2vw, 3.5rem);
+    letter-spacing: -0.036em;
   }
 
   h2 {
-    font-size: var(--text-2xl);
+    font-size: 2rem;
   }
 
   h3 {
-    font-size: var(--text-xl);
+    font-size: 1.6875rem;
   }
 
   a {
-    color: var(--color-gold-400);
-    text-underline-offset: 3px;
+    color: var(--color-accent);
+    text-underline-offset: 4px;
   }
 
   a:hover {
-    color: var(--color-gold-300);
+    color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-gold-400);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: var(--color-gold-400);
-    color: var(--color-night-950);
+    background-color: var(--color-wash);
+    color: var(--color-ink);
   }
 
   button {

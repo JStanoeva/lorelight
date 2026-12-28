@@ -16,15 +16,15 @@
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 999px;
-    background: linear-gradient(135deg, var(--color-lantern-500), var(--color-lantern-700));
-    color: var(--color-parchment-100);
+    background: var(--color-wash);
+    color: var(--color-accent);
     font-size: 0.75rem;
     font-weight: 600;
   }
 
   .creator-name {
     font-weight: 600;
-    color: var(--color-parchment-100);
+    color: var(--color-ink);
   }
 
   .creator-name,
@@ -33,12 +33,12 @@
   }
 
   .creator-handle {
-    color: var(--color-gold-400);
+    color: var(--color-accent);
   }
 
   .creator-link:hover .creator-name,
   .creator-link:hover .creator-handle {
-    color: var(--color-gold-300);
+    color: var(--color-accent);
     text-decoration: underline;
   }
 }

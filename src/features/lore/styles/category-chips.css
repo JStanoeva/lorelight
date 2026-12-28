@@ -46,7 +46,7 @@
     padding: 0 0.875rem 0 0.75rem;
     border: 1px solid var(--color-night-700);
     border-radius: 999px;
-    background: rgb(18 26 51 / 0.6);
+    background: var(--color-panel);
     font-size: 0.875rem;
     font-weight: 500;
     white-space: nowrap;

@@ -1,16 +1,16 @@
 @layer components {
-  /* As tall as .btn (38px), so the pill lines up with the buttons in the same row */
+  /* As tall as .btn (42px), so the pill lines up with the buttons in the same row */
   .pill-button {
     display: inline-flex;
     align-items: stretch;
     padding: 0;
-    border: 1px solid var(--color-night-500);
+    border: 1px solid var(--color-control);
     border-radius: 999px;
-    background: var(--color-night-900);
+    background: var(--color-panel);
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.25rem;
-    color: var(--color-parchment-100);
+    color: var(--color-ink);
     /* A guest's pill is a link */
     text-decoration: none;
     transition:
@@ -22,7 +22,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem 0.75rem 0.5rem 0.875rem;
+    padding: 0.625rem 0.75rem 0.625rem 0.875rem;
     transition: color 150ms ease;
   }
 
@@ -32,26 +32,26 @@
   }
 
   .pill-button-glyph {
-    color: var(--color-parchment-300);
+    color: var(--color-muted);
     transition: color 150ms ease;
   }
 
   .pill-button:not([aria-disabled="true"]):hover {
-    border-color: var(--color-gold-400);
+    border-color: var(--color-accent);
   }
 
   .pill-button:not([aria-disabled="true"]):hover .pill-button-action,
   .pill-button:not([aria-disabled="true"]):hover .pill-button-glyph {
-    color: var(--color-gold-300);
+    color: var(--color-accent);
   }
 
   .pill-button[aria-pressed="true"] {
-    border-color: var(--color-gold-400);
-    background: rgb(232 193 112 / 0.08);
+    border-color: var(--color-accent);
+    background: var(--color-wash);
   }
 
   .pill-button[aria-pressed="true"] .pill-button-glyph {
-    color: var(--color-gold-400);
+    color: var(--color-accent);
   }
 
   /* While waiting the click is ignored, so the cursor says "busy", not "no" */
@@ -67,11 +67,11 @@
   /* Request on its way: the pill keeps its state until the answer is there, and nothing changes
      width, so it doesn't jitter under the pointer. */
   .pill-button[data-pending] {
-    border-color: rgb(232 193 112 / 0.55);
+    border-color: color-mix(in oklab, var(--color-accent) 55%, transparent);
   }
 
   .pill-button[data-pending] .pill-button-glyph {
-    color: var(--color-gold-300);
+    color: var(--color-accent);
   }
 
   .pill-button-error {

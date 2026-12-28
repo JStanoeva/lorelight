@@ -17,7 +17,7 @@
     overscroll-behavior: contain;
     border-right: 1px solid var(--color-night-700);
     background:
-      radial-gradient(120% 16rem at 0% 0%, rgb(57 39 129 / 0.28), transparent 70%),
+      radial-gradient(120% 16rem at 0% 0%, var(--color-wash), transparent 70%),
       var(--color-night-900);
     scrollbar-width: thin;
     scrollbar-color: var(--color-night-700) transparent;
@@ -90,9 +90,9 @@
 
   .ws-sidebar-project-title {
     font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 700;
-    line-height: 1.2;
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1.15;
     overflow-wrap: anywhere;
   }
 
@@ -636,7 +636,7 @@
     padding: 3rem 1.5rem;
     border: 1px dashed var(--color-night-500);
     border-radius: 1rem;
-    background: rgb(18 26 51 / 0.6);
+    background: var(--color-panel);
     text-align: center;
   }
 
@@ -647,8 +647,8 @@
   .ws-empty-title {
     margin: 0.25rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 700;
+    font-size: 1.5rem;
+    font-weight: 500;
     color: var(--color-parchment-100);
   }
 
@@ -690,7 +690,7 @@
       gap: 0.75rem;
       padding: 0.5rem 1rem;
       border-bottom: 1px solid var(--color-night-700);
-      background: rgb(11 16 32 / 0.88);
+      background: color-mix(in oklab, var(--color-page) 88%, transparent);
       backdrop-filter: blur(8px);
     }
 

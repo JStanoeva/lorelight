@@ -81,7 +81,7 @@
     gap: 0.75rem;
     margin-top: auto;
     padding-top: 0.75rem;
-    border-top: 1px solid rgb(44 55 105 / 0.7);
+    border-top: 1px solid var(--color-line);
     font-size: 0.75rem;
     color: var(--color-parchment-500);
   }
@@ -138,7 +138,7 @@
     overflow: hidden;
     border: 1px solid var(--color-night-700);
     border-radius: 999px;
-    background: rgb(18 26 51 / 0.7);
+    background: var(--color-hover);
     font-size: 0.75rem;
     line-height: 1.25rem;
     color: var(--color-parchment-300);

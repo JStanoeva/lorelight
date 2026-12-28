@@ -12,11 +12,11 @@ import GuestNavLinks from "./GuestNavLinks.tsx";
 import HomeSectionLinks from "./HomeSectionLinks.tsx";
 import UserNavLinks from "./UserNavLinks.tsx";
 
-const FROSTED_CLASSES = "border-night-700 bg-night-900/90 backdrop-blur";
+const FROSTED_CLASSES = "border-line bg-panel/90 backdrop-blur";
 // The border stays 1px wide, so the height never shifts.
 const TRANSPARENT_CLASSES = "border-transparent bg-transparent";
 // Below lg, an open dropdown keeps the bar frosted, so the bar and the panel read as one surface.
-const MENU_OPEN_CLASSES = "max-lg:border-night-700 max-lg:bg-night-900/90 max-lg:backdrop-blur";
+const MENU_OPEN_CLASSES = "max-lg:border-line max-lg:bg-panel/90 max-lg:backdrop-blur";
 
 interface HeaderProps {
   isHome?: boolean;
@@ -89,7 +89,7 @@ export default function Header({ isHome = false, isLoggingOut = false, onLogout 
         <Link
           to="/"
           onClick={handleBrandClick}
-          className="flex items-center gap-2 font-display text-xl font-bold text-parchment-100 no-underline hover:text-gold-300"
+          className="flex items-center gap-2 font-display text-2xl font-medium tracking-tight text-ink no-underline hover:text-accent"
         >
           <img src="/favicon.svg" alt="" className="size-9" />
           Lorelight
@@ -103,7 +103,7 @@ export default function Header({ isHome = false, isLoggingOut = false, onLogout 
           aria-expanded={isMenuOpen}
           aria-controls="main-menu"
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-          className="rounded-md p-2.5 text-parchment-100 hover:text-gold-300 lg:hidden"
+          className="rounded-md p-2.5 text-ink hover:text-accent lg:hidden"
         >
           <svg
             aria-hidden="true"
@@ -125,7 +125,7 @@ export default function Header({ isHome = false, isLoggingOut = false, onLogout 
         {/* A dropdown panel below lg, an inline row from lg up */}
         <div
           id="main-menu"
-          className={`${isMenuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100svh-var(--header-height))] flex-col overflow-y-auto border-b border-night-700 bg-night-900 p-4 shadow-lg shadow-black/40 lg:static lg:flex lg:max-h-none lg:flex-row lg:items-center lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
+          className={`${isMenuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100svh-var(--header-height))] flex-col overflow-y-auto border-b border-line bg-panel p-4 shadow-lg shadow-black/40 lg:static lg:flex lg:max-h-none lg:flex-row lg:items-center lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
         >
           {/* Logged-in links are longer, so the section links only fit inline from xl up */}
           {isHome && (

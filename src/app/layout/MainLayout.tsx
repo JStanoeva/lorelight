@@ -54,7 +54,7 @@ export default function MainLayout() {
 
       {/* Fixed, so it never moves the page. The solid outer box sits under alert-error's tint. */}
       {logoutError && (
-        <div className="fixed inset-x-4 top-(--header-height) z-30 mx-auto mt-3 max-w-xl rounded-lg bg-night-900 shadow-lg shadow-black/40">
+        <div className="fixed inset-x-4 top-(--header-height) z-30 mx-auto mt-3 max-w-xl rounded-lg bg-panel shadow-dialog">
           <div
             role="alert"
             className="alert-error flex flex-col items-start gap-3 text-sm sm:flex-row sm:items-center sm:justify-between"

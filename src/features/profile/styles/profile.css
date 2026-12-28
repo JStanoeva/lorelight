@@ -283,8 +283,8 @@
   .profile-stat dd {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
+    font-size: 1.75rem;
+    font-weight: 500;
     line-height: 1.1;
     color: var(--color-parchment-100);
     font-variant-numeric: lining-nums tabular-nums;

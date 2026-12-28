@@ -150,10 +150,7 @@
     padding: 0.375rem 0.375rem 0.375rem 1.125rem;
     border: 1px solid var(--color-night-500);
     border-radius: 999px;
-    background: rgb(18 26 51 / 0.92);
-    box-shadow:
-      0 12px 40px rgb(0 0 0 / 0.4),
-      0 0 0 6px rgb(122 79 175 / 0.12);
+    background: var(--color-panel);
   }
 
   /* The ring goes around the whole pill (the input itself has none), like a focused .input */
@@ -338,7 +335,7 @@
     text-align: center;
     background:
       radial-gradient(60% 80% at 50% 0%, color-mix(in oklab, var(--color-lantern-900) 75%, transparent), transparent 70%),
-      rgb(18 26 51 / 0.5);
+      var(--color-panel);
   }
 
   .catalog-notice-chart {

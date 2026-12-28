@@ -6,6 +6,48 @@
      so the sticky header still works */
   .home-page {
     overflow-x: clip;
+
+    /* This page keeps its own colours and fonts until its new design arrives */
+    --color-night-950: #0b1020;
+    --color-night-900: #121a33;
+    --color-night-800: #1b2447;
+    --color-night-700: #2c3769;
+    --color-night-500: #5f6ca8;
+    --color-parchment-100: #f3ead7;
+    --color-parchment-300: #cfc4ab;
+    --color-parchment-500: #a59a80;
+    --color-gold-400: #e8c170;
+    --color-gold-300: #f2d38f;
+    --color-lantern-900: #1d0d43;
+    --color-lantern-700: #392781;
+    --color-lantern-500: #7a4faf;
+    --color-lantern-300: #d3a3ec;
+    --font-display: "Cinzel", Georgia, serif;
+    --font-body: "Inter", system-ui, sans-serif;
+    background: var(--color-night-950);
+    color: var(--color-parchment-100);
+    font-family: var(--font-body);
+  }
+
+  /* :where() adds no weight, so the classes on this page still win */
+  :where(.home-page) :is(h1, h2, h3) {
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: normal;
+    color: inherit;
+  }
+
+  :where(.home-page) h3 {
+    font-size: var(--text-xl);
+  }
+
+  :where(.home-page) a {
+    color: var(--color-gold-400);
+  }
+
+  :where(.home-page) a:hover {
+    color: var(--color-gold-300);
   }
 
   /* Pause (data-motion="paused"): !important, because every animation shorthand resets the

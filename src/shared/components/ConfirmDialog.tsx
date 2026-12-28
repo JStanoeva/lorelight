@@ -84,10 +84,10 @@ export default function ConfirmDialog({
       onKeyDown={handleKeyDown}
       className="dialog"
     >
-      <h2 id={titleId} className="text-xl">
+      <h2 id={titleId} className="text-[1.75rem] wrap-anywhere">
         {title}
       </h2>
-      <div id={descriptionId} className="mt-3 text-parchment-300">
+      <div id={descriptionId} className="mt-3">
         {children}
       </div>
       {error && (
