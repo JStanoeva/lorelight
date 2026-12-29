@@ -1,6 +1,6 @@
 export type ProfileCollection = "projects" | "lore" | "constellation" | "appreciated";
 
-export type DateField = "created_at" | "updated_at" | "saved_at" | "appreciated_at";
+export type DateField = "created_at" | "updated_at" | "last_edited_at" | "saved_at" | "appreciated_at";
 
 export interface ProfileTab {
   value: ProfileCollection;
@@ -27,7 +27,7 @@ export const PROFILE_TABS: ProfileTab[] = [
   {
     value: "projects",
     label: "Projects",
-    dateField: "updated_at",
+    dateField: "last_edited_at",
     nouns: { one: "project", other: "projects" },
     panelTitle: "Recent projects",
     listHeading: "Projects",

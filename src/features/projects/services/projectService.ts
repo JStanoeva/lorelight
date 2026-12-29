@@ -1,5 +1,6 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
+import { getLastEditedAt } from "../utils/projectList.ts";
 import type { ProjectPayload } from "../utils/projectValidation.ts";
 
 const PROJECT_COLUMNS =
@@ -9,14 +10,20 @@ const PROJECT_COLUMNS =
 export type ProjectSummary = Awaited<ReturnType<typeof getProjectsByOwner>>[number];
 export type ProjectDetails = NonNullable<Awaited<ReturnType<typeof getProjectById>>>;
 
-interface LoreCountRows {
-  lore_entries?: { count: number }[];
+interface ListRow {
+  updated_at: string;
+  lore_entries: { count: number }[];
+  newest_entry: { updated_at: string }[];
 }
 
-// Supabase returns the count as lore_entries: [{ count: 3 }]; RLS counts only the entries the
-// viewer may see
-function withLoreCount<Row extends LoreCountRows>({ lore_entries: loreEntries, ...project }: Row) {
-  return { ...project, lore_count: loreEntries?.[0]?.count ?? 0 };
+// Supabase returns the count as lore_entries: [{ count: 3 }]. RLS counts, and dates, only the
+// entries the viewer may see.
+function toSummary<Row extends ListRow>({ lore_entries: loreEntries, newest_entry: newestEntry, ...project }: Row) {
+  return {
+    ...project,
+    lore_count: loreEntries[0]?.count ?? 0,
+    last_edited_at: getLastEditedAt(project.updated_at, newestEntry[0]?.updated_at),
+  };
 }
 
 async function getProjectsByOwner(ownerId: string | undefined) {
@@ -26,15 +33,18 @@ async function getProjectsByOwner(ownerId: string | undefined) {
 
   const { data, error } = await supabase
     .from("projects")
-    .select(`${PROJECT_COLUMNS}, lore_entries(count)`)
+    .select(`${PROJECT_COLUMNS}, lore_entries(count), newest_entry:lore_entries(updated_at)`)
     .eq("owner_id", ownerId)
-    .order("created_at", { ascending: false });
+    .order("updated_at", { referencedTable: "newest_entry", ascending: false })
+    .limit(1, { referencedTable: "newest_entry" })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
 
   if (error) {
     throw error;
   }
 
-  return data.map(withLoreCount);
+  return data.map(toSummary);
 }
 
 // Returns null when the project doesn't exist or is someone else's private project

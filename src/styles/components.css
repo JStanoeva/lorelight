@@ -7,8 +7,71 @@
     text-wrap: balance;
   }
 
-  /* Shared by the Lore Catalog, My Projects and My Constellation, so their titles sit at the same
-     height and nothing jumps when switching between them. */
+  /* A page of the new design. Centred on 100vw like .site-column, so it doesn't shift when a page
+     has no scrollbar. */
+  .archive-page {
+    --gutter: clamp(1.375rem, 6.6vw, 7.375rem);
+    --page-width: min(73rem, 100vw - 2 * var(--gutter));
+    width: var(--page-width);
+    margin-left: calc((100vw - var(--page-width)) / 2);
+    padding-block: clamp(2.25rem, 4.2vw, 4.0625rem) 3.75rem;
+  }
+
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.625rem;
+  }
+
+  .page-head .btn {
+    min-height: 2.8125rem;
+    padding-inline: 1.1875rem;
+    font-size: 0.9375rem;
+  }
+
+  @media (width < 71.9375rem) {
+    .archive-page {
+      --gutter: 5vw;
+    }
+  }
+
+  @media (width < 42.5625rem) {
+    /* Percentages here: with 100vw a scrollbar would cover the right edge */
+    .archive-page {
+      width: calc(100% - 2.5rem);
+      margin-left: 1.25rem;
+      padding-block: 1.875rem 2.5rem;
+    }
+
+    .page-head {
+      flex-wrap: wrap;
+      gap: 0.625rem;
+      margin-bottom: 1.3125rem;
+    }
+
+    .page-head .btn {
+      min-height: 2.5625rem;
+      padding-inline: 0.75rem;
+      gap: 0.3125rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (width < 25.375rem) {
+    .page-head h1 {
+      font-size: clamp(1.8125rem, 9.3vw, 2.1875rem);
+    }
+
+    .page-head .btn {
+      padding-inline: 0.625rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* Shared by the Lore Catalog and My Constellation, so their titles sit at the same height and
+     nothing jumps when switching between them. */
   .page-hero {
     padding-top: 3rem;
     text-align: center;

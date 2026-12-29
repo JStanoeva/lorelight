@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GENRE_COVERS, LANDSCAPE_COVERS } from "../constants/coverArt.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
-import { getDefaultCover, getDrawnCover } from "./projectCover.ts";
+import { getDefaultCover, getDrawnCover, getRibbon } from "./projectCover.ts";
 
 // Only the file names are read, never the pictures
 const files = Object.keys(import.meta.glob("/public/covers/*.webp"));
@@ -32,6 +32,14 @@ describe("getDrawnCover", () => {
   it("follows the genre while nothing, or nothing known, is chosen", () => {
     expect(getDrawnCover({ cover_art: null, genre: "horror" })).toBe("genre-horror");
     expect(getDrawnCover({ cover_art: "a-later-drawing", genre: "horror" })).toBe("genre-horror");
+  });
+});
+
+describe("getRibbon", () => {
+  it("belongs to the drawing that is shown", () => {
+    expect(getRibbon({ cover_art: "winter", genre: "horror" })?.icon).toBe("snow");
+    expect(getRibbon({ cover_art: null, genre: "science_fiction" })?.icon).toBe("planet");
+    expect(getRibbon({ cover_art: null, genre: null })?.value).toBe("genre-none");
   });
 });
 
