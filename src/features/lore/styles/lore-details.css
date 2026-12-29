@@ -69,9 +69,14 @@
     text-underline-offset: 4px;
   }
 
-  .lore-banner,
-  .lore-own-picture {
+  .lore-picture {
+    position: relative;
     margin-block: 0.625rem 1.5625rem;
+  }
+
+  /* Without a cover, or when it can't be loaded and nothing stands in for it */
+  .lore-picture:empty {
+    margin: 0;
   }
 
   .lore-banner {
@@ -85,7 +90,7 @@
     object-position: center 43%;
   }
 
-  .lore-own-picture .web-picture {
+  .lore-picture .web-picture {
     max-height: 26.25rem;
   }
 

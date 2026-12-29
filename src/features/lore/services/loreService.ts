@@ -1,14 +1,20 @@
+import type { TablesInsert } from "../../../lib/database.types.ts";
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { ALL_CATEGORIES } from "../constants/categories.ts";
 import { DEFAULT_SORT } from "../constants/sortOptions.ts";
 import { LORE_LIST_COLUMNS, withAppreciationCount } from "../utils/loreRows.ts";
 import type { CatalogFilters } from "../utils/catalogFilters.ts";
-import type { LorePayload } from "../utils/loreValidation.ts";
+import type { LorePayload } from "../utils/loreChanges.ts";
 import { toSearchTerm } from "../utils/searchTerm.ts";
 
 // A project's own list also knows the places its writer gave the entries
 const PROJECT_LORE_COLUMNS = `${LORE_LIST_COLUMNS}, position` as const;
+
+// What a link to an entry shows
+const LINK_COLUMNS =
+  "id, title, category, is_public, project:projects!lore_entries_project_id_fkey!inner(id, title, is_public)";
+const FOUND_LINKS_MAX = 20;
 
 // The ids of 100 entries still fit into one address. More links than MAX_LINKS stay plain names.
 const LINKS_PER_REQUEST = 100;
@@ -120,6 +126,15 @@ async function getLoreByAuthor(authorId: string | undefined) {
   return data.map(withAppreciationCount);
 }
 
+// When a login can't be renewed, a request goes out as a guest's, and the answer lacks the hidden
+// fields without saying so. The next save would delete them.
+async function checkLogin() {
+  const { error } = await supabase.auth.getSession();
+  if (error) {
+    throw error;
+  }
+}
+
 // Returns null when the entry doesn't exist or Row Level Security hides it from the user.
 // `body` holds the fields that visitors may read. `whole` also has the hidden ones: the database
 // gives it only to the writer, and only while something is hidden.
@@ -127,6 +142,8 @@ async function getLoreById(id: string | undefined) {
   if (!isValidUuid(id)) {
     return null;
   }
+
+  await checkLogin();
 
   const { data, error } = await supabase
     .from("lore_entries")
@@ -160,7 +177,7 @@ async function getLinkedLore(ids: string[]) {
     groups.map((group) =>
       supabase
         .from("lore_entries")
-        .select("id, title, category, is_public, project:projects!lore_entries_project_id_fkey(id, title, is_public)")
+        .select(LINK_COLUMNS)
         .in("id", group)
         .abortSignal(signal),
     ),
@@ -175,13 +192,15 @@ async function getLinkedLore(ids: string[]) {
   });
 }
 
-// `payload` comes from toLorePayload; the database also checks that the project is the user's own.
-async function createLore(payload: LorePayload, authorId: string) {
+// Everything the user has written, to link to. Without a name there's nothing to show as a link.
+async function getOwnLinkableLore(authorId: string) {
   const { data, error } = await supabase
     .from("lore_entries")
-    .insert({ ...payload, author_id: authorId })
-    .select("id")
-    .single();
+    .select(LINK_COLUMNS)
+    .eq("author_id", authorId)
+    .neq("title", "")
+    .order("title")
+    .order("id");
 
   if (error) {
     throw error;
@@ -190,18 +209,53 @@ async function createLore(payload: LorePayload, authorId: string) {
   return data;
 }
 
-// Build `payload` with toLorePayload: it may only hold the columns users are allowed to update.
-// Returns null when no row was updated: the entry doesn't exist or isn't the user's.
-async function updateLore(id: string, payload: LorePayload) {
+// Other people's public lore, by its title
+async function findLinkableLore(authorId: string, text: string) {
+  const term = toSearchTerm(text);
+  if (!term.replaceAll("_", "").trim()) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("lore_entries")
+    .select(LINK_COLUMNS)
+    .neq("author_id", authorId)
+    .eq("is_public", true)
+    .eq("project.is_public", true)
+    .ilike("title", `%${term}%`)
+    .order("title")
+    .order("id")
+    .limit(FOUND_LINKS_MAX);
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+// The database also checks that the project is the user's own
+async function createLore(lore: TablesInsert<"lore_entries">) {
+  const { data, error } = await supabase.from("lore_entries").insert(lore).select(PROJECT_LORE_COLUMNS).single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+// Returns the saved entry, or null when no row was updated: it doesn't exist or isn't the user's
+async function updateLore(id: string, changes: LorePayload) {
   if (!isValidUuid(id)) {
     return null;
   }
 
   const { data, error } = await supabase
     .from("lore_entries")
-    .update(payload)
+    .update(changes)
     .eq("id", id)
-    .select("id")
+    .select(PROJECT_LORE_COLUMNS)
     .maybeSingle();
 
   if (error) {
@@ -285,6 +339,8 @@ export const loreService = {
   getPublicLore,
   getLoreById,
   getLinkedLore,
+  getOwnLinkableLore,
+  findLinkableLore,
   getLoreByProject,
   getLoreByAuthor,
   createLore,

@@ -11,7 +11,7 @@ import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import { validateFolderName } from "../utils/folderValidation.ts";
-import { filterEntries, getFolderTree, getNewEntryPath } from "../utils/projectContents.ts";
+import { filterEntries, getFolderTree } from "../utils/projectContents.ts";
 import { getProjectTitleError } from "../utils/projectValidation.ts";
 import DraggableRow from "./DraggableRow.tsx";
 import EntryOrderSelect from "./EntryOrderSelect.tsx";
@@ -212,6 +212,7 @@ export default function ProjectSidebar({
                     key={entry.id}
                     entry={entry}
                     siblings={tree.unfiled}
+                    projectEntries={entries}
                     folders={folders}
                     isActive={entry.id === activeEntryId}
                     isOwner={isOwner}
@@ -234,10 +235,10 @@ export default function ProjectSidebar({
       </div>
 
       {isOwner && (
-        <Link to={getNewEntryPath(project.id)} className="ws-new-entry">
+        <button type="button" className="ws-new-entry" onClick={() => editing.createEntry(null)}>
           <Icon name="plus" size={15} />
           New lore entry
-        </Link>
+        </button>
       )}
     </nav>
   );

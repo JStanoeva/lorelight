@@ -19,10 +19,10 @@ export const ABOUT_ITEMS: AboutItem[] = [
     title: "Create",
     summary: "Give each world a Project and fill it with Lore Entries.",
     lead: "Every world starts as a Project.",
-    body: "A Project holds one world, with a title, an optional description and an optional cover image link. Inside it you write Lore Entries: each has a title, a category and a description, plus optional tags and an image link.",
+    body: "A Project holds one world, with a title, an optional description and an optional cover image link. Inside it you write Lore Entries, each with a title, a category and whatever it needs: text, details, quotes, pictures, links to other entries, tags.",
     points: [
       `${LORE_CATEGORIES.length} categories, from characters and locations to artifacts and magic`,
-      "Descriptions of up to 50,000 characters and up to 10 tags per entry",
+      "Up to 50,000 characters and 10 tags per entry",
       "Edit an entry whenever your world changes, or move it to another of your Projects",
     ],
   },

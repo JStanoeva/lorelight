@@ -1,0 +1,61 @@
+import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { EditorContent, useEditor } from "@tiptap/react";
+import type { JSONContent, UseEditorOptions } from "@tiptap/react";
+import type { LinkedLoreById } from "../../utils/linkedLore.ts";
+import { readRichText } from "../../utils/richText.ts";
+import { canEditText, TEXT_EXTENSIONS } from "../../utils/textEditor.ts";
+import { getTextSpacing } from "../../utils/textSpacing.ts";
+import RichText from "../body/RichText.tsx";
+
+interface TextEditorProps {
+  label: string;
+  placeholder: string;
+  // As it's stored
+  content: unknown;
+  spacing: unknown;
+  isLocked: boolean;
+  shouldFocus: boolean;
+  linkedLore: LinkedLoreById;
+  onChange: (content: JSONContent) => void;
+}
+
+// A formatted text that's written right where it's read
+export default function TextEditor(props: TextEditorProps) {
+  const { content, spacing, linkedLore } = props;
+  const [canEdit] = useState(() => canEditText(content));
+
+  if (canEdit) {
+    return <WritableText {...props} />;
+  }
+
+  return (
+    <div>
+      <RichText blocks={readRichText(content)} spacing={getTextSpacing(spacing)} linkedLore={linkedLore} />
+      <p className="field-hint mt-2">This text holds something that can&apos;t be edited here. It stays as it is.</p>
+    </div>
+  );
+}
+
+function WritableText({ label, placeholder, content, isLocked, shouldFocus, onChange }: TextEditorProps) {
+  // From here on the editor keeps the text itself
+  const [firstOptions] = useState<UseEditorOptions>(() => ({
+    extensions: TEXT_EXTENSIONS,
+    content: content as JSONContent | undefined,
+    autofocus: shouldFocus && "end",
+    editorProps: {
+      attributes: { class: "rich-text", role: "textbox", "aria-multiline": "true", "aria-label": label },
+    },
+  }));
+  const editor = useEditor({ ...firstOptions, onUpdate: (event) => onChange(event.editor.getJSON()) });
+
+  // useEditor ignores a changed `editable`. false: nothing was written, so onUpdate stays quiet.
+  useEffect(() => {
+    editor.setEditable(!isLocked, false);
+  }, [editor, isLocked]);
+
+  // In quotes, because CSS shows it
+  const style: CSSProperties & Record<`--${string}`, string> = { "--placeholder": JSON.stringify(placeholder) };
+
+  return <EditorContent editor={editor} className="text-editor" style={style} />;
+}

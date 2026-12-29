@@ -21,6 +21,7 @@ import "../styles/lore-details.css";
 
 interface LoreArticleProps {
   headingRef: Ref<HTMLHeadingElement>;
+  editLinkRef: Ref<HTMLAnchorElement>;
   entry: LoreDetails;
   linkedLore: LinkedLore[];
   folderLabel: string;
@@ -30,6 +31,7 @@ interface LoreArticleProps {
 
 export default function LoreArticle({
   headingRef,
+  editLinkRef,
   entry,
   linkedLore,
   folderLabel,
@@ -81,7 +83,7 @@ export default function LoreArticle({
               </button>
             )}
             {!isReaderView && (
-              <Link to={`/lore/${entry.id}/edit`} className="btn btn-ghost">
+              <Link ref={editLinkRef} to={`/lore/${entry.id}/edit`} className="btn btn-ghost">
                 <Icon name="pencil" />
                 Edit entry
               </Link>
@@ -94,7 +96,7 @@ export default function LoreArticle({
 
       {/* tabIndex -1: it can take focus from code (after Try again), but isn't a Tab stop */}
       <h1 ref={headingRef} tabIndex={-1} className="lore-title" {...getTextAttributes(entry.title)}>
-        {getEntryTitle(entry.title)}
+        {getEntryTitle(entry)}
       </h1>
 
       <p className="lore-byline">
@@ -110,7 +112,7 @@ export default function LoreArticle({
         <LoreBody key={String(isReaderView)} rows={rows} dir={dir} linkedLore={linkedLoreById} />
       )}
       {rows.length === 0 && isOwner && !isReaderView && (
-        <Link to={`/lore/${entry.id}/edit`} className="lore-begin">
+        <Link to={`/lore/${entry.id}/edit`} state={{ begin: true }} className="lore-begin">
           Begin writing…
         </Link>
       )}

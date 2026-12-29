@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import DeleteLoreDialog from "../../lore/components/DeleteLoreDialog.tsx";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import { getEntryTitle } from "../../lore/utils/entryTitle.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import { getLoreTitleError } from "../../lore/utils/loreValidation.ts";
 import type { MenuAction } from "../../../shared/components/ActionsMenu.tsx";
@@ -34,6 +35,7 @@ interface SidebarEntryProps {
   entry: ProjectLoreEntry;
   // The entries it stands with, in the order of the page
   siblings: ProjectLoreEntry[];
+  projectEntries: ProjectLoreEntry[];
   folders: LoreFolder[];
   isActive: boolean;
   isOwner: boolean;
@@ -45,6 +47,7 @@ interface SidebarEntryProps {
 export default function SidebarEntry({
   entry,
   siblings,
+  projectEntries,
   folders,
   isActive,
   isOwner,
@@ -54,6 +57,7 @@ export default function SidebarEntry({
 }: SidebarEntryProps) {
   const [openDialog, setOpenDialog] = useState<"move" | "delete" | null>(null);
   const { icon } = getCategory(entry.category);
+  const title = getEntryTitle(entry, projectEntries);
   const item: DragItem = { type: "entry", id: entry.id };
 
   // A search shows only some of them, so there's no place to move to
@@ -82,7 +86,7 @@ export default function SidebarEntry({
     <li>
       <SidebarRow
         id={entry.id}
-        label={`the entry ${entry.title}`}
+        label={`the entry ${title}`}
         name={entry.title}
         icon={icon}
         className={isActive ? "ws-entry-row is-active" : "ws-entry-row"}
@@ -93,7 +97,7 @@ export default function SidebarEntry({
         item={item}
         target={isSearching ? undefined : { type: "entry", id: entry.id }}
         validate={getLoreTitleError}
-        onRename={(title) => editing.renameEntry(entry.id, title)}
+        onRename={(newTitle) => editing.renameEntry(entry.id, newTitle)}
       >
         <Link
           id={`ws-${entry.id}`}
@@ -106,7 +110,7 @@ export default function SidebarEntry({
             <Icon name={icon} size={15} />
           </span>
           <span className="ws-name" {...getTextAttributes(entry.title)}>
-            {entry.title}
+            {title}
           </span>
         </Link>
       </SidebarRow>
@@ -118,14 +122,14 @@ export default function SidebarEntry({
           onMove={(parentId) => editing.moveEntry(entry.id, { parentId })}
           onClose={() => setOpenDialog(null)}
         >
-          Choose a folder for <WriterText text={entry.title} />.
+          Choose a folder for <WriterText text={title} />.
         </MoveDialog>
       )}
       {isOwner && openDialog === "delete" && (
         <DeleteLoreDialog
-          entry={entry}
+          entry={{ id: entry.id, title }}
           onCancel={() => setOpenDialog(null)}
-          onDeleted={() => editing.handleEntryDeleted(entry.id, entry.title)}
+          onDeleted={() => editing.handleEntryDeleted(entry.id, title)}
         />
       )}
     </li>

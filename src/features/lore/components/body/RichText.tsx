@@ -41,7 +41,7 @@ function Block({ block, spacing, linkedLore }: BlockProps) {
     const List = block.isNumbered ? "ol" : "ul";
 
     return (
-      <List dir={getTextAttributes(getBlocksText([block])).dir}>
+      <List dir={getTextAttributes(getBlocksText([block])).dir} {...(block.isNumbered && { start: block.start })}>
         {block.items.map((item, index) => (
           <li key={index} data-text-align={getItemAlign(item)}>
             {item.map((inner, innerIndex) => (

@@ -291,7 +291,7 @@
     border-block: 1px solid var(--color-line);
   }
 
-  .lore-spoiler summary {
+  .lore-spoiler-title {
     display: flex;
     align-items: center;
     gap: 0.625rem;
@@ -301,36 +301,39 @@
     background: var(--title-background, transparent);
     font-weight: 600;
     color: var(--tint);
+  }
+
+  summary.lore-spoiler-title {
     cursor: pointer;
     list-style: none;
   }
 
-  .lore-spoiler summary::-webkit-details-marker {
+  summary.lore-spoiler-title::-webkit-details-marker {
     display: none;
   }
 
-  :root:not([data-theme="dark"]) [data-tone="white"] .lore-spoiler summary,
-  [data-theme="dark"] [data-tone="black"] .lore-spoiler summary {
+  :root:not([data-theme="dark"]) [data-tone="white"] .lore-spoiler-title,
+  [data-theme="dark"] [data-tone="black"] .lore-spoiler-title {
     padding-inline: 0.8125rem;
   }
 
   /* The usual colour is the site's own */
-  [data-tone="plum"] .lore-spoiler summary {
+  [data-tone="plum"] .lore-spoiler-title {
     color: var(--color-accent);
   }
 
-  .lore-spoiler summary > span {
+  summary.lore-spoiler-title > span {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
-  .lore-spoiler summary:hover > span {
+  summary.lore-spoiler-title:hover > span {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  .lore-spoiler[open] summary svg {
+  .lore-spoiler[open] .lore-spoiler-title svg {
     rotate: 90deg;
   }
 
@@ -354,7 +357,7 @@
     box-shadow: 0 0 0 1px var(--tint-edge, transparent);
   }
 
-  .lore-quote p {
+  .lore-quote-words {
     font-family: var(--font-display);
     font-size: var(--text-size);
     font-style: italic;
@@ -364,8 +367,8 @@
     white-space: pre-wrap;
   }
 
-  .lore-quote cite,
-  .lore-image figcaption {
+  .lore-quote-source,
+  .lore-caption {
     display: block;
     margin-top: 0.5rem;
     font-size: 0.875rem;
@@ -386,7 +389,7 @@
     overflow-wrap: anywhere;
   }
 
-  .lore-detail dt {
+  .lore-detail-name {
     color: var(--color-muted);
   }
 
@@ -523,11 +526,11 @@
   }
 
   /* Read from right to left, "onwards" points to the left */
-  .lore-body[dir="rtl"] :is(.lore-link-arrow, .lore-spoiler summary svg) {
+  .lore-body[dir="rtl"] :is(.lore-link-arrow, .lore-spoiler-title svg) {
     scale: -1 1;
   }
 
-  .lore-body[dir="rtl"] .lore-spoiler[open] summary svg {
+  .lore-body[dir="rtl"] .lore-spoiler[open] .lore-spoiler-title svg {
     rotate: -90deg;
   }
 
@@ -579,7 +582,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .lore-spoiler summary svg {
+    .lore-spoiler-title svg {
       transition: rotate 150ms;
     }
   }

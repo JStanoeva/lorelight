@@ -6,11 +6,11 @@ import {
   getFolderLabel,
   getFoldersInOrder,
   getFolderTree,
-  getNewEntryPath,
   isArranged,
   sortEntries,
   withEntryOrder,
   withFolderOrder,
+  withNewEntry,
   withoutFolder,
   withSavedEntry,
   withSavedFolder,
@@ -193,16 +193,15 @@ describe("a saved order", () => {
     expect(withFolderOrder(arranged, []).folders).toEqual(folders);
   });
 
+  it("adds a new entry", () => {
+    const after = withNewEntry(data, makeEntry("bridge", "", { folder_id: "people" }));
+
+    expect(getIds(after.entries)).toEqual(["iria", "ferryman", "old", "winter", "bridge"]);
+  });
+
   it("changes only the saved entry", () => {
     const after = withSavedEntry(data, makeEntry("winter", "The Winter With a Name"));
 
     expect(after.entries.map((entry) => entry.title)).toEqual(["Iria", "The Ferryman", "Old Tam", "The Winter With a Name"]);
-  });
-});
-
-describe("getNewEntryPath", () => {
-  it("carries the folder only when there is one", () => {
-    expect(getNewEntryPath("p1")).toBe("/lore/create?projectId=p1");
-    expect(getNewEntryPath("p1", "f1")).toBe("/lore/create?projectId=p1&folderId=f1");
   });
 });

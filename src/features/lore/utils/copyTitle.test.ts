@@ -12,4 +12,8 @@ describe("getCopyTitle", () => {
     expect(getCopyTitle("a".repeat(100), [])).toBe(`${"a".repeat(93)} (copy)`);
     expect(getCopyTitle("🌊".repeat(100), [])).toBe(`${"🌊".repeat(93)} (copy)`);
   });
+
+  it("gives a copy of an entry without a name none either", () => {
+    expect(getCopyTitle("", ["", " (copy)"])).toBe("");
+  });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useNavigate } from "react-router";
+import { Outlet, useMatch, useNavigate } from "react-router";
 import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import { getEntryTitle } from "../../lore/utils/entryTitle.ts";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs.tsx";
@@ -73,7 +73,13 @@ export default function ProjectWorkspace({
   // A finger scrolls instead, and has Move to… in the menus
   const hasMouse = window.matchMedia("(any-pointer: fine)").matches;
   const dragging = isOwner && hasMouse ? draggingInProject : undefined;
-  const pageContext: WorkspaceContext = { ...outletContext, dragging };
+  const [projectSlot, setProjectSlot] = useState<HTMLElement | null>(null);
+  const pageContext: WorkspaceContext = {
+    ...outletContext,
+    dragging,
+    editing: isOwner ? editing : undefined,
+    projectSlot,
+  };
 
   const [isContentsOpen, setIsContentsOpen] = usePageSwitch();
   // Nothing but the entry on the page; workspace.css hides the rest, the header and footer too
@@ -98,14 +104,20 @@ export default function ProjectWorkspace({
   const switchLabel = isSidebarOpen ? "Close sidebar" : "Open sidebar";
 
   const activeEntry = entries.find((entry) => entry.id === activeEntryId);
+  // Then the editor puts the choice of the project there
+  const isWriting = useMatch("/lore/:entryId/edit") !== null && isOwner;
   const crumbs: Crumb[] = [
     isOwner
       ? { label: "Projects", to: "/projects" }
       : { label: project.owner?.display_name ?? "Unknown creator", to: `/profile/${project.owner_id}` },
-    { label: project.title, to: activeEntryId ? `/projects/${project.id}` : undefined },
+    {
+      label: project.title,
+      to: activeEntryId ? `/projects/${project.id}` : undefined,
+      slotRef: isWriting ? setProjectSlot : undefined,
+    },
   ];
   if (activeEntry) {
-    crumbs.push({ label: getEntryTitle(activeEntry.title) });
+    crumbs.push({ label: getEntryTitle(activeEntry, entries) });
   }
 
   const className = [

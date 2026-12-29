@@ -64,7 +64,7 @@ export default function CoverDialog({ cover, genre, onChoose, onClose }: CoverDi
   }
 
   return (
-    <Dialog title="Change cover" isWide onClose={onClose}>
+    <Dialog title="Change cover" isLong isWide onClose={onClose}>
       <div className="cover-dialog-top">
         <button
           type="button"

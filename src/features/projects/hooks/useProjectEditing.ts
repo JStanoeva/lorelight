@@ -3,6 +3,10 @@ import { useNavigate } from "react-router";
 import { loreService } from "../../lore/services/loreService.ts";
 import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import { getCopyTitle } from "../../lore/utils/copyTitle.ts";
+import { getEntryTitle } from "../../lore/utils/entryTitle.ts";
+import { withHiddenFields } from "../../lore/utils/loreBody.ts";
+import { NEW_LORE } from "../../lore/utils/loreChanges.ts";
+import { isObject } from "../../lore/utils/readJson.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { folderService } from "../services/folderService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
@@ -18,6 +22,7 @@ import {
   sortEntries,
   withEntryOrder,
   withFolderOrder,
+  withNewEntry,
   withoutEntry,
   withoutFolder,
   withSavedEntry,
@@ -28,6 +33,9 @@ import type { ProjectData } from "./useProject.ts";
 const PROJECT_GONE = "This project no longer exists.";
 const FOLDER_GONE = "This folder no longer exists.";
 const ENTRY_GONE = "This entry no longer exists.";
+// What `waitingId` is while a new entry is made, which has no id yet
+export const NEW_ENTRY = "new-entry";
+
 const STILL_SAVING = "Another change is still being saved. Try again in a moment.";
 
 type OpenForm = { type: "rename"; id: string } | { type: "create"; parentId: string | null };
@@ -123,10 +131,13 @@ export function useProjectEditing({
     });
   }
 
-  // An open entry has its own copy, which changes together with the project's list
+  // An open entry has its own copy, which changes together with the project's list. Its words weren't
+  // loaded again, so it keeps their date: saving asks the database whether there are newer ones.
   function showEntry(savedEntry: ProjectLoreEntry) {
     onProjectChange((data) => withSavedEntry(data, savedEntry));
-    onEntryChange((entry) => (entry.id === savedEntry.id ? { ...entry, ...savedEntry } : entry));
+    onEntryChange((entry) =>
+      entry.id === savedEntry.id ? { ...entry, ...savedEntry, updated_at: entry.updated_at } : entry,
+    );
   }
 
   function renameEntry(id: string, title: string) {
@@ -167,7 +178,8 @@ export function useProjectEditing({
         onProjectChange((data) => withEntryOrder(data, ids));
         onOrderChange("manual");
 
-        const title = entries.find((entry) => entry.id === place.besideId)?.title;
+        const besideEntry = entries.find((entry) => entry.id === place.besideId);
+        const title = besideEntry && getEntryTitle(besideEntry, entries);
         news.push(`Now ${place.isAfter ? "after" : "before"} “${title}”.`);
         if (order !== "manual") {
           news.push("The lore is in manual order now.");
@@ -178,21 +190,54 @@ export function useProjectEditing({
     });
   }
 
-  // Always private, whatever the first one is. It opens for writing.
+  // It opens for writing, unless the writer has gone to another page in the meantime
+  function openNewEntry(entry: ProjectLoreEntry, pageBefore: string) {
+    onProjectChange((data) => withNewEntry(data, entry));
+    onReveal(entry.folder_id);
+    if (window.location.pathname === pageBefore) {
+      navigate(`/lore/${entry.id}/edit`);
+    }
+  }
+
+  // The entry exists from now on, private and without a name
+  async function createEntry(folderId: string | null) {
+    const page = window.location.pathname;
+    const message = await save(NEW_ENTRY, async () => {
+      const entry = await loreService.createLore({
+        ...NEW_LORE,
+        project_id: project.id,
+        folder_id: folderId,
+        author_id: project.owner_id,
+      });
+      openNewEntry(entry, page);
+    });
+    setProblem(message);
+  }
+
+  // Always private, whatever the first one is, and with its hidden fields still hidden
   async function duplicateEntry(id: string) {
+    const page = window.location.pathname;
     const message = await save(id, async () => {
       const source = await loreService.getLoreById(id);
       if (!source) {
         return ENTRY_GONE;
       }
 
-      const { project_id, folder_id, category, description, tags, image_url } = source;
-      const title = getCopyTitle(source.title, entries.map((entry) => entry.title));
-      const copy = await loreService.createLore(
-        { project_id, folder_id, title, category, description, tags, image_url, is_public: false },
-        source.author_id,
-      );
-      navigate(`/lore/${copy.id}/edit`);
+      const { author_id, project_id, folder_id, category, description, tags, image_url } = source;
+      const { body } = withHiddenFields(source);
+      const copy = await loreService.createLore({
+        author_id,
+        project_id,
+        folder_id,
+        title: getCopyTitle(source.title, entries.map((entry) => entry.title)),
+        category,
+        description,
+        tags,
+        image_url,
+        is_public: false,
+        body: isObject(body) ? { ...body, whole: true } : null,
+      });
+      openNewEntry(copy, page);
     });
     setProblem(message);
   }
@@ -289,6 +334,7 @@ export function useProjectEditing({
       }
 
       onProjectChange((data) => withoutFolder(data, folder.id));
+      onEntryChange((entry) => (entry.folder_id === folder.id ? { ...entry, folder_id: null, folder: null } : entry));
       arrive("tree", `Deleted the folder “${folder.name}”.`);
       if (folders.some((item) => item.parent_id === folder.id)) {
         loadFolderNames();
@@ -309,6 +355,7 @@ export function useProjectEditing({
     renameProject,
     renameEntry,
     moveEntry,
+    createEntry,
     duplicateEntry,
     handleEntryDeleted,
     createFolder,

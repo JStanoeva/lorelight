@@ -4,6 +4,7 @@ import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { getFirstLetter, getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import LorePicture from "./LorePicture.tsx";
 import type { ProjectLoreEntry } from "../services/loreService.ts";
+import { getEntryTitle } from "../utils/entryTitle.ts";
 import { getCategory } from "../utils/getCategory.ts";
 import "../../../shared/styles/creator-link.css";
 import "../styles/lore-card.css";
@@ -62,7 +63,7 @@ export default function LoreCard({ entry, isOwner = false, showAuthor = true }: 
         <h3 className="lore-card-title" {...getTextAttributes(entry.title)}>
           {/* Stretches over the whole card, picture included (see .card-link) */}
           <Link to={`/lore/${entry.id}`} className="card-link">
-            {entry.title}
+            {getEntryTitle(entry)}
           </Link>
         </h3>
 

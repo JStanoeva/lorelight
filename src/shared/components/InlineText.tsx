@@ -1,6 +1,7 @@
 import { useId } from "react";
-import type { ChangeEvent, ComponentProps } from "react";
+import type { ChangeEvent, ComponentProps, KeyboardEvent } from "react";
 import { cleanText } from "../utils/cleanText.ts";
+import { isComposing } from "../utils/isComposing.ts";
 import { countCharacters } from "../utils/validators.ts";
 import { getTextAttributes } from "../utils/writingSystem.ts";
 import "../styles/inline-editing.css";
@@ -26,6 +27,7 @@ export default function InlineText({
   error,
   className = "",
   onChange,
+  onKeyDown,
   ...fieldProps
 }: InlineTextProps) {
   const id = useId();
@@ -48,6 +50,13 @@ export default function InlineText({
     onChange?.(event);
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (isOneLine && event.key === "Enter" && !isComposing(event)) {
+      event.preventDefault();
+    }
+    onKeyDown?.(event);
+  }
+
   return (
     <>
       <Tag
@@ -62,6 +71,7 @@ export default function InlineText({
           aria-describedby={describedBy || undefined}
           value={value}
           onChange={handleChange}
+          onKeyDown={handleKeyDown}
           {...fieldProps}
         />
       </Tag>

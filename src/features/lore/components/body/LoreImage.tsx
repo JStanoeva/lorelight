@@ -15,7 +15,11 @@ export default function LoreImage({ url, alt, caption }: LoreImageProps) {
         alt={alt}
         fallback={<p className="lore-image-missing">{alt || "This picture can't be loaded."}</p>}
       />
-      {caption && <figcaption {...getTextAttributes(caption)}>{caption}</figcaption>}
+      {caption && (
+        <figcaption className="lore-caption" {...getTextAttributes(caption)}>
+          {caption}
+        </figcaption>
+      )}
     </figure>
   );
 }

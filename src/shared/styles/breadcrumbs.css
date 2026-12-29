@@ -28,6 +28,18 @@
     white-space: nowrap;
   }
 
+  .breadcrumbs-slot:empty,
+  .breadcrumbs-slot:not(:empty) + * {
+    display: none;
+  }
+
+  /* Its background and focus ring are larger than its words */
+  .breadcrumbs .breadcrumbs-slot,
+  .breadcrumbs .inline-choice {
+    min-width: 0;
+    overflow: visible;
+  }
+
   .breadcrumbs a {
     padding-block: 0.25rem;
     text-decoration: none;

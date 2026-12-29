@@ -12,7 +12,6 @@ import { isFolderNameTaken, MAX_FOLDER_LEVELS, validateFolderName } from "../uti
 import {
   getFolderLabel,
   getFoldersInOrder,
-  getNewEntryPath,
   isArranged,
   sortFolders,
 } from "../utils/projectContents.ts";
@@ -93,7 +92,7 @@ export default function SidebarFolder(props: SidebarFolderProps) {
   }
 
   const actions: MenuAction[] = [
-    { label: "New lore entry", icon: "plus", to: getNewEntryPath(folder.project_id, folder.id) },
+    { label: "New lore entry", icon: "plus", onSelect: () => editing.createEntry(folder.id) },
   ];
   if (level < MAX_FOLDER_LEVELS) {
     actions.push({ label: "New subfolder", icon: "newFolder", onSelect: () => onCreateFolder(folder.id) });
@@ -170,6 +169,7 @@ export default function SidebarFolder(props: SidebarFolderProps) {
             key={entry.id}
             entry={entry}
             siblings={node.entries}
+            projectEntries={projectEntries}
             folders={folders}
             isActive={entry.id === activeEntryId}
             isOwner={isOwner}

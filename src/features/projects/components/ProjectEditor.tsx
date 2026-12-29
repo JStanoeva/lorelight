@@ -9,7 +9,9 @@ import InlineChoice from "../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../shared/components/InlineText.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
+import { useSaveShortcut } from "../../../shared/hooks/useSaveShortcut.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
+import { isComposing } from "../../../shared/utils/isComposing.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
 import { projectService } from "../services/projectService.ts";
@@ -48,7 +50,9 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [serverError, setServerError] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  useSaveShortcut(formRef);
   const coverStatus = useImageCheck(values.cover_url || null);
 
   // Renamed in the sidebar meanwhile: the title here follows
@@ -70,9 +74,9 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
     field.setSelectionRange(isNew ? 0 : field.value.length, field.value.length);
   }, []);
 
-  // Enter ends the title. While an input method is composing letters, it belongs to that.
+  // Enter ends the title
   function handleTitleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+    if (event.key === "Enter" && !isComposing(event)) {
       event.preventDefault();
       const description = event.currentTarget.form?.elements.namedItem("description");
       if (description instanceof HTMLElement) {
@@ -141,7 +145,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
 
   return (
     <>
-      <form noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit}>
         <ProjectBanner project={toProjectPayload(values)}>
           <button type="button" className="ws-change-cover" aria-haspopup="dialog" onClick={() => setIsCoverOpen(true)}>
             <Icon name="photo" />

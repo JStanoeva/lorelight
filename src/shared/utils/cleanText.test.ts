@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanText, isBlank } from "./cleanText.ts";
+import { cleanText, isBlank, toStorableText } from "./cleanText.ts";
 
 describe("cleanText", () => {
   it("removes the spaces around a text, but not the ones inside", () => {
@@ -16,6 +16,14 @@ describe("cleanText", () => {
   });
 });
 
+describe("toStorableText", () => {
+  it("removes what the database can't store, and keeps the spaces around", () => {
+    expect(toStorableText(" a\u0000b ")).toBe(" ab ");
+    expect(toStorableText("bell \uD83E")).toBe("bell ");
+    expect(toStorableText("🧀 e\u0301")).toBe("🧀 \u00E9");
+  });
+});
+
 describe("isBlank", () => {
   it("is true for an empty text, spaces and invisible characters", () => {
     expect(isBlank("")).toBe(true);
@@ -24,7 +32,8 @@ describe("isBlank", () => {
   });
 
   it("is false for one visible character of any kind", () => {
-    for (const text of ["Q", "龍", "ا", "7", "?", "🧀"]) {
+    // The last one is a letter from the font of an invented script
+    for (const text of ["Q", "龍", "ا", "7", "?", "🧀", "\uF8D0"]) {
       expect(isBlank(text)).toBe(false);
     }
   });

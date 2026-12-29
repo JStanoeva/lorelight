@@ -1,13 +1,17 @@
 @layer components {
   .inline-text {
     position: relative;
+    display: flow-root;
   }
 
+  /* A textarea cuts off what's taller than its lines, so the padding makes room for a "g" or an
+     accent, and the margin takes that room back */
   .inline-text textarea {
     display: block;
     width: 100%;
     min-width: 0;
-    padding: 0;
+    margin-block: -0.2em;
+    padding: 0.2em 0;
     overflow: hidden;
     resize: none;
     background: none;
@@ -53,6 +57,7 @@
   .inline-text:hover::before,
   .inline-text:focus-within::before,
   .inline-text:has([aria-invalid])::before {
+    content: "";
     position: absolute;
     inset-inline-start: -0.5625rem;
     top: 0.18em;
@@ -88,10 +93,12 @@
     overflow-wrap: anywhere;
   }
 
+  /* A little larger than the words, so a finger can hit it */
   .inline-choice select {
     position: absolute;
-    inset: 0;
-    width: 100%;
+    inset: -0.25rem;
+    width: calc(100% + 0.5rem);
+    height: calc(100% + 0.5rem);
     opacity: 0;
     cursor: pointer;
   }
@@ -111,6 +118,14 @@
   .inline-choice:has(:focus-visible) {
     outline: 2px solid currentColor;
     outline-offset: 3px;
+  }
+
+  /* Below 16px an iPhone zooms in as soon as one of them has the focus */
+  @supports (-webkit-touch-callout: none) {
+    .inline-text textarea,
+    .inline-choice select {
+      font-size: max(1rem, 1em);
+    }
   }
 
   .edit-buttons {

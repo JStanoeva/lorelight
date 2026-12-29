@@ -27,10 +27,11 @@ export type TextRun = TextPart | { type: "link"; href: string; parts: TextPart[]
 export type TextBlock =
   | { type: "paragraph"; runs: TextRun[]; textAlign?: TextAlign }
   | { type: "heading"; size: 1 | 2 | 3; runs: TextRun[]; textAlign?: TextAlign }
-  | { type: "list"; isNumbered: boolean; items: TextBlock[][] };
+  // start: the number of the first item
+  | { type: "list"; isNumbered: boolean; start?: number; items: TextBlock[][] };
 
 // Lists in lists; far more than anyone writes, and a page can't be made to hang with it
-const DEEPEST_LIST = 10;
+export const DEEPEST_LIST = 10;
 
 export function readTextAlign(value: unknown): TextAlign | undefined {
   return value === "left" || value === "center" || value === "right" ? value : undefined;
@@ -113,7 +114,8 @@ function readBlocks(nodes: unknown, listLevel: number): TextBlock[] {
         .filter(isObject)
         .filter((item) => item.type === "listItem")
         .map((item) => readBlocks(item.content, listLevel + 1));
-      return items.length > 0 ? [{ type: "list", isNumbered: node.type === "orderedList", items }] : [];
+      const start = readNumber(attrs.start, 1, 9999);
+      return items.length > 0 ? [{ type: "list", isNumbered: node.type === "orderedList", start, items }] : [];
     }
 
     return [];

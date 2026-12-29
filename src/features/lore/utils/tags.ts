@@ -1,8 +1,8 @@
 import { countCharacters } from "../../../shared/utils/validators.ts";
 
 // The database checks the same limits (tags_are_valid in 001_tables.sql).
-export const TAGS_MAX = 10;
-export const TAG_LENGTH_MAX = 30;
+const TAGS_MAX = 10;
+const TAG_LENGTH_MAX = 30;
 
 // The commas of Latin, Chinese, Japanese and Arabic keyboards
 const COMMAS = /[,，、،]/;
@@ -41,37 +41,12 @@ export function formatTags(tags: string[] | null) {
   return (tags ?? []).join(", ");
 }
 
-function isTagTooLong(tag: string) {
-  return countCharacters(tag) > TAG_LENGTH_MAX;
-}
-
 // Array.from splits by characters, like countCharacters, so an emoji is never cut in half
 function quoteTag(tag: string) {
   const characters = Array.from(tag);
   const shown =
     characters.length > QUOTED_TAG_MAX ? `${characters.slice(0, QUOTED_TAG_MAX - 1).join("")}…` : tag;
   return `"${shown}"`;
-}
-
-function getTagProblem(tag: string, position: number) {
-  if (!ALLOWED_CHARACTERS.test(tag)) {
-    return "letters, numbers, spaces, hyphens and apostrophes only";
-  }
-  if (!LETTER_OR_NUMBER.test(tag)) {
-    return "needs a letter or number";
-  }
-  if (isTagTooLong(tag)) {
-    return `${countCharacters(tag)} / ${TAG_LENGTH_MAX} characters`;
-  }
-  if (position >= TAGS_MAX) {
-    return `over the ${TAGS_MAX}-tag limit`;
-  }
-  return null;
-}
-
-export function describeTags(text: string) {
-  const items = parseTags(text).map((tag, index) => ({ tag, problem: getTagProblem(tag, index) }));
-  return { items, count: items.length };
 }
 
 export function getTagsError(text: string) {
@@ -84,7 +59,7 @@ export function getTagsError(text: string) {
     if (!LETTER_OR_NUMBER.test(tag)) {
       return `Each tag needs at least one letter or number: ${quoteTag(tag)}.`;
     }
-    if (isTagTooLong(tag)) {
+    if (countCharacters(tag) > TAG_LENGTH_MAX) {
       return `Each tag can be at most ${TAG_LENGTH_MAX} characters: ${quoteTag(tag)} is too long.`;
     }
   }

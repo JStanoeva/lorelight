@@ -17,6 +17,7 @@ export const ICONS = {
   move: { path: "M2 7V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1 M2 13h13 M11 9l4 4-4 4" },
   copy: { path: "M9 9h12v12H9z M5 15H3V3h12v2" },
   arrowUp: { path: "M5 12l7-7 7 7 M12 5v15" },
+  arrowLeft: { path: "M20 12H4 M11 5l-7 7 7 7" },
   arrowRight: { path: "M3 12h18 M14 5l7 7-7 7" },
   arrowDown: { path: "M5 12l7 7 7-7 M12 19V4" },
   page: { path: "M6 3h8l5 5v13H5V3h1 M14 3v6h5 M9 13h6 M9 17h5" },
@@ -77,6 +78,15 @@ export const ICONS = {
   coins: {
     path: "M3 8a6 3 0 1 1 12 0 6 3 0 1 1-12 0z M3 8v8q0 3 6 3 M3 12q0 3 6 3 M15 8v2 M21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0z M16 14v4",
   },
+  text: { path: "M4 7V4h16v3 M12 4v16 M8 20h8" },
+  detail: { path: "M3 5h18v14H3z M3 12h18 M10 5v14" },
+  link: { path: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2" },
+  quote: {
+    path: "M10 6H5a2 2 0 0 0-2 2v5h5q0 4-5 5 M10 6v7q0 5-7 7 M21 6h-5a2 2 0 0 0-2 2v5h5q0 4-5 5 M21 6v7q0 5-7 7",
+  },
+  spoiler: { path: "M2 12Q12-3 22 12 12 27 2 12z M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0z" },
+  divider: { path: "M3 12h5 M16 12h5 M12 9l3 3-3 3-3-3z" },
+  tag: { path: "M4 3h7l10 10-8 8L3 11V4z M8 8h.1" },
   wand: { path: "M3 18L13 8l3 3L6 21z M10 11l3 3 M5 3v5 M2.5 5.5h5 M19 3v4 M17 5h4 M19 14v6 M16 17h6" },
 } satisfies Record<string, IconShape>;
 

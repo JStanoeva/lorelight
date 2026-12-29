@@ -8,6 +8,7 @@ import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useProject } from "../hooks/useProject.ts";
 import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
+import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
 import { isArranged, sortEntries } from "../utils/projectContents.ts";
 import ProjectWorkspace from "./ProjectWorkspace.tsx";
 
@@ -21,6 +22,9 @@ export interface WorkspaceContext {
   retryFocus: ReturnType<typeof useRetryFocus>;
   // Added by the workspace, for the owner
   dragging?: ProjectDragging;
+  editing?: ProjectEditing;
+  // Where the project's name stands in the breadcrumbs, while an entry of it is written
+  projectSlot?: HTMLElement | null;
 }
 
 // Renders the sidebar once around Project and Lore Details, so it keeps its search, open folders

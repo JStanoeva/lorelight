@@ -8,6 +8,8 @@ export interface LoreCategory {
   picture: string;
   badgeClassName: string;
   starClassName: string;
+  // Names of details that "Add field" suggests for it
+  details: string[];
 }
 
 const HISTORY: LoreCategory = {
@@ -17,6 +19,7 @@ const HISTORY: LoreCategory = {
   picture: "lore/history",
   badgeClassName: "bg-category-history/10 text-category-history ring-category-history/30",
   starClassName: "text-category-history",
+  details: ["Era", "Date", "Location", "Consequences"],
 };
 
 const FAUNA: LoreCategory = {
@@ -26,6 +29,7 @@ const FAUNA: LoreCategory = {
   picture: "lore/fauna",
   badgeClassName: "bg-category-fauna/10 text-category-fauna ring-category-fauna/30",
   starClassName: "text-category-fauna",
+  details: ["Habitat", "Diet", "Behaviour", "Lifespan"],
 };
 
 // Also what getCategory falls back to for an unknown category
@@ -36,6 +40,7 @@ export const OTHER_CATEGORY: LoreCategory = {
   picture: "lore/other",
   badgeClassName: "bg-category-other/10 text-category-other ring-category-other/30",
   starClassName: "text-category-other",
+  details: ["Also known as", "Origin", "Related places", "Significance"],
 };
 
 // The ones a writer can choose. Class names are written out in full so Tailwind's scanner can
@@ -48,6 +53,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/character",
     badgeClassName: "bg-category-character/10 text-category-character ring-category-character/30",
     starClassName: "text-category-character",
+    details: ["Age", "Pronouns", "Occupation", "Home"],
   },
   {
     value: "location",
@@ -56,6 +62,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/location",
     badgeClassName: "bg-category-location/10 text-category-location ring-category-location/30",
     starClassName: "text-category-location",
+    details: ["Region", "Climate", "Population", "Landmarks"],
   },
   {
     value: "faction",
@@ -64,6 +71,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/faction",
     badgeClassName: "bg-category-faction/10 text-category-faction ring-category-faction/30",
     starClassName: "text-category-faction",
+    details: ["Leader", "Headquarters", "Allies", "Rivals"],
   },
   HISTORY,
   {
@@ -73,6 +81,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/religion",
     badgeClassName: "bg-category-religion/10 text-category-religion ring-category-religion/30",
     starClassName: "text-category-religion",
+    details: ["Deities", "Sacred sites", "Rituals", "Holy days"],
   },
   {
     value: "politics",
@@ -81,6 +90,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/politics",
     badgeClassName: "bg-category-politics/10 text-category-politics ring-category-politics/30",
     starClassName: "text-category-politics",
+    details: ["Government", "Ruler", "Capital", "Laws"],
   },
   {
     value: "culture",
@@ -89,6 +99,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/culture",
     badgeClassName: "bg-category-culture/10 text-category-culture ring-category-culture/30",
     starClassName: "text-category-culture",
+    details: ["Language", "Festivals", "Food", "Traditions"],
   },
   {
     value: "technology",
@@ -97,6 +108,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/technology",
     badgeClassName: "bg-category-technology/10 text-category-technology ring-category-technology/30",
     starClassName: "text-category-technology",
+    details: ["Inventor", "Purpose", "Power source", "Limitations"],
   },
   {
     value: "artifact",
@@ -105,6 +117,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/artifact",
     badgeClassName: "bg-category-artifact/10 text-category-artifact ring-category-artifact/30",
     starClassName: "text-category-artifact",
+    details: ["Origin", "Maker", "Owner", "Properties"],
   },
   {
     value: "flora",
@@ -113,6 +126,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/flora",
     badgeClassName: "bg-category-flora/10 text-category-flora ring-category-flora/30",
     starClassName: "text-category-flora",
+    details: ["Habitat", "Season", "Uses", "Toxicity"],
   },
   FAUNA,
   {
@@ -122,6 +136,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/economy",
     badgeClassName: "bg-category-economy/10 text-category-economy ring-category-economy/30",
     starClassName: "text-category-economy",
+    details: ["Currency", "Exports", "Imports", "Trade routes"],
   },
   {
     value: "magic",
@@ -130,6 +145,7 @@ export const LORE_CATEGORIES: LoreCategory[] = [
     picture: "lore/magic",
     badgeClassName: "bg-category-magic/10 text-category-magic ring-category-magic/30",
     starClassName: "text-category-magic",
+    details: ["Source", "Cost", "Limits", "Practitioners"],
   },
   OTHER_CATEGORY,
 ];

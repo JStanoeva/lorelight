@@ -14,11 +14,8 @@ export default function EmptyCatalogNotice() {
   if (!isAuthLoading && user) {
     actions = (
       <>
-        <Link to="/lore/create" className="btn btn-primary">
-          Create Lore
-        </Link>
-        <Link to="/projects/create" className="btn btn-ghost">
-          Start a project
+        <Link to="/projects" className="btn btn-primary">
+          Go to your projects
         </Link>
       </>
     );

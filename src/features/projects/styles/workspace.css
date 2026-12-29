@@ -329,12 +329,11 @@
     border-radius: 0.375rem;
     outline-offset: -2px;
     font-weight: 600;
-    text-decoration: none;
+    color: var(--color-accent);
   }
 
   .ws-new-entry:hover {
     background: var(--color-hover);
-    color: var(--color-accent);
   }
 
   /* A name written right in the tree. As high as a row, so nothing jumps. */

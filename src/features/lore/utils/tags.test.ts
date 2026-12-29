@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeTags, formatTags, getTagsError, parseTags } from "./tags.ts";
+import { formatTags, getTagsError, parseTags } from "./tags.ts";
 
 describe("parseTags", () => {
   it("trims, lowercases and collapses spaces", () => {
@@ -83,16 +83,5 @@ describe("getTagsError", () => {
   it("counts duplicates only once", () => {
     const tenTags = Array.from({ length: 10 }, (_, index) => `tag ${index}`);
     expect(getTagsError([...tenTags, "TAG 0"].join(", "))).toBe("");
-  });
-});
-
-describe("describeTags", () => {
-  it("marks every tag after the tenth as over the limit", () => {
-    const elevenTags = Array.from({ length: 11 }, (_, index) => `tag ${index}`).join(", ");
-    const { items, count } = describeTags(elevenTags);
-
-    expect(count).toBe(11);
-    expect(items[9].problem).toBeNull();
-    expect(items[10].problem).toBe("over the 10-tag limit");
   });
 });

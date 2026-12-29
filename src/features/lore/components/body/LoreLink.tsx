@@ -13,10 +13,12 @@ interface LoreLinkProps {
   loreId: string | null;
   label: string;
   linkedLore: LinkedLoreById;
+  // While the entry is written, it only shows where it leads
+  isStill?: boolean;
 }
 
 // A link to another entry, on a line of its own. For a reader who may not open it, only its name.
-export default function LoreLink({ loreId, label, linkedLore }: LoreLinkProps) {
+export default function LoreLink({ loreId, label, linkedLore, isStill = false }: LoreLinkProps) {
   const lore = loreId ? linkedLore.get(loreId) : undefined;
 
   if (!lore) {
@@ -27,19 +29,30 @@ export default function LoreLink({ loreId, label, linkedLore }: LoreLinkProps) {
     );
   }
 
-  return (
-    <Link to={`/lore/${lore.id}`} className="lore-link" title={getVisitorsNameNote(lore, label)}>
+  const content = (
+    <>
       <Icon name={getCategory(lore.category).icon} size={20} />
       <span>
         <strong>
-          <WriterText text={getEntryTitle(lore.title)} />
+          <WriterText text={getEntryTitle(lore)} />
         </strong>
         <small>
           <WriterText text={lore.project.title} />
           {!isEffectivelyPublic(lore) && " · Private"}
         </small>
       </span>
-      <Icon name="arrowRight" size={17} className="lore-link-arrow" />
+      {!isStill && <Icon name="arrowRight" size={17} className="lore-link-arrow" />}
+    </>
+  );
+  const note = getVisitorsNameNote(lore, label);
+
+  return isStill ? (
+    <p className="lore-link" title={note}>
+      {content}
+    </p>
+  ) : (
+    <Link to={`/lore/${lore.id}`} className="lore-link" title={note}>
+      {content}
     </Link>
   );
 }

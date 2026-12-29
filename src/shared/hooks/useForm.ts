@@ -66,5 +66,5 @@ export function useForm<Values extends object>(
     return false;
   }
 
-  return { values, getShownError, handleChange, handleBlur, setValue, validateBeforeSubmit };
+  return { values, getShownError, handleChange, handleBlur, setValue, setValues, validateBeforeSubmit };
 }

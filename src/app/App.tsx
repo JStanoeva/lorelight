@@ -5,8 +5,6 @@ import GuestGuard from "../features/auth/guards/GuestGuard.tsx";
 import LoginPage from "../features/auth/pages/LoginPage.tsx";
 import RegisterPage from "../features/auth/pages/RegisterPage.tsx";
 import ConstellationPage from "../features/constellation/pages/ConstellationPage.tsx";
-import CreateLorePage from "../features/lore/pages/CreateLorePage.tsx";
-import EditLorePage from "../features/lore/pages/EditLorePage.tsx";
 import LoreCatalogPage from "../features/lore/pages/LoreCatalogPage.tsx";
 import LoreDetailsPage from "../features/lore/pages/LoreDetailsPage.tsx";
 import EditProfilePage from "../features/profile/pages/EditProfilePage.tsx";
@@ -36,6 +34,7 @@ export default function App() {
             {/* One shared layout, so the project sidebar stays mounted between these pages */}
             <Route element={<ProjectWorkspaceLayout />}>
               <Route path="lore/:entryId" element={<LoreDetailsPage />} />
+              <Route path="lore/:entryId/edit" element={<LoreDetailsPage isEditing />} />
               <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
               <Route path="projects/:projectId/edit" element={<ProjectDetailsPage isEditing />} />
             </Route>
@@ -43,8 +42,8 @@ export default function App() {
             <Route path="profile/:userId/:collection" element={<ProfileCollectionPage />} />
 
             <Route element={<AuthGuard />}>
-              <Route path="lore/create" element={<CreateLorePage />} />
-              <Route path="lore/:entryId/edit" element={<EditLorePage />} />
+              {/* New lore is made on the page of its project */}
+              <Route path="lore/create" element={<Navigate to="/projects" replace />} />
               <Route path="projects" element={<MyProjectsPage />} />
               {/* Only shows the button: a page that created a project would do it on every refresh */}
               <Route

@@ -154,14 +154,13 @@ export function withoutFolder(data: ProjectData, folderId: string): ProjectData 
   };
 }
 
+export function withNewEntry(data: ProjectData, newEntry: ProjectLoreEntry): ProjectData {
+  return { ...data, entries: [...data.entries, newEntry] };
+}
+
 export function withoutEntry(data: ProjectData, entryId: string): ProjectData {
   return {
     ...data,
     entries: data.entries.filter((entry) => entry.id !== entryId),
   };
-}
-
-export function getNewEntryPath(projectId: string, folderId: string | null = null) {
-  const path = `/lore/create?projectId=${projectId}`;
-  return folderId ? `${path}&folderId=${folderId}` : path;
 }

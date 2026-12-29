@@ -1,4 +1,3 @@
-import type { Json } from "../../../lib/database.types.ts";
 import { isObject, readList, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
 
@@ -60,7 +59,7 @@ function getFieldWords(field: JsonObject) {
 }
 
 // Every word of an entry, counted like the database does it (private.lore_body_words, 'limit')
-export function getBodyWords(body: Json | null) {
+export function getBodyWords(body: unknown) {
   return readList(isObject(body) ? body.rows : null)
     .flatMap(readList)
     .filter(isObject)

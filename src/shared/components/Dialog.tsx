@@ -8,6 +8,7 @@ interface DialogProps {
   // Announced together with the title
   description?: ReactNode;
   // For a long dialog: its title and a ✕ stay in view
+  isLong?: boolean;
   isWide?: boolean;
   // Keeps it open while a request is running
   isPending?: boolean;
@@ -21,6 +22,7 @@ export default function Dialog({
   isOpen = true,
   title,
   description,
+  isLong = false,
   isWide = false,
   isPending = false,
   onClose,
@@ -62,6 +64,9 @@ export default function Dialog({
     }
   }
 
+  const lengthClass = isLong ? "dialog-long" : "";
+  const widthClass = isWide ? "dialog-wide" : "";
+
   return (
     <dialog
       ref={dialogRef}
@@ -70,13 +75,13 @@ export default function Dialog({
       onCancel={handleEscape}
       onClose={onClose}
       onKeyDown={handleKeyDown}
-      className={isWide ? "dialog dialog-wide wrap-anywhere" : "dialog wrap-anywhere"}
+      className={`dialog wrap-anywhere ${lengthClass} ${widthClass}`}
     >
       <div className="dialog-head">
         <h2 id={titleId} className="text-[1.75rem]">
           {title}
         </h2>
-        {isWide && (
+        {isLong && (
           <button type="button" className="dialog-close" aria-label="Close" onClick={handleCloseClick}>
             <Icon name="close" size={20} />
           </button>

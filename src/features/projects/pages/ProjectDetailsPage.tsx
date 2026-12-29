@@ -18,7 +18,7 @@ import type { SavedProject } from "../services/projectService.ts";
 // show the same page, so everything around the title stays in place when the owner starts to edit.
 export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: boolean }) {
   const { user } = useAuth();
-  const { projectState, order, onOrderChange, retryFocus, dragging } = useOutletContext<WorkspaceContext>();
+  const { projectState, order, onOrderChange, retryFocus, dragging, editing } = useOutletContext<WorkspaceContext>();
   const { project, entries, isLoading, error } = projectState;
   const { headingRef, retry } = retryFocus;
   const editLinkRef = useRef<HTMLAnchorElement>(null);
@@ -80,11 +80,11 @@ export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: 
         <ProjectHeader headingRef={headingRef} editLinkRef={editLinkRef} project={project} isOwner={isOwner} />
       )}
       <ProjectLoreSection
-        projectId={project.id}
         entries={entries}
         order={order}
         isOwner={isOwner}
         dragging={dragging}
+        editing={editing}
         onOrderChange={onOrderChange}
       />
     </>

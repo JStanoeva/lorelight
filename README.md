@@ -30,7 +30,7 @@ Every world begins as a **Project**. Name it, choose its format (a novel, a tabl
 
 ## ✦ II · Write Its Lore
 
-Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Tag it, link a picture (or let its category's painting stand in), and file it in a folder.
+Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Write it right on the page, out of whatever pieces it needs: text, details, quotes, pictures by link, highlights, spoilers, dividers, and links to your other entries. Tag it, give it a cover (or let its category's painting stand in), and file it in a folder. A title is all it needs to be saved, so you can sketch a whole world first and fill it in later.
 
 ## ✦ III · Share It When It's Ready
 
@@ -137,6 +137,7 @@ For the curious, here's what holds the lanterns up.
 
 - **Frontend:** React 19, TypeScript, Vite, React Router 8 (declarative routes in `App.tsx`)
 - **Styling:** Tailwind CSS 4 and external CSS files
+- **Writing:** Tiptap, for the text inside a lore entry
 - **Backend:** Supabase (PostgreSQL, Auth, Row Level Security), used through the Supabase JavaScript client
 - **Deployment:** Vercel (frontend), Supabase (backend)
 - **Testing:** Vitest (unit tests for the validation rules and other helper functions)
@@ -151,7 +152,7 @@ src/
 ├── features/
 │   ├── auth/           # AuthContext, route guards, Login and Register, auth service
 │   ├── home/           # Home page sections and their animations (no data)
-│   ├── lore/           # catalog, details, lore forms, lore service
+│   ├── lore/           # catalog, lore page and its editor, lore service
 │   ├── projects/       # project pages, sidebar, folders, project service
 │   ├── constellation/  # Save button and My Constellation
 │   ├── appreciation/   # Appreciate button, hook and service
@@ -187,7 +188,7 @@ Page (or its layout route) → custom hook → service → Supabase
 
 Example: `/lore/:entryId` → `ProjectWorkspaceLayout` (the layout route around `LoreDetailsPage`) → `useLoreEntry(entryId)` → `loreService.getLoreById()` → Supabase. `LoreDetailsPage` then gets the entry through `useOutletContext()`.
 
-Changes skip the hook: the page or component calls the service directly (for example `CreateLorePage` → `loreService.createLore()` → Supabase).
+Changes skip the hook: the page or component calls the service directly (for example `MyProjectsPage` → `projectService.createProject()` → Supabase).
 
 Services contain no React code, and pages contain no Supabase code.
 

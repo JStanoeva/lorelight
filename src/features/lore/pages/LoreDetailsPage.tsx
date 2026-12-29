@@ -1,9 +1,12 @@
+import { useEffect, useRef } from "react";
 import { useOutletContext } from "react-router";
 import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
+import AuthGuard from "../../auth/guards/AuthGuard.tsx";
+import OwnerGuard from "../../auth/guards/OwnerGuard.tsx";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import type { WorkspaceContext } from "../../projects/components/ProjectWorkspaceLayout.tsx";
-import { getFolderLabel } from "../../projects/utils/projectContents.ts";
+import { getFolderLabel, withSavedEntry } from "../../projects/utils/projectContents.ts";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs.tsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
@@ -11,19 +14,46 @@ import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreArticle from "../components/LoreArticle.tsx";
+import { useLoreEditor } from "../hooks/useLoreEditor.ts";
+import type { ProjectLoreEntry } from "../services/loreService.ts";
 import { getEntryTitle } from "../utils/entryTitle.ts";
 
-// ProjectWorkspaceLayout loads the entry and its project and passes them as outlet context.
-export default function LoreDetailsPage() {
+// ProjectWorkspaceLayout loads the entry and its project and passes them as outlet context. The
+// entry is read and written on the same page.
+export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boolean }) {
   const { user } = useAuth();
-  const { entryState, projectState, retryFocus } = useOutletContext<WorkspaceContext>();
+  const { entryState, projectState, retryFocus, projectSlot } = useOutletContext<WorkspaceContext>();
   const { entry, linkedLore, linksError, isLoading, error, updateData: updateEntry } = entryState;
   const { project, folders, isLoading: isProjectLoading, error: projectError } = projectState;
   const { headingRef, retry } = retryFocus;
+  const editLinkRef = useRef<HTMLAnchorElement>(null);
+  const wasEditing = useRef(isEditing);
+  const isOwner = user !== null && user?.id === entry?.author_id;
+  // Loaded while the owner still reads, so it's there when they want to write
+  const { LoreEditor, hasFailed: hasEditorFailed, retry: retryEditor } = useLoreEditor(isOwner);
+
+  // The button that ended the editing is gone, so the focus returns to the one that started it
+  useEffect(() => {
+    if (wasEditing.current && !isEditing && document.activeElement === document.body) {
+      editLinkRef.current?.focus({ preventScroll: true });
+    }
+    wasEditing.current = isEditing;
+  }, [isEditing]);
 
   // change is 1 (added) or -1 (removed)
   function handleAppreciationChange(change: AppreciationChange) {
     updateEntry((current) => changeAppreciationCount(current, change));
+  }
+
+  // The editor stays until the saved entry has arrived, with its new links and excerpt
+  async function handleSaved(saved: ProjectLoreEntry) {
+    projectState.updateData((data) => withSavedEntry(data, saved));
+    await entryState.reload();
+  }
+
+  // Before anything else: a guest may see "not found" here only because they aren't logged in
+  if (isEditing && !user) {
+    return <AuthGuard />;
   }
 
   if (isLoading) {
@@ -57,12 +87,28 @@ export default function LoreDetailsPage() {
 
   // From the sidebar's list, so a rename or delete there shows here at once. Without the sidebar
   // (its project failed to load), the copy loaded with the entry is used.
+  // Loading again would take the editor away, with all the words that aren't saved yet
+  const retryLoading = isEditing ? undefined : retry;
+  const canStillWrite = isEditing ? "You can still write and save." : "";
   const folderLabel = project ? getFolderLabel(folders, entry.folder_id) : (entry.folder?.name ?? "");
-  const isOwner = user?.id === entry.author_id;
+  const title = getEntryTitle(entry);
+  const article = (
+    <LoreArticle
+      // Another entry starts with its own picture, and not in Reader view
+      key={entry.id}
+      headingRef={headingRef}
+      editLinkRef={editLinkRef}
+      entry={entry}
+      linkedLore={linkedLore}
+      folderLabel={folderLabel}
+      isOwner={isOwner}
+      onAppreciationChange={handleAppreciationChange}
+    />
+  );
 
   return (
     <>
-      <PageTitle title={getEntryTitle(entry.title)} />
+      <PageTitle title={isEditing ? `Editing ${title}` : title} />
       {Boolean(projectError) && (
         <div className="mb-6 grid gap-4">
           {/* The workspace, which has them otherwise, is missing too */}
@@ -72,33 +118,47 @@ export default function LoreDetailsPage() {
                 ? { label: "Projects", to: "/projects" }
                 : { label: entry.author?.display_name ?? "Unknown creator", to: `/profile/${entry.author_id}` },
               { label: entry.project.title, to: `/projects/${entry.project_id}` },
-              { label: getEntryTitle(entry.title) },
+              { label: title },
             ]}
           />
           <ErrorMessage
-            message={`The project's contents couldn't be loaded. ${getErrorMessage(projectError)}`}
-            onRetry={retry}
+            message={`The project's contents couldn't be loaded. ${canStillWrite || getErrorMessage(projectError)}`}
+            onRetry={retryLoading}
           />
         </div>
       )}
       {Boolean(linksError) && (
         <div className="mb-6">
           <ErrorMessage
-            message={`The links to other entries couldn't be loaded. ${getErrorMessage(linksError)}`}
-            onRetry={retry}
+            message={`The links to other entries couldn't be loaded. ${canStillWrite || getErrorMessage(linksError)}`}
+            onRetry={retryLoading}
           />
         </div>
       )}
-      <LoreArticle
-        // Another entry starts with its own picture, and not in Reader view
-        key={entry.id}
-        headingRef={headingRef}
-        entry={entry}
-        linkedLore={linkedLore}
-        folderLabel={folderLabel}
-        isOwner={isOwner}
-        onAppreciationChange={handleAppreciationChange}
-      />
+      {isEditing && hasEditorFailed && (
+        <div className="mb-6">
+          <ErrorMessage message="The editor couldn't be loaded. Check your connection." onRetry={retryEditor} />
+        </div>
+      )}
+      {isEditing ? (
+        <OwnerGuard ownerId={entry.author_id} redirectTo={`/lore/${entry.id}`}>
+          {/* The entry can be read until its editor has arrived */}
+          {LoreEditor ? (
+            <LoreEditor
+              key={entry.id}
+              entry={entry}
+              linkedLore={linkedLore}
+              projectFolders={project ? folders : null}
+              projectSlot={projectSlot ?? null}
+              onSaved={handleSaved}
+            />
+          ) : (
+            article
+          )}
+        </OwnerGuard>
+      ) : (
+        article
+      )}
     </>
   );
 }

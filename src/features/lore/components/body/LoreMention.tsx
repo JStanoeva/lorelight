@@ -21,7 +21,7 @@ export default function LoreMention({ loreId, label, linkedLore }: LoreMentionPr
 
   return (
     <Link to={`/lore/${lore.id}`} className="lore-mention" title={getVisitorsNameNote(lore, label)}>
-      <WriterText text={getEntryTitle(lore.title)} />
+      <WriterText text={getEntryTitle(lore)} />
     </Link>
   );
 }

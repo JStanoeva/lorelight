@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import Icon from "../../../../shared/components/Icon.tsx";
 import WriterText from "../../../../shared/components/WriterText.tsx";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
-import { SYMBOLS } from "../../utils/fieldStyle.ts";
-import type { SymbolName } from "../../utils/fieldStyle.ts";
 import type { LinkedLoreById } from "../../utils/linkedLore.ts";
 import type { LoreField } from "../../utils/loreBody.ts";
+import FieldSymbol from "./FieldSymbol.tsx";
 import LoreImage from "./LoreImage.tsx";
 import LoreLink from "./LoreLink.tsx";
 import LoreTable from "./LoreTable.tsx";
+import OnlyMeLabel from "./OnlyMeLabel.tsx";
 import RichText from "./RichText.tsx";
 
 interface LoreFieldViewProps {
@@ -25,12 +25,7 @@ export default function LoreFieldView({ field, linkedLore }: LoreFieldViewProps)
       data-align={field.rowAlign}
       data-text-align={field.textAlign}
     >
-      {field.isHidden && (
-        <p className="lore-only-me">
-          <Icon name="lock" size={14} />
-          Only me
-        </p>
-      )}
+      {field.isHidden && <OnlyMeLabel />}
       {renderField(field, linkedLore)}
     </div>
   );
@@ -52,7 +47,7 @@ function renderField(field: LoreField, linkedLore: LinkedLoreById): ReactNode {
     case "spoiler":
       return (
         <details className="lore-spoiler">
-          <summary>
+          <summary className="lore-spoiler-title">
             <Icon name="chevronRight" />
             <span {...getTextAttributes(field.label)}>{field.label.trim() || "Spoiler"}</span>
           </summary>
@@ -63,15 +58,21 @@ function renderField(field: LoreField, linkedLore: LinkedLoreById): ReactNode {
     case "quote":
       return (
         <blockquote className="lore-quote" dir={getTextAttributes(field.value).dir}>
-          <p {...getTextAttributes(field.value)}>{field.value}</p>
-          {field.credit && <cite {...getTextAttributes(field.credit)}>{field.credit}</cite>}
+          <p className="lore-quote-words" {...getTextAttributes(field.value)}>
+            {field.value}
+          </p>
+          {field.credit && (
+            <cite className="lore-quote-source" {...getTextAttributes(field.credit)}>
+              {field.credit}
+            </cite>
+          )}
         </blockquote>
       );
 
     case "detail":
       return (
         <dl className="lore-detail">
-          <dt>
+          <dt className="lore-detail-name">
             <WriterText text={field.label} />
           </dt>
           <dd>
@@ -113,9 +114,4 @@ function renderField(field: LoreField, linkedLore: LinkedLoreById): ReactNode {
         </ul>
       );
   }
-}
-
-function FieldSymbol({ name, size = 17 }: { name: SymbolName; size?: number }) {
-  const icon = SYMBOLS[name];
-  return icon && <Icon name={icon} size={size} className="lore-symbol" />;
 }

@@ -65,6 +65,17 @@ export function useLoreEntry(entryId: string | undefined) {
 
   const refetch = useCallback(() => setReloadCount((count) => count + 1), []);
 
+  // After a save: what's on the page stays there until the saved entry has arrived
+  const reload = useCallback(async () => {
+    try {
+      const loaded = await loadEntry(entryId);
+      setResult((current) => (current.key === requestKey ? { ...loaded, key: requestKey, error: null } : current));
+    } catch {
+      // It is saved, so the page may not show the old words: it loads, or says why it can't
+      refetch();
+    }
+  }, [entryId, requestKey, refetch]);
+
   // Updates the loaded entry without reloading (e.g. its appreciation count). Only this request
   // key's data changes, and an entry that wasn't found stays not found.
   const updateData = useCallback(
@@ -85,6 +96,7 @@ export function useLoreEntry(entryId: string | undefined) {
     error: isLoading ? null : result.error,
     isLoading,
     refetch,
+    reload,
     updateData,
   };
 }

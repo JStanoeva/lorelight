@@ -2,7 +2,7 @@ import type { Json } from "../../../lib/database.types.ts";
 import { isBlank } from "../../../shared/utils/cleanText.ts";
 import { isHttpUrl } from "../../../shared/utils/validators.ts";
 import { getBodyWords } from "./bodyWords.ts";
-import { readSymbol, readTone } from "./fieldStyle.ts";
+import { getFieldSymbol, getFieldTone } from "./fieldStyle.ts";
 import type { SymbolName, Tone } from "./fieldStyle.ts";
 import { isObject, readList, readNumber, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
@@ -109,13 +109,13 @@ function readPlace(field: JsonObject): FieldPlace {
 }
 
 // Null for a field with nothing to show, and for a kind this version doesn't know
-function readField(field: unknown, entryTags: string[]): LoreField | null {
+export function readField(field: unknown, entryTags: string[]): LoreField | null {
   if (!isObject(field)) return null;
 
   const place = readPlace(field);
   const label = readText(field.label);
   const value = readText(field.value);
-  const tone = readTone(field.tone);
+  const tone = getFieldTone(field);
 
   switch (field.type) {
     case "text":
@@ -128,26 +128,19 @@ function readField(field: unknown, entryTags: string[]): LoreField | null {
       if (field.type === "spoiler") {
         return isEmpty && isBlank(label)
           ? null
-          : { ...place, type: "spoiler", label, blocks, spacing, tone: tone ?? "plum" };
+          : { ...place, type: "spoiler", label, blocks, spacing, tone };
       }
       if (isEmpty) return null;
       return field.type === "text"
         ? { ...place, type: "text", blocks, spacing }
-        : {
-            ...place,
-            type: "highlight",
-            blocks,
-            spacing,
-            tone: tone ?? "gold",
-            symbol: readSymbol(field.mark) ?? "flare",
-          };
+        : { ...place, type: "highlight", blocks, spacing, tone, symbol: getFieldSymbol(field) };
     }
 
     case "quote": {
       const credit = readText(field.credit);
       return isBlank(value) && isBlank(credit)
         ? null
-        : { ...place, type: "quote", value, credit, tone: tone ?? "gold" };
+        : { ...place, type: "quote", value, credit, tone };
     }
 
     case "detail":
@@ -191,7 +184,7 @@ function readField(field: unknown, entryTags: string[]): LoreField | null {
     }
 
     case "divider":
-      return { ...place, type: "divider", tone: tone ?? "gold", symbol: readSymbol(field.mark) ?? "diamond" };
+      return { ...place, type: "divider", tone, symbol: getFieldSymbol(field) };
 
     case "tags": {
       // Only hidden tags stand in the field itself. The entry's own have passed the database's rules.

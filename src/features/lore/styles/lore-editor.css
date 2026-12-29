@@ -1,0 +1,480 @@
+/* An entry while it's written. What it looks like otherwise is in lore-details.css and lore-body.css. */
+@layer components {
+  .lore-note {
+    margin-bottom: 0.9375rem;
+    font-size: 0.875rem;
+    color: var(--color-accent);
+  }
+
+  .lore-note:empty {
+    margin: 0;
+  }
+
+  .lore-editor > :is(.alert-error, div:has(> .alert-error)) {
+    margin-block: 0.625rem 1rem;
+  }
+
+  /* The arrows of the choices keep them apart */
+  .lore-editor :is(.lore-facts, .lore-byline) > span:has(.inline-choice)::after {
+    width: 0;
+    margin-inline: 0.6875rem;
+  }
+
+  /* The cover's buttons */
+
+  .lore-cover-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .lore-cover-tools button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.375rem;
+  }
+
+  .lore-cover-tools button:hover {
+    background: var(--color-wash);
+  }
+
+  /* On a picture, so the colours are the same in light and dark */
+  .lore-picture-tools,
+  .field-picture.is-filled .field-picture-button {
+    position: absolute;
+    border: 1px solid rgb(255 255 255 / 0.33);
+    border-radius: 0.5rem;
+    background: rgb(26 20 36 / 0.91);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #fffaf0;
+  }
+
+  .lore-picture-tools {
+    right: 0.875rem;
+    bottom: 0.875rem;
+    display: flex;
+  }
+
+  .lore-picture-tools button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.375rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.4375rem;
+  }
+
+  .lore-picture-tools button + button {
+    padding-inline: 0.625rem;
+    border-inline-start: 1px solid rgb(255 255 255 / 0.27);
+  }
+
+  .lore-picture-tools button:hover {
+    background: rgb(255 255 255 / 0.13);
+  }
+
+  :is(.lore-picture-tools button, .field-picture.is-filled .field-picture-button):focus-visible {
+    outline-color: #fff;
+    outline-offset: -3px;
+  }
+
+  /* Fields */
+
+  /* Room for the ✕ of a field, which stands outside of the column */
+  .lore-fields {
+    margin-inline: -2.125rem;
+    padding-inline: 2.125rem;
+  }
+
+  .field-editor {
+    position: relative;
+    outline-offset: 0.25rem;
+  }
+
+  .field-editor:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* The border closes the gap to the field, or the ✕ would be gone before a mouse has reached it */
+  .field-remove {
+    position: absolute;
+    top: 0;
+    right: -1.9375rem;
+    display: grid;
+    place-items: center;
+    width: 1.9375rem;
+    height: 2.125rem;
+    border-left: 0.125rem solid transparent;
+    background-clip: padding-box;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    color: var(--color-muted);
+  }
+
+  .field-remove:hover {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  .field-editor[data-type="detail"] > .field-remove {
+    top: 0.3125rem;
+  }
+
+  .field-editor:is([data-type="divider"], [data-type="tags"]) > .field-remove {
+    top: -0.3125rem;
+  }
+
+  .field-editor:not(:only-child) > .field-remove {
+    right: -1.5rem;
+    width: 1.5rem;
+  }
+
+  /* Quiet until its field is used, and then it can be pressed: nobody removes a field with a ✕ they
+     don't see. A tap focuses the field, so this works without a mouse too. */
+  .field-editor:not(:hover, :focus-within) > .field-remove {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .field-editor .inline-text::before {
+    inset-inline-start: -0.25rem;
+  }
+
+  .text-editor {
+    min-width: 0;
+  }
+
+  .text-editor .rich-text {
+    min-height: 1.56em;
+    outline: none;
+    caret-color: var(--color-accent);
+  }
+
+  /* Seen only in forced colours */
+  .text-editor .rich-text:focus-visible {
+    outline: 1px solid transparent;
+  }
+
+  /* No width of its own, so the cursor stands before it */
+  .text-editor .is-empty::before {
+    content: var(--placeholder);
+    float: inline-start;
+    height: 0;
+    color: var(--color-muted);
+    pointer-events: none;
+  }
+
+  /* On a black or white field the quiet colour can't be read */
+  .field-editor:is([data-tone="black"], [data-tone="white"]) .is-empty::before,
+  .field-editor:is([data-tone="black"], [data-tone="white"]) textarea::placeholder {
+    color: inherit;
+    opacity: 0.75;
+  }
+
+  .lore-highlight .text-editor {
+    flex: 1;
+  }
+
+  .lore-spoiler-title > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .field-picture {
+    position: relative;
+    display: grid;
+    border-radius: 0.625rem;
+  }
+
+  .field-picture-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 7.5rem;
+    border: 1px dashed var(--color-edge);
+    border-radius: 0.625rem;
+    background: var(--color-panel);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .field-picture-button:hover {
+    background: var(--color-wash);
+  }
+
+  .field-picture.is-filled .field-picture-button {
+    right: 0.625rem;
+    bottom: 0.625rem;
+    min-height: 2.375rem;
+    padding-inline: 0.8125rem;
+  }
+
+  .field-picture.is-filled .field-picture-button:hover {
+    background: #211a2d;
+  }
+
+  .field-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-block: 1px solid var(--color-line);
+  }
+
+  .field-link .lore-link {
+    border: 0;
+  }
+
+  .field-link .lore-link:hover {
+    color: inherit;
+  }
+
+  .field-link .lore-link:hover strong {
+    text-decoration: none;
+  }
+
+  .field-link-change {
+    min-height: 2.375rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .field-link-change:hover {
+    background: var(--color-wash);
+  }
+
+  /* Both lie in the same place, and one of them is seen */
+  .tags-editor {
+    display: grid;
+    font-size: 0.875rem;
+    color: var(--color-accent);
+  }
+
+  .tags-editor > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .tags-editor:not(.has-tags) .lore-tags,
+  .tags-editor:focus-within .lore-tags {
+    visibility: hidden;
+  }
+
+  .tags-editor.has-tags:not(:focus-within) .inline-text textarea {
+    height: 100%;
+    opacity: 0;
+  }
+
+  .tags-editor.has-tags:not(:focus-within) :is(.inline-text, div:has(> .inline-text)) {
+    height: 100%;
+  }
+
+  /* Under the fields */
+
+  .lore-editor .lore-begin {
+    width: 100%;
+    min-height: 2.625rem;
+    text-align: start;
+  }
+
+  .lore-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 1.5625rem;
+    padding-top: 1.125rem;
+    border-top: 1px solid var(--color-line);
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .lore-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    min-height: 2.125rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .lore-add:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* An older browser shows it in the middle of the window, where popovers stand by themselves */
+  .field-menu {
+    width: min(20.375rem, 100vw - 1.5rem);
+    max-height: min(25.625rem, 90dvh);
+    margin: auto;
+    padding: 0.4375rem;
+    overflow: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-panel);
+    box-shadow: 0 5px 25px rgb(33 18 38 / 0.13);
+    font-size: 0.875rem;
+    color: var(--color-text);
+  }
+
+  @supports (position-area: block-end) {
+    .field-menu {
+      inset: auto;
+      margin: 0.1875rem 0;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block;
+    }
+  }
+
+  /* On the side with more room, and never higher than that, so it scrolls in itself */
+  @supports (position-try-order: most-block-size) {
+    .field-menu {
+      max-height: min(25.625rem, 100% - 0.375rem);
+      position-try-order: most-block-size;
+    }
+  }
+
+  .field-menu-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.125rem;
+  }
+
+  .field-menu-options button {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.6875rem 0.75rem;
+    border-radius: 0.4375rem;
+    outline-offset: -2px;
+    font-weight: 500;
+    text-align: start;
+  }
+
+  .field-menu-options svg {
+    flex-shrink: 0;
+    color: var(--color-accent);
+  }
+
+  .field-menu-options button:is(:hover, :focus-visible) {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  .field-menu-title {
+    margin-top: 0.4375rem;
+    padding: 0.75rem 0.75rem 0.375rem;
+    border-top: 1px solid var(--color-line);
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  /* The entries a link can lead to */
+  .link-search {
+    width: 100%;
+    margin-top: 0.25rem;
+  }
+
+  .link-status {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  .link-status:empty {
+    margin: 0;
+  }
+
+  .link-choices {
+    max-height: 50dvh;
+    margin-top: 0.75rem;
+    overflow: auto;
+  }
+
+  .link-choices button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .link-choices button:hover {
+    background: var(--color-hover);
+  }
+
+  .link-choices svg {
+    flex-shrink: 0;
+    color: var(--color-accent);
+  }
+
+  .link-choices button > span {
+    display: grid;
+    min-width: 0;
+  }
+
+  .link-choices small {
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lore-picture:not(:hover, :focus-within) .lore-picture-tools,
+    .field-editor:not(:hover, :focus-within) .field-picture.is-filled .field-picture-button {
+      opacity: 0;
+    }
+  }
+
+  @media (width < 42.5625rem) {
+    .lore-picture-tools {
+      right: 0.5625rem;
+      bottom: 0.5625rem;
+    }
+
+    .lore-picture-tools button {
+      min-height: 2.125rem;
+    }
+  }
+
+  /* As much room as there is beside the page */
+  @media (width < 51rem) {
+    .lore-fields {
+      margin-inline: -1.25rem;
+      padding-inline: 1.25rem;
+    }
+
+    .field-remove,
+    .field-editor:not(:only-child) > .field-remove {
+      right: -1.25rem;
+      width: 1.375rem;
+      border: 0;
+    }
+
+    .field-remove svg {
+      width: 0.9375rem;
+    }
+  }
+}

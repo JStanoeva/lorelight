@@ -53,8 +53,8 @@ export const PROFILE_TABS: ProfileTab[] = [
     allOwnerNote: "Visitors see only your public lore.",
     ownerEmpty: {
       title: "No lore yet",
-      text: "Write your first entry for one of your projects. New entries stay private until you make them public.",
-      action: { to: "/lore/create", label: "Write a lore entry" },
+      text: "Open one of your projects and write its first entry. New entries stay private until you make them public.",
+      action: { to: "/projects", label: "Go to your projects" },
     },
     visitorEmpty: { title: "No public lore yet", textAfterName: "hasn't shared any lore yet." },
   },
