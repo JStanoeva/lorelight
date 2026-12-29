@@ -3,7 +3,6 @@ import type { FocusEvent, KeyboardEvent, Ref } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
-import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import { folderService } from "../services/folderService.ts";
@@ -12,6 +11,7 @@ import type { ProjectDetails } from "../services/projectService.ts";
 import { filterEntries, formatEntryCount, getFolderEntries } from "../utils/projectContents.ts";
 import FolderNameForm from "./FolderNameForm.tsx";
 import NewMenu from "./NewMenu.tsx";
+import ProjectCover from "./ProjectCover.tsx";
 import SidebarEntry from "./SidebarEntry.tsx";
 import SidebarFolder from "./SidebarFolder.tsx";
 
@@ -135,7 +135,7 @@ export default function ProjectSidebar({
           onClick={onNavigate}
         >
           <span className="ws-sidebar-emblem">
-            <CoverImage src={project.cover_url} seed={project.id} />
+            <ProjectCover project={project} sizes="7rem" />
           </span>
           <span className="ws-sidebar-project-text">
             <span className="ws-sidebar-project-title" {...getTextAttributes(project.title)}>

@@ -8,6 +8,7 @@ export interface ProjectValues {
   title: string;
   description: string;
   cover_url: string;
+  cover_art: string;
   format: string;
   genre: string;
   is_public: boolean;
@@ -16,7 +17,7 @@ export interface ProjectValues {
 // The columns users are allowed to update
 export type ProjectPayload = Pick<
   Tables<"projects">,
-  "title" | "description" | "cover_url" | "format" | "genre" | "is_public"
+  "title" | "description" | "cover_url" | "cover_art" | "format" | "genre" | "is_public"
 >;
 
 // The same limits as the database check constraints
@@ -28,6 +29,7 @@ export const EMPTY_PROJECT_VALUES: ProjectValues = {
   title: "",
   description: "",
   cover_url: "",
+  cover_art: "",
   format: "",
   genre: "",
   is_public: false,
@@ -66,12 +68,13 @@ export function validateProject(values: ProjectValues) {
   return errors;
 }
 
-// Empty optional fields become null: the database rejects "" as a cover link or genre
+// Empty optional fields become null: the database rejects "" as a cover or genre
 export function toProjectPayload(values: ProjectValues): ProjectPayload {
   return {
     title: values.title.trim(),
     description: values.description.trim() || null,
     cover_url: values.cover_url.trim() || null,
+    cover_art: values.cover_art || null,
     format: values.format,
     genre: values.genre || null,
     is_public: values.is_public,
@@ -84,6 +87,7 @@ export function toProjectFormValues(project: ProjectPayload): ProjectValues {
     title: project.title,
     description: project.description ?? "",
     cover_url: project.cover_url ?? "",
+    cover_art: project.cover_art ?? "",
     format: project.format,
     genre: project.genre ?? "",
     is_public: project.is_public,

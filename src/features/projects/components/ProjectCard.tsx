@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import VisibilityBadge from "../../lore/components/VisibilityBadge.tsx";
-import CoverImage from "../../../shared/components/CoverImage.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectSummary } from "../services/projectService.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
+import ProjectCover from "./ProjectCover.tsx";
 
 function formatLoreCount(count: number) {
   if (count === 0) return "No lore yet";
@@ -26,7 +26,7 @@ export default function ProjectCard({ project, showVisibility = false, headingLe
   return (
     <article className="card-interactive flex h-full flex-col">
       <div className="relative aspect-video overflow-hidden border-b border-night-700 bg-night-900">
-        <CoverImage src={project.cover_url} seed={project.id} />
+        <ProjectCover project={project} sizes="(min-width: 640px) 30rem, 120vw" />
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-5">

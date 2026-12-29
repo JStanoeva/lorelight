@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { MouseEvent, SubmitEvent } from "react";
+import type { ChangeEvent, MouseEvent, SubmitEvent } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
@@ -13,6 +13,7 @@ import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
 import { PROJECT_DESCRIPTION_MAX, toProjectPayload, validateProject } from "../utils/projectValidation.ts";
 import type { ProjectPayload, ProjectValues } from "../utils/projectValidation.ts";
+import CoverPicker from "./CoverPicker.tsx";
 
 interface ProjectFormProps {
   initialValues: ProjectValues;
@@ -30,7 +31,7 @@ export default function ProjectForm({
   cancelTo,
   onSubmit,
 }: ProjectFormProps) {
-  const { values, getShownError, handleChange, handleBlur, validateBeforeSubmit } = useForm(
+  const { values, getShownError, handleChange, handleBlur, setValue, validateBeforeSubmit } = useForm(
     initialValues,
     validateProject,
   );
@@ -39,6 +40,12 @@ export default function ProjectForm({
   const [failedAttempts, setFailedAttempts] = useState(0);
   const publicId = useId();
   const publicHintId = useId();
+
+  // A link hides the drawing, so choosing a drawing removes the link
+  function handleCoverChange(event: ChangeEvent<HTMLInputElement>) {
+    handleChange(event);
+    setValue("cover_url", "");
+  }
 
   // A blur error could push this target down before mouseup and lose the click; left button
   // only, so a middle-click on Cancel still opens a new tab
@@ -122,20 +129,6 @@ export default function ProjectForm({
         {...getTextAttributes(values.description)}
       />
 
-      <FormField
-        label="Cover image link (optional)"
-        name="cover_url"
-        type="url"
-        inputMode="url"
-        value={values.cover_url}
-        onChange={handleChange}
-        onBlur={handleBlur}
-        error={getShownError("cover_url")}
-        hint="A link to an image, starting with https://. Without one, your project gets a generated emblem."
-        autoComplete="off"
-        spellCheck={false}
-      />
-
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField
           as="select"
@@ -171,6 +164,26 @@ export default function ProjectForm({
           ))}
         </FormField>
       </div>
+
+      <CoverPicker
+        value={values.cover_url.trim() ? null : values.cover_art}
+        genre={values.genre}
+        onChange={handleCoverChange}
+      />
+
+      <FormField
+        label="Or your own picture (optional)"
+        name="cover_url"
+        type="url"
+        inputMode="url"
+        value={values.cover_url}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        error={getShownError("cover_url")}
+        hint="A link to an image, starting with https://. It takes the drawing's place."
+        autoComplete="off"
+        spellCheck={false}
+      />
 
       <div className="flex items-start gap-3">
         <input

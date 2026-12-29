@@ -79,6 +79,7 @@ describe("toProjectPayload", () => {
       title: "  The Luminous Divide  ",
       description: "   ",
       cover_url: "  https://example.com/cover.png  ",
+      cover_art: "",
       format: "novel",
       genre: "",
       is_public: true,
@@ -88,6 +89,7 @@ describe("toProjectPayload", () => {
       title: "The Luminous Divide",
       description: null,
       cover_url: "https://example.com/cover.png",
+      cover_art: null,
       format: "novel",
       genre: null,
       is_public: true,
@@ -97,7 +99,7 @@ describe("toProjectPayload", () => {
 
 describe("toProjectFormValues", () => {
   it("turns empty database fields into empty text for the edit form", () => {
-    const project = { ...validProject, description: null, cover_url: null, genre: null };
+    const project = { ...validProject, description: null, cover_url: null, cover_art: null, genre: null };
 
     expect(toProjectFormValues(project)).toEqual(validProject);
   });

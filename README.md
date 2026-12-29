@@ -26,7 +26,7 @@
 
 ## ✦ I · Kindle a World
 
-Every world begins as a **Project**. Name it, choose its format (a novel, a tabletop campaign, a video game…) and its genre, and give it a cover, or let Lorelight engrave a sigil for it. Folders keep its lore in order as it grows.
+Every world begins as a **Project**. Name it, choose its format (a novel, a tabletop campaign, a video game…) and its genre, and give it a cover: one of nineteen painted scenes, a picture of your own by link, or simply the one that suits its genre. Folders keep its lore in order as it grows.
 
 ## ✦ II · Write Its Lore
 

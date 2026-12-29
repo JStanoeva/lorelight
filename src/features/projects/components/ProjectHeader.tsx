@@ -1,7 +1,6 @@
 import type { Ref } from "react";
 import { Link } from "react-router";
 import VisibilityBadge from "../../lore/components/VisibilityBadge.tsx";
-import CoverImage from "../../../shared/components/CoverImage.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
@@ -9,6 +8,7 @@ import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import { formatEntryCount } from "../utils/projectContents.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
+import ProjectCover from "./ProjectCover.tsx";
 
 interface ProjectHeaderProps {
   headingRef: Ref<HTMLHeadingElement>;
@@ -24,7 +24,7 @@ export default function ProjectHeader({ headingRef, project, entryCount, isOwner
   return (
     <>
       <div className="ws-banner">
-        <CoverImage src={project.cover_url} seed={project.id} />
+        <ProjectCover project={project} sizes="(min-width: 1024px) 60rem, 110vw" />
       </div>
 
       <header className="ws-head">

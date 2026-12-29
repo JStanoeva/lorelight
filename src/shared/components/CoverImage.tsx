@@ -1,23 +1,20 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
-import ImagePlaceholder from "./ImagePlaceholder.tsx";
 
-interface ImageProps {
+interface CoverImageProps {
   src: string | null;
   alt?: string;
+  // Shown without a link, and when the linked picture can't be loaded
+  placeholder: ReactElement;
 }
 
-// Without its own placeholder, a cover needs a seed to draw one from.
-type CoverImageProps = ImageProps &
-  ({ seed: string; placeholder?: undefined } | { seed?: undefined; placeholder: ReactElement });
-
 // The parent sets the size and must be `relative overflow-hidden`.
-export default function CoverImage({ src, seed, alt = "", placeholder }: CoverImageProps) {
+export default function CoverImage({ src, alt = "", placeholder }: CoverImageProps) {
   // Remembering which address failed gives a new address a fresh try, without an effect.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (!src || failedSrc === src) {
-    return placeholder ?? <ImagePlaceholder seed={seed} />;
+    return placeholder;
   }
 
   return (

@@ -3,7 +3,7 @@ import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import type { ProjectPayload } from "../utils/projectValidation.ts";
 
 const PROJECT_COLUMNS =
-  "id, owner_id, title, description, cover_url, genre, format, is_public, created_at, updated_at";
+  "id, owner_id, title, description, cover_url, cover_art, genre, format, is_public, created_at, updated_at";
 
 // Read from the queries below, so the types always match the columns they select.
 export type ProjectSummary = Awaited<ReturnType<typeof getProjectsByOwner>>[number];
