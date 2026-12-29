@@ -1,4 +1,5 @@
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
+import type { ToggleEvent } from "react";
 import { Link } from "react-router";
 import type { IconName } from "../constants/icons.ts";
 import Icon from "./Icon.tsx";
@@ -25,6 +26,19 @@ export default function ActionsMenu({ label, actions }: ActionsMenuProps) {
   const anchorName = `--menu-${menuId}`;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
+  // The items exist only while it's open, because a project can show hundreds of these menus
+  const [isOpen, setIsOpen] = useState(false);
+
+  function handleBeforeToggle(event: ToggleEvent) {
+    if (event.newState === "open") {
+      setIsOpen(true);
+    }
+  }
+
+  // Only after it has closed: until then the browser gives the focus back from the items
+  function handleToggle(event: ToggleEvent) {
+    setIsOpen(event.newState === "open");
+  }
 
   // Focus goes back to the button first: a dialog that opens next returns it there
   function select(onSelect?: () => void) {
@@ -47,8 +61,16 @@ export default function ActionsMenu({ label, actions }: ActionsMenuProps) {
         <Icon name="more" size={18} />
       </button>
 
-      <ul ref={menuRef} id={menuId} popover="auto" className="actions-menu" style={{ positionAnchor: anchorName }}>
-        {actions.map(({ label: actionLabel, icon, to, onSelect, isDanger }) => (
+      <ul
+        ref={menuRef}
+        id={menuId}
+        popover="auto"
+        className="actions-menu"
+        style={{ positionAnchor: anchorName }}
+        onBeforeToggle={handleBeforeToggle}
+        onToggle={handleToggle}
+      >
+        {isOpen && actions.map(({ label: actionLabel, icon, to, onSelect, isDanger }) => (
           <li key={actionLabel} className={isDanger ? "is-danger" : undefined}>
             {to ? (
               <Link to={to} className="actions-item">

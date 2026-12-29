@@ -7,6 +7,9 @@ import type { CatalogFilters } from "../utils/catalogFilters.ts";
 import type { LorePayload } from "../utils/loreValidation.ts";
 import { toSearchTerm } from "../utils/searchTerm.ts";
 
+// A project's own list also knows the places its writer gave the entries
+const PROJECT_LORE_COLUMNS = `${LORE_LIST_COLUMNS}, position` as const;
+
 export interface PublicLoreQuery extends Partial<CatalogFilters> {
   limit?: number;
 }
@@ -75,7 +78,7 @@ async function getLoreByProject(projectId: string | null | undefined) {
 
   const { data, error } = await supabase
     .from("lore_entries")
-    .select(LORE_LIST_COLUMNS)
+    .select(PROJECT_LORE_COLUMNS)
     .eq("project_id", projectId);
 
   if (error) {
@@ -172,6 +175,55 @@ async function updateLore(id: string, payload: LorePayload) {
   return data;
 }
 
+// Returns the saved entry, or null like updateLore
+async function renameLore(id: string, title: string) {
+  if (!isValidUuid(id)) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("lore_entries")
+    .update({ title })
+    .eq("id", id)
+    .select(PROJECT_LORE_COLUMNS)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+// It stands last in the new folder. Returns the saved entry, or null like updateLore
+async function moveLore(id: string, folderId: string | null) {
+  if (!isValidUuid(id)) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("lore_entries")
+    .update({ folder_id: folderId, position: null })
+    .eq("id", id)
+    .select(PROJECT_LORE_COLUMNS)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+// Always all the project's lore: the places count from 1
+async function setLoreOrder(projectId: string, loreIds: string[]) {
+  const { error } = await supabase.rpc("set_lore_order", { project_id: projectId, lore_ids: loreIds });
+
+  if (error) {
+    throw error;
+  }
+}
+
 // The database also deletes the entry's appreciations and Constellation saves.
 // Returns null when nothing was deleted: the entry doesn't exist or isn't the user's.
 async function deleteLore(id: string) {
@@ -200,5 +252,8 @@ export const loreService = {
   getLoreByAuthor,
   createLore,
   updateLore,
+  renameLore,
+  moveLore,
+  setLoreOrder,
   deleteLore,
 };

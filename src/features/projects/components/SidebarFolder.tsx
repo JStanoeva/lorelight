@@ -1,39 +1,42 @@
-import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useState } from "react";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
-import ActionsMenu from "../../../shared/components/ActionsMenu.tsx";
 import type { MenuAction } from "../../../shared/components/ActionsMenu.tsx";
-import ConfirmDialog from "../../../shared/components/ConfirmDialog.tsx";
 import WriterText from "../../../shared/components/WriterText.tsx";
-import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import { folderService } from "../services/folderService.ts";
+import type { OpenFolders } from "../hooks/useOpenFolders.ts";
+import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
 import type { LoreFolder } from "../services/folderService.ts";
-import { MAX_FOLDER_LEVELS } from "../utils/folderValidation.ts";
-import { getNewEntryPath } from "../utils/projectContents.ts";
+import { canPlaceFolder } from "../utils/arrangement.ts";
+import { isFolderNameTaken, MAX_FOLDER_LEVELS, validateFolderName } from "../utils/folderValidation.ts";
+import {
+  getFolderLabel,
+  getFoldersInOrder,
+  getNewEntryPath,
+  isArranged,
+  sortFolders,
+} from "../utils/projectContents.ts";
 import type { FolderNode } from "../utils/projectContents.ts";
-import FolderNameForm from "./FolderNameForm.tsx";
+import DeleteFolderDialog from "./DeleteFolderDialog.tsx";
 import FolderToggle from "./FolderToggle.tsx";
+import MoveDialog from "./MoveDialog.tsx";
+import type { MovePlace } from "./MoveDialog.tsx";
+import NameForm from "./NameForm.tsx";
 import SidebarEntry from "./SidebarEntry.tsx";
+import SidebarRow from "./SidebarRow.tsx";
 
-function getDeleteFolderText(entryCount: number, hasSubfolders: boolean) {
-  if (entryCount === 0 && !hasSubfolders) {
-    return "The folder is empty.";
-  }
-
-  const sentences = [];
-  if (entryCount > 0) {
-    sentences.push(
-      entryCount === 1
-        ? "The entry directly in it moves to Unfiled."
-        : `The ${entryCount} entries directly in it move to Unfiled.`,
-    );
-  }
-  if (hasSubfolders) {
-    sentences.push(
-      "Its subfolders move up one level with everything in them. If a name is taken there, the folder gets a number.",
-    );
-  }
-  return [...sentences, "No lore is deleted."].join(" ");
+// The top level and every folder with room for this one
+function getFolderPlaces(folders: LoreFolder[], folder: LoreFolder): MovePlace[] {
+  return [null, ...getFoldersInOrder(folders).map(({ id }) => id)]
+    .filter((id) => id !== folder.parent_id && canPlaceFolder(folders, folder.id, id))
+    .map((id) => ({
+      id,
+      name: getFolderLabel(folders, id) || "Project level",
+      icon: id ? "folder" : "book",
+      isNameTaken: isFolderNameTaken(
+        folder.name,
+        folders.filter((item) => item.parent_id === id),
+        folder.id,
+      ),
+    }));
 }
 
 interface SidebarFolderProps {
@@ -44,11 +47,9 @@ interface SidebarFolderProps {
   isOwner: boolean;
   isSearching: boolean;
   activeEntryId?: string;
-  openIds: string[];
-  onToggle: (folderId: string) => void;
-  onCreateFolder: (name: string, parentId: string) => Promise<void>;
-  onFolderSaved: (folder: LoreFolder) => void;
-  onFolderDeleted: (folder: LoreFolder) => void;
+  openFolders: OpenFolders;
+  editing: ProjectEditing;
+  onCreateFolder: (parentId: string) => void;
 }
 
 // Draws itself again for every folder inside it. `node` holds what's shown now (a search hides
@@ -62,132 +63,95 @@ export default function SidebarFolder(props: SidebarFolderProps) {
     isOwner,
     isSearching,
     activeEntryId,
-    openIds,
-    onToggle,
+    openFolders,
+    editing,
     onCreateFolder,
-    onFolderSaved,
-    onFolderDeleted,
   } = props;
   const { folder } = node;
+  const { openForm } = editing;
 
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [openDialog, setOpenDialog] = useState<"move" | "delete" | null>(null);
 
   const listId = `ws-folder-${folder.id}`;
-  const isOpen = openIds.includes(folder.id);
-  const isExpanded = isOpen || isSearching;
-  const siblings = folders.filter((item) => item.parent_id === folder.parent_id);
+  const isExpanded = openFolders.openIds.includes(folder.id) || isSearching;
+  const isCreating = isOwner && openForm?.type === "create" && openForm.parentId === folder.id;
   const subfolders = folders.filter((item) => item.parent_id === folder.id);
+  const siblings = sortFolders(folders.filter((item) => item.parent_id === folder.parent_id));
 
-  async function handleRename(name: string) {
-    const renamed = await folderService.renameFolder(folder.id, name);
-
-    if (!renamed) {
-      return "This folder no longer exists.";
-    }
-
-    onFolderSaved(renamed);
-    closeRename();
-  }
-
-  // The row replaces the form again; flushSync renders it first, so it can take focus
-  function closeRename() {
-    flushSync(() => setIsRenaming(false));
-    toggleRef.current?.focus();
-  }
-
-  function openCreate() {
-    if (!isOpen) {
-      onToggle(folder.id);
-    }
-    setIsCreating(true);
-  }
-
-  async function handleCreate(name: string) {
-    await onCreateFolder(name, folder.id);
-    setIsCreating(false);
-  }
-
-  function closeCreate() {
-    setIsCreating(false);
-    toggleRef.current?.focus();
-  }
-
-  function openDelete() {
-    setDeleteError("");
-    setIsDeleteOpen(true);
-  }
-
-  async function handleDelete() {
-    setIsDeleting(true);
-    setDeleteError("");
-
-    try {
-      const deleted = await folderService.deleteFolder(folder.id);
-
-      if (!deleted) {
-        setDeleteError("This folder no longer exists.");
-        setIsDeleting(false);
-        return;
-      }
-
-      // The folder leaves the list, so this component (and the dialog) disappear
-      onFolderDeleted(folder);
-    } catch (error) {
-      setDeleteError(getErrorMessage(error));
-      setIsDeleting(false);
-    }
-  }
+  // A search shows only some of them, so there's no place to move to
+  const index = siblings.indexOf(folder);
+  const previous = isSearching ? undefined : siblings[index - 1];
+  const next = isSearching ? undefined : siblings[index + 1];
 
   const actions: MenuAction[] = [
     { label: "New lore entry", icon: "plus", to: getNewEntryPath(folder.project_id, folder.id) },
-    ...(level < MAX_FOLDER_LEVELS
-      ? [{ label: "New subfolder", icon: "newFolder", onSelect: openCreate } satisfies MenuAction]
-      : []),
-    { label: "Rename", icon: "pencil", onSelect: () => setIsRenaming(true) },
-    { label: "Delete folder", icon: "trash", onSelect: openDelete, isDanger: true },
   ];
+  if (level < MAX_FOLDER_LEVELS) {
+    actions.push({ label: "New subfolder", icon: "newFolder", onSelect: () => onCreateFolder(folder.id) });
+  }
+  actions.push({ label: "Rename", icon: "pencil", onSelect: () => editing.openRename(folder.id) });
+  if (folders.length > 1) {
+    actions.push({ label: "Move to…", icon: "move", onSelect: () => setOpenDialog("move") });
+  }
+  if (previous) {
+    actions.push({
+      label: "Move up",
+      icon: "arrowUp",
+      onSelect: () => editing.arrangeFolder(folder.id, previous.id, false),
+    });
+  }
+  if (next) {
+    actions.push({
+      label: "Move down",
+      icon: "arrowDown",
+      onSelect: () => editing.arrangeFolder(folder.id, next.id, true),
+    });
+  }
+  if (isArranged(folders)) {
+    actions.push({
+      label: "Sort folders A–Z",
+      icon: "sort",
+      onSelect: () => editing.sortFoldersByName(folder.id),
+    });
+  }
+  actions.push({ label: "Delete folder", icon: "trash", onSelect: () => setOpenDialog("delete"), isDanger: true });
+
+  const places = openDialog === "move" ? getFolderPlaces(folders, folder) : [];
 
   return (
     <li className="ws-branch">
-      {isRenaming ? (
-        <FolderNameForm
-          label={`New name for the folder ${folder.name}`}
-          initialName={folder.name}
-          siblings={siblings}
-          folderId={folder.id}
-          onSave={handleRename}
-          onCancel={closeRename}
-          onLeave={() => setIsRenaming(false)}
+      <SidebarRow
+        id={folder.id}
+        label={`the folder ${folder.name}`}
+        name={folder.name}
+        icon="folder"
+        isOwner={isOwner}
+        actions={actions}
+        editing={editing}
+        validate={(name) => validateFolderName(name, siblings, folder.id)}
+        onRename={(name) => editing.renameFolder(folder.id, name)}
+      >
+        <FolderToggle
+          id={`ws-${folder.id}`}
+          name={folder.name}
+          icon="folder"
+          entryCount={node.entryCount}
+          isExpanded={isExpanded}
+          listId={listId}
+          onToggle={() => openFolders.toggle(folder.id)}
         />
-      ) : (
-        <div className="ws-row">
-          <FolderToggle
-            ref={toggleRef}
-            name={folder.name}
-            icon="folder"
-            entryCount={node.entryCount}
-            isExpanded={isExpanded}
-            listId={listId}
-            onToggle={() => onToggle(folder.id)}
-          />
-          {isOwner && <ActionsMenu label={`Actions for the folder ${folder.name}`} actions={actions} />}
-        </div>
-      )}
+      </SidebarRow>
 
       <ul id={listId} className={level === 1 ? undefined : "ws-nested"} hidden={!isExpanded}>
         {isCreating && (
           <li className="ws-branch ws-nested">
-            <FolderNameForm
+            <NameForm
               label={`Name of the new folder in ${folder.name}`}
-              siblings={subfolders}
-              onSave={handleCreate}
-              onCancel={closeCreate}
-              onLeave={() => setIsCreating(false)}
+              icon="folder"
+              validate={(name) => validateFolderName(name, subfolders)}
+              onSave={(name) => editing.createFolder(name, folder.id)}
+              onCancel={editing.cancelForm}
+              onLeave={editing.closeForm}
             />
           </li>
         )}
@@ -197,7 +161,16 @@ export default function SidebarFolder(props: SidebarFolderProps) {
         ))}
 
         {node.entries.map((entry) => (
-          <SidebarEntry key={entry.id} entry={entry} isActive={entry.id === activeEntryId} />
+          <SidebarEntry
+            key={entry.id}
+            entry={entry}
+            siblings={node.entries}
+            folders={folders}
+            isActive={entry.id === activeEntryId}
+            isOwner={isOwner}
+            isSearching={isSearching}
+            editing={editing}
+          />
         ))}
 
         {!isCreating && node.subfolders.length === 0 && node.entries.length === 0 && (
@@ -205,21 +178,25 @@ export default function SidebarFolder(props: SidebarFolderProps) {
         )}
       </ul>
 
-      {isDeleteOpen && (
-        <ConfirmDialog
-          isOpen
-          title={<>Delete the folder "<WriterText text={folder.name} />"?</>}
-          error={deleteError}
-          confirmLabel="Delete folder"
-          isPending={isDeleting}
-          onConfirm={handleDelete}
-          onCancel={() => setIsDeleteOpen(false)}
+      {isOwner && openDialog === "move" && (
+        <MoveDialog
+          title="Move folder"
+          places={places}
+          onMove={(parentId) => editing.moveFolder(folder.id, parentId)}
+          onClose={() => setOpenDialog(null)}
         >
-          {getDeleteFolderText(
-            projectEntries.filter((entry) => entry.folder_id === folder.id).length,
-            subfolders.length > 0,
-          )}
-        </ConfirmDialog>
+          {places.length > 0 ? "Choose a new place for" : "There's no other place for"}{" "}
+          <WriterText text={folder.name} /> and everything in it. Folders can be {MAX_FOLDER_LEVELS} levels deep.
+        </MoveDialog>
+      )}
+      {isOwner && openDialog === "delete" && (
+        <DeleteFolderDialog
+          name={folder.name}
+          entryCount={projectEntries.filter((entry) => entry.folder_id === folder.id).length}
+          hasSubfolders={subfolders.length > 0}
+          onDelete={() => editing.deleteFolder(folder)}
+          onCancel={() => setOpenDialog(null)}
+        />
       )}
     </li>
   );

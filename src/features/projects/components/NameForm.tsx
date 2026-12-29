@@ -1,33 +1,33 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent, SubmitEvent } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
+import type { IconName } from "../../../shared/constants/icons.ts";
 import { cleanText } from "../../../shared/utils/cleanText.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
-import type { LoreFolder } from "../services/folderService.ts";
-import { getFolderErrorMessage, validateFolderName } from "../utils/folderValidation.ts";
 
-interface FolderNameFormProps {
+interface NameFormProps {
   label: string;
+  icon: IconName;
   initialName?: string;
-  // The folders it stands next to
-  siblings: LoreFolder[];
-  folderId?: string | null;
+  // Both answer with a message to show, or with nothing when the name is fine or saved
+  validate: (name: string) => string;
   onSave: (name: string) => Promise<string | void>;
   onCancel: () => void;
   onLeave: () => void;
 }
 
-// onSave(name) may return an error message to show; on success the parent closes the form.
-// onCancel: Escape or the ✕. onLeave: a click elsewhere, which has already moved the focus.
-export default function FolderNameForm({
+// A name written right in its row. Once it's saved, the parent closes the form.
+// onCancel: Escape, the ✕, or nothing changed. onLeave: a click elsewhere, which has already
+// moved the focus.
+export default function NameForm({
   label,
+  icon,
   initialName = "",
-  siblings,
-  folderId = null,
+  validate,
   onSave,
   onCancel,
   onLeave,
-}: FolderNameFormProps) {
+}: NameFormProps) {
   const [name, setName] = useState(initialName);
   const [error, setError] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -69,7 +69,7 @@ export default function FolderNameForm({
     setError("");
   }
 
-  // ?. because the form may be gone: a link was followed while the folder was saving
+  // ?. because the form may be gone: a link was followed while the name was saving
   function showError(message: string) {
     setError(message);
     setFailedAttempts((count) => count + 1);
@@ -84,21 +84,22 @@ export default function FolderNameForm({
       return;
     }
 
-    const message = validateFolderName(name, siblings, folderId);
-    if (message) {
-      showError(message);
+    const nameError = validate(name);
+    if (nameError) {
+      showError(nameError);
+      return;
+    }
+
+    // Saving the same name would still count as an edit
+    if (cleanText(name) === initialName) {
+      onCancel();
       return;
     }
 
     setIsPending(true);
-
-    try {
-      const saveMessage = await onSave(cleanText(name));
-      if (saveMessage) {
-        showError(saveMessage);
-      }
-    } catch (saveError) {
-      showError(getFolderErrorMessage(saveError));
+    const saveError = await onSave(cleanText(name));
+    if (saveError) {
+      showError(saveError);
     }
   }
 
@@ -117,11 +118,11 @@ export default function FolderNameForm({
         onSubmit={handleSubmit}
         onKeyDown={handleKeyDown}
       >
-        <Icon name="folder" size={17} />
+        <Icon name={icon} size={17} />
         <input
           ref={inputRef}
           aria-label={label}
-          placeholder="Folder name"
+          placeholder="Name"
           value={name}
           onChange={handleChange}
           readOnly={isPending}
@@ -129,13 +130,14 @@ export default function FolderNameForm({
           aria-describedby={error ? errorId : undefined}
           autoComplete="off"
           {...getTextAttributes(name)}
-          // Opened by a click on "New folder" or "Rename folder", so typing can start right away
+          // Opened by "New folder", "Rename" or F2, so typing can start right away
           autoFocus
+          onFocus={(event) => event.target.select()}
         />
         {/* aria-disabled, not disabled: a disabled button would drop keyboard focus to the page */}
         <button
           type="submit"
-          aria-label="Save folder"
+          aria-label="Save name"
           aria-disabled={isPending || undefined}
         >
           <Icon name="check" />
@@ -146,7 +148,7 @@ export default function FolderNameForm({
       </form>
       {/* Always rendered, so screen readers notice when its text changes */}
       <p role="status" className="sr-only">
-        {isPending ? "Saving the folder…" : ""}
+        {isPending ? "Saving the name…" : ""}
       </p>
       {/* A new key per failure, so the same message is announced again */}
       {error && (

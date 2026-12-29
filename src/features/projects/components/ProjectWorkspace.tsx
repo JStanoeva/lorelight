@@ -1,12 +1,15 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs.tsx";
 import type { Crumb } from "../../../shared/components/Breadcrumbs.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
+import { useOpenFolders } from "../hooks/useOpenFolders.ts";
+import type { ProjectData } from "../hooks/useProject.ts";
+import { useProjectEditing } from "../hooks/useProjectEditing.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import DeleteProjectDialog from "./DeleteProjectDialog.tsx";
@@ -21,8 +24,9 @@ interface ProjectWorkspaceProps {
   isOwner: boolean;
   activeEntryId?: string;
   onOrderChange: (order: EntryOrder) => void;
-  onFolderSaved: (folder: LoreFolder) => void;
-  onFolderDeleted: (folderId: string) => void;
+  // Both change what's loaded without loading it again
+  onProjectChange: (updater: (data: ProjectData) => ProjectData) => void;
+  onEntryChange: (updater: (entry: LoreDetails) => LoreDetails) => void;
   children: ReactNode;
 }
 
@@ -36,14 +40,27 @@ export default function ProjectWorkspace({
   isOwner,
   activeEntryId,
   onOrderChange,
-  onFolderSaved,
-  onFolderDeleted,
+  onProjectChange,
+  onEntryChange,
   children,
 }: ProjectWorkspaceProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [sidebar, setSidebar] = useViewChoice("sidebar", ["open", "closed"]);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const openFolders = useOpenFolders(folders, entries, activeEntryId);
+  const editing = useProjectEditing({
+    project,
+    folders,
+    entries,
+    order,
+    activeEntryId,
+    onOrderChange,
+    onProjectChange,
+    onEntryChange,
+    onReveal: openFolders.reveal,
+  });
+  const { openForm, waitingId, problem, arrival } = editing;
 
   // The contents are open only on the page they were opened on, so a followed link closes them.
   // Reset during render (no effect needed), so coming back to that page doesn't open them again.
@@ -99,23 +116,35 @@ export default function ProjectWorkspace({
       </button>
 
       <div className="ws-body">
-        {/* A new key per project: another project starts with its own folders and no search */}
         <ProjectSidebar
-          key={project.id}
           project={project}
           folders={folders}
           entries={entries}
           order={order}
           isOwner={isOwner}
           activeEntryId={activeEntryId}
+          openFolders={openFolders}
+          editing={editing}
           onOrderChange={onOrderChange}
-          onFolderSaved={onFolderSaved}
-          onFolderDeleted={onFolderDeleted}
           onDeleteProject={() => setIsDeleteOpen(true)}
         />
 
         <div className="ws-main">{children}</div>
       </div>
+
+      {/* A move from a menu has no form or dialog to show a problem in */}
+      {problem && (
+        <div role="alert" className="ws-problem">
+          {problem}
+          <button type="button" aria-label="Close this message" onClick={editing.clearProblem}>
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+      {/* Always rendered, so changes are noticed; a new key says the same words again */}
+      <p role="status" className="sr-only">
+        {waitingId && !openForm ? "Saving…" : <span key={arrival.count}>{arrival.message}</span>}
+      </p>
 
       {/* isOwner too, so it disappears if the user logs out (e.g. in another tab) */}
       {isOwner && isDeleteOpen && (

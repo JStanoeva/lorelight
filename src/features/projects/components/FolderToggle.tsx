@@ -1,10 +1,9 @@
-import type { Ref } from "react";
 import type { IconName } from "../../../shared/constants/icons.ts";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 
 interface FolderToggleProps {
-  ref?: Ref<HTMLButtonElement>;
+  id?: string;
   name: string;
   icon: IconName;
   entryCount: number;
@@ -14,7 +13,7 @@ interface FolderToggleProps {
 }
 
 export default function FolderToggle({
-  ref,
+  id,
   name,
   icon,
   entryCount,
@@ -24,7 +23,7 @@ export default function FolderToggle({
 }: FolderToggleProps) {
   return (
     <button
-      ref={ref}
+      id={id}
       type="button"
       className="ws-folder"
       aria-expanded={isExpanded}

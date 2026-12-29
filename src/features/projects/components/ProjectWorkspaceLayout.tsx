@@ -6,9 +6,7 @@ import { useRetryFocus } from "../../profile/hooks/useRetryFocus.ts";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useProject } from "../hooks/useProject.ts";
-import { folderService } from "../services/folderService.ts";
-import type { LoreFolder } from "../services/folderService.ts";
-import { sortEntries, withoutFolder, withSavedFolder } from "../utils/projectContents.ts";
+import { isArranged, sortEntries } from "../utils/projectContents.ts";
 import ProjectWorkspace from "./ProjectWorkspace.tsx";
 
 // What the pages inside the layout get from useOutletContext()
@@ -43,9 +41,15 @@ export default function ProjectWorkspaceLayout() {
   }
 
   const loadedProject = useProject(projectId);
-  const [order, setOrder] = useViewChoice<EntryOrder>(`lore-order-${projectId}`, ["created", "name", "category"]);
+  // Lore the writer has arranged opens that way, until the viewer chooses another order
+  const [order, setOrder] = useViewChoice<EntryOrder>(
+    `lore-order-${projectId}`,
+    isArranged(loadedProject.entries)
+      ? ["manual", "created", "name", "category"]
+      : ["created", "name", "category", "manual"],
+  );
   const projectState = { ...loadedProject, entries: sortEntries(loadedProject.entries, order) };
-  const { project, entries, folders, updateData } = projectState;
+  const { project, entries, folders } = projectState;
 
   // The project stays loaded between these pages, and so would its error: opening another page
   // tries again once
@@ -55,24 +59,6 @@ export default function ProjectWorkspaceLayout() {
     setLastPageId(pageId);
     if (projectState.error) {
       projectState.refetch();
-    }
-  }
-
-  function handleFolderSaved(savedFolder: LoreFolder) {
-    updateData((data) => withSavedFolder(data, savedFolder));
-  }
-
-  async function handleFolderDeleted(folderId: string) {
-    updateData((data) => withoutFolder(data, folderId));
-
-    // Its subfolders moved up, and the database may have numbered one whose name was taken there
-    if (project && folders.some((folder) => folder.parent_id === folderId)) {
-      try {
-        const savedFolders = await folderService.getFoldersByProject(project.id);
-        updateData((data) => ({ ...data, folders: savedFolders }));
-      } catch {
-        // Only that number is missing until the project is loaded again
-      }
     }
   }
 
@@ -112,7 +98,9 @@ export default function ProjectWorkspaceLayout() {
 
   if (project && isWorkspaceShown) {
     return (
+      // A new key per project: another one starts with its own open folders and no search
       <ProjectWorkspace
+        key={project.id}
         project={project}
         folders={folders}
         entries={entries}
@@ -121,8 +109,8 @@ export default function ProjectWorkspaceLayout() {
         // openEntryId highlights the row while the entry is still loading
         activeEntryId={entry?.id ?? openEntryId}
         onOrderChange={setOrder}
-        onFolderSaved={handleFolderSaved}
-        onFolderDeleted={handleFolderDeleted}
+        onProjectChange={projectState.updateData}
+        onEntryChange={entryState.updateData}
       >
         <Outlet context={outletContext} />
       </ProjectWorkspace>

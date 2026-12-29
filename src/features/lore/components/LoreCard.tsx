@@ -11,7 +11,7 @@ import "../styles/lore-card.css";
 const VISIBLE_TAGS = 3;
 
 // Each list loads its own extras
-export interface LoreCardEntry extends ProjectLoreEntry {
+export interface LoreCardEntry extends Omit<ProjectLoreEntry, "position"> {
   appreciation_count: number;
   author?: { display_name: string } | null;
   project?: { title: string; is_public?: boolean } | null;

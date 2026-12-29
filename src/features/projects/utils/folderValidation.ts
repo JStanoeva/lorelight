@@ -15,6 +15,11 @@ export const MAX_FOLDER_LEVELS = 3;
 
 const DUPLICATE_MESSAGE = "There's already a folder with that name here.";
 
+export function isFolderNameTaken(name: string, siblings: NamedFolder[], folderId: string | null = null) {
+  const lowerName = cleanText(name).toLowerCase();
+  return siblings.some((folder) => folder.id !== folderId && cleanText(folder.name).toLowerCase() === lowerName);
+}
+
 // `siblings` are the folders it stands next to. `folderId` is the folder being renamed (null when
 // creating), so it may keep its own name.
 export function validateFolderName(name: string, siblings: NamedFolder[], folderId: string | null = null) {
@@ -28,12 +33,11 @@ export function validateFolderName(name: string, siblings: NamedFolder[], folder
     return `Folder names can be at most ${FOLDER_NAME_MAX} characters.`;
   }
 
-  const lowerName = cleanName.toLowerCase();
-  if (lowerName === "unfiled") {
+  if (cleanName.toLowerCase() === "unfiled") {
     return "Unfiled is the place for entries without a folder. Choose another name.";
   }
 
-  if (siblings.some((folder) => folder.id !== folderId && cleanText(folder.name).toLowerCase() === lowerName)) {
+  if (isFolderNameTaken(cleanName, siblings, folderId)) {
     return DUPLICATE_MESSAGE;
   }
 
@@ -48,7 +52,7 @@ export function getFolderErrorMessage(error: unknown) {
     case "23505":
       return DUPLICATE_MESSAGE;
     case "23503":
-      return "The folder around it no longer exists.";
+      return "That folder no longer exists.";
     default:
       return folderError?.details === "lore_folders_place"
         ? `Folders can be ${MAX_FOLDER_LEVELS} levels deep.`

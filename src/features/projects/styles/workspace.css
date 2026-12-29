@@ -67,6 +67,10 @@
     background: var(--color-hover);
   }
 
+  .ws-row.is-waiting {
+    opacity: 0.55;
+  }
+
   .ws-row.is-active {
     background: var(--color-wash);
     font-weight: 600;
@@ -294,6 +298,78 @@
     color: var(--color-danger);
   }
 
+  .move-places {
+    max-height: 50dvh;
+    margin-top: 1rem;
+    overflow: auto;
+  }
+
+  .move-places button {
+    display: flex;
+    align-items: center;
+    gap: 0.6875rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5625rem 0.75rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    font-size: 0.9375rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .move-places button:enabled:hover {
+    background: var(--color-hover);
+  }
+
+  .move-places button:disabled {
+    color: var(--color-muted);
+  }
+
+  .move-places button[aria-current] {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  .move-places[aria-busy] {
+    opacity: 0.55;
+  }
+
+  .move-places svg {
+    flex-shrink: 0;
+  }
+
+  .ws-problem {
+    position: fixed;
+    bottom: 1.375rem;
+    left: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: 90vw;
+    padding: 0.375rem 0.5rem 0.375rem 1.25rem;
+    border-radius: 0.625rem;
+    background: var(--color-ink);
+    box-shadow: var(--shadow-dialog);
+    font-size: 0.875rem;
+    color: var(--color-page);
+    translate: -50%;
+  }
+
+  .ws-problem button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.375rem;
+    outline-color: currentColor;
+    outline-offset: -4px;
+  }
+
   /* The project's own page */
 
   .ws-banner {
@@ -449,6 +525,13 @@
     .ws.is-closed .ws-main {
       max-width: 55.3125rem;
       margin-inline: auto;
+    }
+  }
+
+  /* With a mouse, an entry's menu shows when it's needed */
+  @media (hover: hover) and (pointer: fine) and (width >= 51rem) {
+    .ws-entry-row:not(:hover, :focus-within, :has(:popover-open)) .actions-button {
+      opacity: 0;
     }
   }
 

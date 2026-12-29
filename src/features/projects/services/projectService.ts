@@ -101,6 +101,26 @@ async function updateProject(id: string, payload: ProjectPayload) {
   return data;
 }
 
+// Returns null like updateProject
+async function renameProject(id: string, title: string) {
+  if (!isValidUuid(id)) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("projects")
+    .update({ title })
+    .eq("id", id)
+    .select("title, updated_at")
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
 // The database also deletes its folders and lore. Returns null when nothing was deleted: the
 // project doesn't exist or isn't the user's
 async function deleteProject(id: string) {
@@ -152,6 +172,7 @@ export const projectService = {
   getProjectById,
   createProject,
   updateProject,
+  renameProject,
   deleteProject,
   moveLoreAndDeleteProject,
 };

@@ -14,8 +14,17 @@ export interface FolderNode {
   entryCount: number;
 }
 
+// What the writer arranged comes first. Without a place, new things stand last.
+function comparePlaces(a: { position: number | null }, b: { position: number | null }) {
+  return (a.position ?? Infinity) - (b.position ?? Infinity) || 0;
+}
+
+export function isArranged(items: { position: number | null }[]) {
+  return items.some((item) => item.position !== null);
+}
+
 export function sortFolders(folders: LoreFolder[]) {
-  return folders.toSorted((a, b) => compareNames(a.name, b.name));
+  return folders.toSorted((a, b) => comparePlaces(a, b) || compareNames(a.name, b.name));
 }
 
 // Folders inside folders, and the entries that stand in none of them. A folder or an entry whose
@@ -77,7 +86,9 @@ export function sortEntries(entries: ProjectLoreEntry[], order: EntryOrder) {
   const byCategory = (a: ProjectLoreEntry, b: ProjectLoreEntry) =>
     compareNames(getCategory(a.category).label, getCategory(b.category).label) || byName(a, b);
 
-  return entries.toSorted({ created: byDate, name: byName, category: byCategory }[order]);
+  const byPlace = (a: ProjectLoreEntry, b: ProjectLoreEntry) => comparePlaces(a, b) || byDate(a, b);
+
+  return entries.toSorted({ created: byDate, name: byName, category: byCategory, manual: byPlace }[order]);
 }
 
 // Looks in titles, tags and the names of the folders
@@ -100,6 +111,33 @@ export function withSavedFolder(data: ProjectData, savedFolder: LoreFolder): Pro
   return {
     ...data,
     folders: [...data.folders.filter((folder) => folder.id !== savedFolder.id), savedFolder],
+  };
+}
+
+export function withSavedEntry(data: ProjectData, savedEntry: ProjectLoreEntry): ProjectData {
+  return {
+    ...data,
+    entries: data.entries.map((entry) => (entry.id === savedEntry.id ? savedEntry : entry)),
+  };
+}
+
+// Like the database's set_lore_order: the places count from 1
+export function withEntryOrder(data: ProjectData, entryIds: string[]): ProjectData {
+  const places = new Map(entryIds.map((id, index) => [id, index + 1]));
+
+  return {
+    ...data,
+    entries: data.entries.map((entry) => ({ ...entry, position: places.get(entry.id) ?? entry.position })),
+  };
+}
+
+// Like set_folder_order: a folder that isn't listed loses its place, so [] means "by name"
+export function withFolderOrder(data: ProjectData, folderIds: string[]): ProjectData {
+  const places = new Map(folderIds.map((id, index) => [id, index + 1]));
+
+  return {
+    ...data,
+    folders: data.folders.map((folder) => ({ ...folder, position: places.get(folder.id) ?? null })),
   };
 }
 

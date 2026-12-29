@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from "react";
-import type { KeyboardEvent, ReactNode, SyntheticEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import ButtonLabel from "./ButtonLabel.tsx";
+import Dialog from "./Dialog.tsx";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -29,42 +29,10 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
-
-  // A native <dialog> opens and closes through its own methods, so this keeps it in sync
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
-    }
-
-    if (isOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [isOpen]);
-
-  // Escape fires the native "cancel" event; keep the dialog open while a request is running.
-  function handleEscape(event: SyntheticEvent) {
-    if (isPending) {
-      event.preventDefault();
-    }
-  }
-
-  // Escape belongs to this dialog only, not to a drawer or menu the dialog sits in
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-    }
-  }
-
   // Closing through the dialog itself lets the browser give focus back to the button that
   // opened it; the "close" event then calls onCancel.
-  function handleCancelClick() {
-    dialogRef.current?.close();
+  function handleCancelClick(event: MouseEvent<HTMLButtonElement>) {
+    event.currentTarget.closest("dialog")?.close();
   }
 
   function handleConfirmClick() {
@@ -75,21 +43,7 @@ export default function ConfirmDialog({
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      onCancel={handleEscape}
-      onClose={onCancel}
-      onKeyDown={handleKeyDown}
-      className="dialog"
-    >
-      <h2 id={titleId} className="text-[1.75rem] wrap-anywhere">
-        {title}
-      </h2>
-      <div id={descriptionId} className="mt-3">
-        {children}
-      </div>
+    <Dialog isOpen={isOpen} title={title} description={children} isPending={isPending} onClose={onCancel}>
       {error && (
         <p role="alert" className="alert-error mt-4 text-sm">
           {error}
@@ -116,6 +70,6 @@ export default function ConfirmDialog({
       <p role="status" className="sr-only">
         {isPending ? pendingLabel : ""}
       </p>
-    </dialog>
+    </Dialog>
   );
 }

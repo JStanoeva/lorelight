@@ -7,8 +7,12 @@ import {
   getFoldersInOrder,
   getFolderTree,
   getNewEntryPath,
+  isArranged,
   sortEntries,
+  withEntryOrder,
+  withFolderOrder,
   withoutFolder,
+  withSavedEntry,
   withSavedFolder,
 } from "./projectContents.ts";
 import type { FolderNode } from "./projectContents.ts";
@@ -16,7 +20,7 @@ import type { FolderNode } from "./projectContents.ts";
 const DATE = "2026-01-01T00:00:00+00:00";
 
 function makeFolder(id: string, name: string, parentId: string | null = null): LoreFolder {
-  return { id, name, parent_id: parentId, project_id: "p1", created_at: DATE, updated_at: DATE };
+  return { id, name, parent_id: parentId, position: null, project_id: "p1", created_at: DATE, updated_at: DATE };
 }
 
 function makeEntry(id: string, title: string, changes: Partial<ProjectLoreEntry> = {}): ProjectLoreEntry {
@@ -31,6 +35,7 @@ function makeEntry(id: string, title: string, changes: Partial<ProjectLoreEntry>
     tags: [],
     image_url: null,
     is_public: false,
+    position: null,
     created_at: DATE,
     updated_at: DATE,
     ...changes,
@@ -121,6 +126,14 @@ describe("sortEntries", () => {
     expect(getIds(sortEntries(lore, "category"))).toEqual(["a", "b", "c", "d"]);
   });
 
+  it("keeps the writer's own order, with new entries last", () => {
+    const placed = lore.map((entry) => ({ ...entry, position: { b: 1, c: 2 }[entry.id] ?? null }));
+
+    expect(getIds(sortEntries(placed, "manual"))).toEqual(["b", "c", "d", "a"]);
+    expect(getIds(sortEntries(lore, "manual"))).toEqual(getIds(sortEntries(lore, "created")));
+    expect([isArranged(placed), isArranged(lore)]).toEqual([true, false]);
+  });
+
   it("leaves the list it was given alone", () => {
     sortEntries(lore, "name");
     expect(getIds(lore)).toEqual(["c", "b", "a", "d"]);
@@ -161,6 +174,29 @@ describe("a saved or deleted folder", () => {
 
   it("moves the subfolders of a top folder to the top", () => {
     expect(getFolderLabel(withoutFolder(data, "people").folders, "retired")).toBe("Keepers / Retired");
+  });
+});
+
+describe("a saved order", () => {
+  const data = { project: null, folders, entries };
+
+  it("numbers the entries it lists", () => {
+    const after = withEntryOrder(data, ["winter", "iria"]);
+
+    expect(getIds(sortEntries(after.entries, "manual"))).toEqual(["winter", "iria", "ferryman", "old"]);
+  });
+
+  it("stands above the names of the folders, until the order is empty", () => {
+    const arranged = withFolderOrder(data, ["valley", "people", "keepers"]);
+
+    expect(getIds(getFoldersInOrder(arranged.folders))).toEqual(["valley", "people", "keepers", "retired"]);
+    expect(withFolderOrder(arranged, []).folders).toEqual(folders);
+  });
+
+  it("changes only the saved entry", () => {
+    const after = withSavedEntry(data, makeEntry("winter", "The Winter With a Name"));
+
+    expect(after.entries.map((entry) => entry.title)).toEqual(["Iria", "The Ferryman", "Old Tam", "The Winter With a Name"]);
   });
 });
 

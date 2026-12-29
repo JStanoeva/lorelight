@@ -66,6 +66,16 @@ export const EMPTY_LORE_VALUES: LoreValues = {
   is_public: false,
 };
 
+export function getLoreTitleError(title: string) {
+  if (isBlank(title)) {
+    return "Enter a title for your lore entry.";
+  }
+  if (countCharacters(cleanText(title)) > LORE_TITLE_MAX) {
+    return `The title can be at most ${LORE_TITLE_MAX} characters.`;
+  }
+  return "";
+}
+
 // No folder rule: the form only lists the folders of the chosen project.
 export function validateLore(values: LoreValues, projectIds: string[]) {
   const errors: FormErrors<LoreValues> = {};
@@ -76,10 +86,9 @@ export function validateLore(values: LoreValues, projectIds: string[]) {
     errors.project_id = "Choose one of your own projects.";
   }
 
-  if (isBlank(values.title)) {
-    errors.title = "Enter a title for your lore entry.";
-  } else if (countCharacters(cleanText(values.title)) > LORE_TITLE_MAX) {
-    errors.title = `The title can be at most ${LORE_TITLE_MAX} characters.`;
+  const titleError = getLoreTitleError(values.title);
+  if (titleError) {
+    errors.title = titleError;
   }
 
   if (!ALL_CATEGORIES.some((category) => category.value === values.category)) {

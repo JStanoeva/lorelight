@@ -35,13 +35,22 @@ export const EMPTY_PROJECT_VALUES: ProjectValues = {
   is_public: false,
 };
 
+export function getProjectTitleError(title: string) {
+  if (isBlank(title)) {
+    return "Enter a title for your project.";
+  }
+  if (countCharacters(cleanText(title)) > PROJECT_TITLE_MAX) {
+    return `The title can be at most ${PROJECT_TITLE_MAX} characters.`;
+  }
+  return "";
+}
+
 export function validateProject(values: ProjectValues) {
   const errors: FormErrors<ProjectValues> = {};
 
-  if (isBlank(values.title)) {
-    errors.title = "Enter a title for your project.";
-  } else if (countCharacters(cleanText(values.title)) > PROJECT_TITLE_MAX) {
-    errors.title = `The title can be at most ${PROJECT_TITLE_MAX} characters.`;
+  const titleError = getProjectTitleError(values.title);
+  if (titleError) {
+    errors.title = titleError;
   }
 
   if (countCharacters(cleanText(values.description)) > PROJECT_DESCRIPTION_MAX) {

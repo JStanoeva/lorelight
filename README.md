@@ -26,7 +26,7 @@
 
 ## ✦ I · Kindle a World
 
-Every world begins as a **Project**. Name it, choose its format (a novel, a tabletop campaign, a video game…) and its genre, and give it a cover: one of nineteen painted scenes, a picture of your own by link, or simply the one that suits its genre. Folders, up to three levels deep, keep its lore in order as it grows.
+Every world begins as a **Project**. Name it, choose its format (a novel, a tabletop campaign, a video game…) and its genre, and give it a cover: one of nineteen painted scenes, a picture of your own by link, or simply the one that suits its genre. Folders, up to three levels deep, keep its lore in order as it grows: by date, by name, by category, or just the way you arrange it.
 
 ## ✦ II · Write Its Lore
 

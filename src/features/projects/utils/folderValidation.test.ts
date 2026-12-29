@@ -55,7 +55,7 @@ describe("the name Unfiled", () => {
 
 describe("getFolderErrorMessage", () => {
   it("explains what happened in another tab", () => {
-    expect(getFolderErrorMessage({ code: "23503" })).toBe("The folder around it no longer exists.");
+    expect(getFolderErrorMessage({ code: "23503" })).toBe("That folder no longer exists.");
     expect(getFolderErrorMessage({ code: "23514", details: "lore_folders_place" })).toBe(
       "Folders can be 3 levels deep.",
     );
