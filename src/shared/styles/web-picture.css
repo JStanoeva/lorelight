@@ -1,0 +1,15 @@
+@layer components {
+  .web-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 200rem;
+    border-radius: 0.5625rem;
+    object-fit: contain;
+  }
+
+  /* Its shape isn't known yet. The most usual one keeps the page from jumping much. */
+  .web-picture[data-loading] {
+    aspect-ratio: 3 / 2;
+  }
+}

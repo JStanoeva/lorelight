@@ -1,0 +1,100 @@
+@layer components {
+  /* It steps out of the layout, so the buttons share one row and an error gets a line under them */
+  .reaction {
+    display: contents;
+  }
+
+  .reaction-error {
+    flex-basis: 100%;
+    order: 1;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-danger);
+  }
+
+  .reaction-labels {
+    display: grid;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reaction-labels > span {
+    grid-area: 1 / 1;
+  }
+
+  .reaction-button svg {
+    color: var(--color-muted);
+  }
+
+  .reaction[data-tone="heart"] .reaction-button[data-active] :is(svg, .reaction-labels) {
+    color: var(--color-heart);
+  }
+
+  .reaction[data-tone="gold"] .reaction-button[data-active] :is(svg, .reaction-labels) {
+    color: var(--color-gold);
+  }
+
+  /* While waiting the click is ignored, so the cursor says "busy", not "no" */
+  .reaction-button[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  /* On its way: only the icon moves, so the button doesn't look switched off */
+  .reaction-button[data-pending] {
+    opacity: 1;
+  }
+
+  .reaction-button[data-pending] svg {
+    color: var(--color-accent);
+  }
+
+  @media (width < 42.5625rem) {
+    .reaction-button {
+      flex: 1;
+      padding-inline: 0.625rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .reaction[data-tone="heart"] .is-popping {
+      animation: reaction-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    }
+
+    .reaction-button[data-pending] svg {
+      animation: reaction-breathe 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reaction-button[data-pending] svg {
+      opacity: 0.45;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .reaction-button[data-active] {
+      border-color: Highlight;
+    }
+  }
+}
+
+@keyframes reaction-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes reaction-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}

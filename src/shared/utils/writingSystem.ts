@@ -6,7 +6,11 @@ const EAST_ASIAN_LETTER =
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const HANGUL = /\p{Script=Hangul}/u;
 
-// Latin, Greek and Cyrillic: the only scripts the tight titles and the drop cap are made for
+// Letters that join, or hang from one line: pulled apart, a word would break
+const JOINED_LETTER =
+  /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Nko}\p{Script=Adlam}\p{Script=Mongolian}\p{Script=Tibetan}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}]/u;
+
+// Latin, Greek and Cyrillic: the only scripts that the tight titles are made for, and with capitals
 const STARTS_WITH_EUROPEAN_LETTER = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u;
 const OTHER_LETTER = /[^\P{L}\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}]/u;
 
@@ -43,6 +47,10 @@ export function getTextAttributes(text: string): TextAttributes {
     lang: getLanguage(text),
     "data-script": OTHER_LETTER.test(text) ? "other" : undefined,
   };
+}
+
+export function hasJoinedLetters(text: string) {
+  return JOINED_LETTER.test(text);
 }
 
 export function startsWithEuropeanLetter(text: string) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeAppreciationCount, formatAppreciationCount, formatPillCount } from "./appreciationCount.ts";
+import { changeAppreciationCount, formatAppreciationCount, formatShortCount } from "./appreciationCount.ts";
 
 describe("changeAppreciationCount", () => {
   it("adds 1 for an appreciation and takes 1 away when it is removed", () => {
@@ -39,9 +39,13 @@ describe("formatAppreciationCount", () => {
   });
 });
 
-describe("formatPillCount", () => {
+describe("formatShortCount", () => {
   it("shows the bare number, grouped with commas", () => {
-    expect(formatPillCount(0)).toBe("0");
-    expect(formatPillCount(1204)).toBe("1,204");
+    expect(formatShortCount(1)).toBe("1");
+    expect(formatShortCount(1204)).toBe("1,204");
+  });
+
+  it("shows nothing at 0", () => {
+    expect(formatShortCount(0)).toBe("");
   });
 });

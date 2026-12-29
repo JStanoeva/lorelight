@@ -32,6 +32,25 @@
     display: none;
   }
 
+  .ws-focus {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    margin-inline-start: auto;
+    padding-inline: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .ws-focus:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+
   .ws-body {
     display: grid;
     grid-template-columns: 16.5rem minmax(0, 1fr);
@@ -756,6 +775,11 @@
       zoom: 1;
     }
 
+    .ws-focus {
+      padding-inline: 0.125rem;
+      font-size: 0.8125rem;
+    }
+
     .ws-details > span:not(:last-child)::after {
       margin-inline: 0.5rem;
     }
@@ -821,6 +845,27 @@
     .ws-lore-order .list-select select {
       padding-left: 0;
     }
+  }
+
+  /* Focus: only the entry. Its button stays in the corner while the page scrolls. After the
+     narrow layouts, which show some of these again. */
+  :root:has(.ws.is-focused) :is(.site-header, .site-footer),
+  .ws.is-focused :is(.ws-switch, .breadcrumbs, .ws-contents-button, .ws-sidebar) {
+    display: none;
+  }
+
+  .ws.is-focused .ws-body {
+    display: block;
+  }
+
+  .ws.is-focused .ws-focus {
+    position: fixed;
+    top: 0.875rem;
+    right: 4%;
+    z-index: 20;
+    padding-inline: 0.75rem;
+    border-color: var(--color-edge);
+    background: var(--color-panel);
   }
 
   @media (prefers-reduced-motion: reduce) {

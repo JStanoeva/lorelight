@@ -10,6 +10,11 @@ import { toSearchTerm } from "../utils/searchTerm.ts";
 // A project's own list also knows the places its writer gave the entries
 const PROJECT_LORE_COLUMNS = `${LORE_LIST_COLUMNS}, position` as const;
 
+// The ids of 100 entries still fit into one address. More links than MAX_LINKS stay plain names.
+const LINKS_PER_REQUEST = 100;
+const MAX_LINKS = 300;
+const LINKS_TIMEOUT_MS = 5000;
+
 export interface PublicLoreQuery extends Partial<CatalogFilters> {
   limit?: number;
 }
@@ -18,6 +23,7 @@ export interface PublicLoreQuery extends Partial<CatalogFilters> {
 export type PublicLoreEntry = Awaited<ReturnType<typeof getPublicLore>>[number];
 export type ProjectLoreEntry = Awaited<ReturnType<typeof getLoreByProject>>[number];
 export type LoreDetails = NonNullable<Awaited<ReturnType<typeof getLoreById>>>;
+export type LinkedLore = Awaited<ReturnType<typeof getLinkedLore>>[number];
 export type AuthorLoreEntry = Awaited<ReturnType<typeof getLoreByAuthor>>[number];
 
 // Row Level Security would also return the user's own private entries, so both public rules are
@@ -115,6 +121,8 @@ async function getLoreByAuthor(authorId: string | undefined) {
 }
 
 // Returns null when the entry doesn't exist or Row Level Security hides it from the user.
+// `body` holds the fields that visitors may read. `whole` also has the hidden ones: the database
+// gives it only to the writer, and only while something is hidden.
 async function getLoreById(id: string | undefined) {
   if (!isValidUuid(id)) {
     return null;
@@ -123,7 +131,8 @@ async function getLoreById(id: string | undefined) {
   const { data, error } = await supabase
     .from("lore_entries")
     .select(
-      `${LORE_LIST_COLUMNS}, description,
+      `${LORE_LIST_COLUMNS}, description, body, hides_cover,
+      whole:lore_full_bodies(body),
       author:profiles!lore_entries_author_id_fkey(id, username, display_name),
       project:projects!lore_entries_project_id_fkey(id, title, is_public),
       folder:lore_folders!lore_entries_folder_fkey(id, name),
@@ -137,6 +146,33 @@ async function getLoreById(id: string | undefined) {
   }
 
   return data ? withAppreciationCount(data) : null;
+}
+
+// The entries that a page links to. Row Level Security leaves out those the reader may not open.
+async function getLinkedLore(ids: string[]) {
+  const groups: string[][] = [];
+  for (let start = 0; start < Math.min(ids.length, MAX_LINKS); start += LINKS_PER_REQUEST) {
+    groups.push(ids.slice(start, Math.min(start + LINKS_PER_REQUEST, MAX_LINKS)));
+  }
+
+  const signal = AbortSignal.timeout(LINKS_TIMEOUT_MS);
+  const answers = await Promise.all(
+    groups.map((group) =>
+      supabase
+        .from("lore_entries")
+        .select("id, title, category, is_public, project:projects!lore_entries_project_id_fkey(id, title, is_public)")
+        .in("id", group)
+        .abortSignal(signal),
+    ),
+  );
+
+  return answers.flatMap(({ data, error }) => {
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  });
 }
 
 // `payload` comes from toLorePayload; the database also checks that the project is the user's own.
@@ -248,6 +284,7 @@ async function deleteLore(id: string) {
 export const loreService = {
   getPublicLore,
   getLoreById,
+  getLinkedLore,
   getLoreByProject,
   getLoreByAuthor,
   createLore,

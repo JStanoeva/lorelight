@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Outlet, useParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useLoreEntry } from "../../lore/hooks/useLoreEntry.ts";
+import { withCurrentNames } from "../../lore/utils/linkedLore.ts";
 import { useRetryFocus } from "../../profile/hooks/useRetryFocus.ts";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
@@ -53,6 +54,10 @@ export default function ProjectWorkspaceLayout() {
   );
   const projectState = { ...loadedProject, entries: sortEntries(loadedProject.entries, order) };
   const { project, entries, folders } = projectState;
+  const linkedLore = useMemo(
+    () => withCurrentNames(entryState.linkedLore, loadedProject.project, loadedProject.entries),
+    [entryState.linkedLore, loadedProject.project, loadedProject.entries],
+  );
 
   // The project stays loaded between these pages, and so would its error: opening another page
   // tries again once
@@ -79,7 +84,7 @@ export default function ProjectWorkspaceLayout() {
 
   // Offline, both can fail: one Try again reloads whatever did
   function refetchFailed() {
-    if (entryState.error) {
+    if (entryState.error || entryState.linksError) {
       entryState.refetch();
     }
     if (projectState.error) {
@@ -92,7 +97,7 @@ export default function ProjectWorkspaceLayout() {
   const retryFocus = useRetryFocus(entryState.isLoading || projectState.isLoading, refetchFailed);
 
   const outletContext: WorkspaceContext = {
-    entryState,
+    entryState: { ...entryState, linkedLore },
     projectState,
     order,
     onOrderChange: setOrder,

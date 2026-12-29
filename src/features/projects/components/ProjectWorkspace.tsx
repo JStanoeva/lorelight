@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Outlet, useNavigate } from "react-router";
 import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import { getEntryTitle } from "../../lore/utils/entryTitle.ts";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs.tsx";
 import type { Crumb } from "../../../shared/components/Breadcrumbs.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import { usePageSwitch } from "../../../shared/hooks/usePageSwitch.ts";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useOpenFolders } from "../hooks/useOpenFolders.ts";
@@ -46,7 +48,6 @@ export default function ProjectWorkspace({
   outletContext,
 }: ProjectWorkspaceProps) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [sidebar, setSidebar] = useViewChoice("sidebar", ["open", "closed"]);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const openFolders = useOpenFolders(folders, entries, activeEntryId);
@@ -74,13 +75,24 @@ export default function ProjectWorkspace({
   const dragging = isOwner && hasMouse ? draggingInProject : undefined;
   const pageContext: WorkspaceContext = { ...outletContext, dragging };
 
-  // The contents are open only on the page they were opened on, so a followed link closes them.
-  // Reset during render (no effect needed), so coming back to that page doesn't open them again.
-  const [openedOnPath, setOpenedOnPath] = useState<string | null>(null);
-  if (openedOnPath !== null && openedOnPath !== pathname) {
-    setOpenedOnPath(null);
-  }
-  const isContentsOpen = openedOnPath === pathname;
+  const [isContentsOpen, setIsContentsOpen] = usePageSwitch();
+  // Nothing but the entry on the page; workspace.css hides the rest, the header and footer too
+  const [isFocused, setIsFocused] = usePageSwitch();
+
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsFocused(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isFocused, setIsFocused]);
 
   const isSidebarOpen = sidebar === "open";
   const switchLabel = isSidebarOpen ? "Close sidebar" : "Open sidebar";
@@ -93,10 +105,15 @@ export default function ProjectWorkspace({
     { label: project.title, to: activeEntryId ? `/projects/${project.id}` : undefined },
   ];
   if (activeEntry) {
-    crumbs.push({ label: activeEntry.title });
+    crumbs.push({ label: getEntryTitle(activeEntry.title) });
   }
 
-  const className = ["archive-page ws", !isSidebarOpen && "is-closed", isContentsOpen && "is-contents-open"]
+  const className = [
+    "archive-page ws",
+    !isSidebarOpen && "is-closed",
+    isContentsOpen && "is-contents-open",
+    isFocused && "is-focused",
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -113,6 +130,12 @@ export default function ProjectWorkspace({
           <Icon name={isSidebarOpen ? "closeSidebar" : "openSidebar"} size={18} />
         </button>
         <Breadcrumbs crumbs={crumbs} />
+        {activeEntry && (
+          <button type="button" className="ws-focus" onClick={() => setIsFocused(!isFocused)}>
+            <Icon name="focus" />
+            {isFocused ? "Exit focus" : "Focus"}
+          </button>
+        )}
       </div>
 
       <button
@@ -120,7 +143,7 @@ export default function ProjectWorkspace({
         className="ws-contents-button"
         aria-expanded={isContentsOpen}
         aria-controls="ws-contents"
-        onClick={() => setOpenedOnPath(isContentsOpen ? null : pathname)}
+        onClick={() => setIsContentsOpen(!isContentsOpen)}
       >
         <Icon name={isContentsOpen ? "closeSidebar" : "openSidebar"} size={18} />
         Project contents

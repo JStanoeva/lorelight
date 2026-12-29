@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFirstLetter, getTextAttributes, startsWithEuropeanLetter } from "./writingSystem.ts";
+import { getFirstLetter, getTextAttributes, hasJoinedLetters, startsWithEuropeanLetter } from "./writingSystem.ts";
 
 describe("getTextAttributes", () => {
   it.each([
@@ -41,6 +41,16 @@ describe("getTextAttributes", () => {
   it("says nothing about a text without letters", () => {
     expect(getTextAttributes("")).toEqual({});
     expect(getTextAttributes("1204 ✦")).toEqual({});
+  });
+});
+
+describe("hasJoinedLetters", () => {
+  it.each(["الجسر القديم", "पुराना पुल", "পুরনো সেতু", "ཟམ་པ་རྙིང་པ", "The bridge called पुल"])("is true for %s", (text) => {
+    expect(hasJoinedLetters(text)).toBe(true);
+  });
+
+  it.each(["The Old Bridge", "Старият мост", "הגשר הישן", "古い橋", "오래된 다리", "สะพานเก่า"])("is false for %s", (text) => {
+    expect(hasJoinedLetters(text)).toBe(false);
   });
 });
 

@@ -14,6 +14,7 @@ export function formatAppreciationCount(count: number) {
   return `${count.toLocaleString("en-US")} appreciations`;
 }
 
-export function formatPillCount(count: number) {
-  return count.toLocaleString("en-US");
+// For the button. No "0": an entry nobody has appreciated yet shouldn't look like a failure.
+export function formatShortCount(count: number) {
+  return count > 0 ? count.toLocaleString("en-US") : "";
 }

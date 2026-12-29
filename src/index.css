@@ -22,6 +22,14 @@
   --color-danger: #a5303c;
   --color-success: #2f6b4f;
 
+  /* What a writer can give to words, highlights, spoilers, quotes and dividers, besides gold,
+     black and white (fieldStyle.ts) */
+  --color-tone-rose: #ad4e68;
+  --color-tone-plum: #825196;
+  --color-tone-blue: #416fa1;
+  --color-tone-teal: #237d7b;
+  --color-tone-sage: #5b793e;
+
   /* One for each lore category; dark mode mixes them with white */
   --category-white: 0%;
   --color-category-character: color-mix(in srgb, #865071, #fff var(--category-white));
@@ -118,6 +126,11 @@
     --color-heart: #ffacc3;
     --color-danger: #ffb0b0;
     --color-success: #8fd9b6;
+    --color-tone-rose: #f5a1b4;
+    --color-tone-plum: #d3aff1;
+    --color-tone-blue: #97bff4;
+    --color-tone-teal: #86d3cb;
+    --color-tone-sage: #b4d48e;
     --category-white: 55%;
     --shadow-card: 0 3px 14px rgb(4 3 11 / 0.13);
     color-scheme: dark;

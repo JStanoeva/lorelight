@@ -1,46 +1,25 @@
-import { useNavigate, useOutletContext } from "react-router";
+import { useOutletContext } from "react-router";
 import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import type { WorkspaceContext } from "../../projects/components/ProjectWorkspaceLayout.tsx";
-import { withoutEntry } from "../../projects/utils/projectContents.ts";
+import { getFolderLabel } from "../../projects/utils/projectContents.ts";
+import Breadcrumbs from "../../../shared/components/Breadcrumbs.tsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreArticle from "../components/LoreArticle.tsx";
+import { getEntryTitle } from "../utils/entryTitle.ts";
 
 // ProjectWorkspaceLayout loads the entry and its project and passes them as outlet context.
 export default function LoreDetailsPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const { entryState, projectState, retryFocus } = useOutletContext<WorkspaceContext>();
-  const { entry, isLoading, error, updateData: updateEntry } = entryState;
-  const {
-    project,
-    folders,
-    isLoading: isProjectLoading,
-    error: projectError,
-    refetch: refetchProject,
-    updateData,
-  } = projectState;
+  const { entry, linkedLore, linksError, isLoading, error, updateData: updateEntry } = entryState;
+  const { project, folders, isLoading: isProjectLoading, error: projectError } = projectState;
   const { headingRef, retry } = retryFocus;
-
-  // The project's loaded contents drop the deleted entry instead of loading everything again.
-  // If they never loaded (an error), there's nothing to take it out of, so they're loaded again.
-  function handleDeleted() {
-    if (!entry) {
-      return;
-    }
-
-    if (project) {
-      updateData((data) => withoutEntry(data, entry.id));
-    } else {
-      refetchProject();
-    }
-    navigate(`/projects/${entry.project_id}`);
-  }
 
   // change is 1 (added) or -1 (removed)
   function handleAppreciationChange(change: AppreciationChange) {
@@ -78,25 +57,46 @@ export default function LoreDetailsPage() {
 
   // From the sidebar's list, so a rename or delete there shows here at once. Without the sidebar
   // (its project failed to load), the copy loaded with the entry is used.
-  const folder = project ? folders.find((item) => item.id === entry.folder_id) : entry.folder;
+  const folderLabel = project ? getFolderLabel(folders, entry.folder_id) : (entry.folder?.name ?? "");
+  const isOwner = user?.id === entry.author_id;
 
   return (
     <>
-      <PageTitle title={entry.title} />
+      <PageTitle title={getEntryTitle(entry.title)} />
       {Boolean(projectError) && (
-        <div className="mb-6">
+        <div className="mb-6 grid gap-4">
+          {/* The workspace, which has them otherwise, is missing too */}
+          <Breadcrumbs
+            crumbs={[
+              isOwner
+                ? { label: "Projects", to: "/projects" }
+                : { label: entry.author?.display_name ?? "Unknown creator", to: `/profile/${entry.author_id}` },
+              { label: entry.project.title, to: `/projects/${entry.project_id}` },
+              { label: getEntryTitle(entry.title) },
+            ]}
+          />
           <ErrorMessage
             message={`The project's contents couldn't be loaded. ${getErrorMessage(projectError)}`}
             onRetry={retry}
           />
         </div>
       )}
+      {Boolean(linksError) && (
+        <div className="mb-6">
+          <ErrorMessage
+            message={`The links to other entries couldn't be loaded. ${getErrorMessage(linksError)}`}
+            onRetry={retry}
+          />
+        </div>
+      )}
       <LoreArticle
+        // Another entry starts with its own picture, and not in Reader view
+        key={entry.id}
         headingRef={headingRef}
         entry={entry}
-        folderName={folder?.name ?? null}
-        isOwner={user?.id === entry.author_id}
-        onDeleted={handleDeleted}
+        linkedLore={linkedLore}
+        folderLabel={folderLabel}
+        isOwner={isOwner}
         onAppreciationChange={handleAppreciationChange}
       />
     </>

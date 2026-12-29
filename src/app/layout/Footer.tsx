@@ -13,7 +13,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className="border-t border-line bg-panel">
+    <footer className="site-footer border-t border-line bg-panel">
       <div className="site-column flex flex-col items-center gap-4 px-4 py-8 text-sm text-muted sm:px-6 lg:flex-row lg:justify-between">
         <div className="flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="size-6" />

@@ -1,0 +1,121 @@
+import type { ReactNode } from "react";
+import Icon from "../../../../shared/components/Icon.tsx";
+import WriterText from "../../../../shared/components/WriterText.tsx";
+import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
+import { SYMBOLS } from "../../utils/fieldStyle.ts";
+import type { SymbolName } from "../../utils/fieldStyle.ts";
+import type { LinkedLoreById } from "../../utils/linkedLore.ts";
+import type { LoreField } from "../../utils/loreBody.ts";
+import LoreImage from "./LoreImage.tsx";
+import LoreLink from "./LoreLink.tsx";
+import LoreTable from "./LoreTable.tsx";
+import RichText from "./RichText.tsx";
+
+interface LoreFieldViewProps {
+  field: LoreField;
+  linkedLore: LinkedLoreById;
+}
+
+export default function LoreFieldView({ field, linkedLore }: LoreFieldViewProps) {
+  return (
+    <div
+      className="lore-field"
+      data-type={field.type}
+      data-tone={"tone" in field ? field.tone : undefined}
+      data-align={field.rowAlign}
+      data-text-align={field.textAlign}
+    >
+      {field.isHidden && (
+        <p className="lore-only-me">
+          <Icon name="lock" size={14} />
+          Only me
+        </p>
+      )}
+      {renderField(field, linkedLore)}
+    </div>
+  );
+}
+
+function renderField(field: LoreField, linkedLore: LinkedLoreById): ReactNode {
+  switch (field.type) {
+    case "text":
+      return <RichText blocks={field.blocks} spacing={field.spacing} linkedLore={linkedLore} />;
+
+    case "highlight":
+      return (
+        <aside className="lore-highlight">
+          <FieldSymbol name={field.symbol} />
+          <RichText blocks={field.blocks} spacing={field.spacing} linkedLore={linkedLore} />
+        </aside>
+      );
+
+    case "spoiler":
+      return (
+        <details className="lore-spoiler">
+          <summary>
+            <Icon name="chevronRight" />
+            <span {...getTextAttributes(field.label)}>{field.label.trim() || "Spoiler"}</span>
+          </summary>
+          <RichText blocks={field.blocks} spacing={field.spacing} linkedLore={linkedLore} />
+        </details>
+      );
+
+    case "quote":
+      return (
+        <blockquote className="lore-quote" dir={getTextAttributes(field.value).dir}>
+          <p {...getTextAttributes(field.value)}>{field.value}</p>
+          {field.credit && <cite {...getTextAttributes(field.credit)}>{field.credit}</cite>}
+        </blockquote>
+      );
+
+    case "detail":
+      return (
+        <dl className="lore-detail">
+          <dt>
+            <WriterText text={field.label} />
+          </dt>
+          <dd>
+            {field.dateTime ? (
+              <time dateTime={field.dateTime}>{field.value}</time>
+            ) : (
+              <WriterText text={field.value} />
+            )}
+          </dd>
+        </dl>
+      );
+
+    case "image":
+      return <LoreImage url={field.url} alt={field.alt} caption={field.caption} />;
+
+    case "table":
+      return <LoreTable rows={field.rows} linkedLore={linkedLore} />;
+
+    case "link":
+      return <LoreLink loreId={field.loreId} label={field.label} linkedLore={linkedLore} />;
+
+    case "divider":
+      return (
+        <div className="lore-divider">
+          <FieldSymbol name={field.symbol} size={field.symbol === "diamond" ? 14 : 17} />
+          <hr />
+        </div>
+      );
+
+    case "tags":
+      return (
+        <ul className="lore-tags" aria-label="Tags">
+          {field.tags.map((tag, index) => (
+            <li key={index}>
+              <span aria-hidden="true">#</span>
+              <WriterText text={tag} />
+            </li>
+          ))}
+        </ul>
+      );
+  }
+}
+
+function FieldSymbol({ name, size = 17 }: { name: SymbolName; size?: number }) {
+  const icon = SYMBOLS[name];
+  return icon && <Icon name={icon} size={size} className="lore-symbol" />;
+}

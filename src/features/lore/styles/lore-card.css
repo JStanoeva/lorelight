@@ -48,8 +48,7 @@
     color: var(--color-parchment-300);
   }
 
-  /* VisibilityBadge's lantern tone, so it reads differently from "Private". lantern-300 stays
-     above 7.4:1 on the card. */
+  /* Another tone than "Private", so they read differently. Above 7.4:1 on the card. */
   .lore-card-hidden {
     color: var(--color-lantern-300);
   }
