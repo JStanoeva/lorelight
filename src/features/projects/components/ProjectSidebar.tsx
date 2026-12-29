@@ -1,80 +1,94 @@
 import { useId, useRef, useState } from "react";
-import type { FocusEvent, KeyboardEvent, Ref } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import ActionsMenu from "../../../shared/components/ActionsMenu.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
+import type { EntryOrder } from "../constants/entryOrders.ts";
 import { folderService } from "../services/folderService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
-import { filterEntries, formatEntryCount, getFolderEntries } from "../utils/projectContents.ts";
+import { filterEntries, getFolderPath, getFolderTree, getNewEntryPath } from "../utils/projectContents.ts";
+import EntryOrderSelect from "./EntryOrderSelect.tsx";
 import FolderNameForm from "./FolderNameForm.tsx";
-import NewMenu from "./NewMenu.tsx";
-import ProjectCover from "./ProjectCover.tsx";
+import FolderToggle from "./FolderToggle.tsx";
 import SidebarEntry from "./SidebarEntry.tsx";
 import SidebarFolder from "./SidebarFolder.tsx";
+
+const UNFILED = "unfiled";
 
 interface ProjectSidebarProps {
   project: ProjectDetails;
   folders: LoreFolder[];
   entries: ProjectLoreEntry[];
+  order: EntryOrder;
   isOwner: boolean;
   activeEntryId?: string;
-  isOpen: boolean;
-  onClose: () => void;
-  onNavigate: () => void;
-  closeButtonRef: Ref<HTMLButtonElement>;
+  onOrderChange: (order: EntryOrder) => void;
   onFolderSaved: (folder: LoreFolder) => void;
   onFolderDeleted: (folderId: string) => void;
+  onDeleteProject: () => void;
 }
 
-// Below 1024px it's a drawer: onClose (close button, Escape) and onNavigate (a followed link,
-// focus leaving) both close it
 export default function ProjectSidebar({
   project,
   folders,
   entries,
+  order,
   isOwner,
   activeEntryId,
-  isOpen,
-  onClose,
-  onNavigate,
-  closeButtonRef,
+  onOrderChange,
   onFolderSaved,
   onFolderDeleted,
+  onDeleteProject,
 }: ProjectSidebarProps) {
-  const [filterText, setFilterText] = useState("");
+  const [searchText, setSearchText] = useState("");
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   // Announced since the row is gone; count re-announces it even when two folders share a name
   const [deleted, setDeleted] = useState({ name: "", count: 0 });
-  const filterId = useId();
   const treeRef = useRef<HTMLDivElement>(null);
+  const searchId = useId();
 
-  // The filter box is hidden without entries, so leftover text there must not hide every folder
-  const isFiltering = entries.length > 0 && filterText.trim() !== "";
-  const shownEntries = filterEntries(entries, filterText);
-  const shownFolders = isFiltering
-    ? folders.filter((folder) => getFolderEntries(shownEntries, folder.id).length > 0)
-    : folders;
-  const unfiledEntries = getFolderEntries(shownEntries, null);
-  const isEmpty = folders.length === 0 && entries.length === 0;
+  // A project opens with its first folder and the unfiled lore in view
+  const [openIds, setOpenIds] = useState(() => {
+    const [firstNode] = getFolderTree(folders, entries).folders;
+    return firstNode ? [firstNode.folder.id, UNFILED] : [UNFILED];
+  });
 
-  // The form is gone, so focus moves to the new folder (flushSync renders it first), or to the
-  // tree while filtering hides the empty folder
-  async function handleCreateFolder(name: string) {
-    const folder = await folderService.createFolder(project.id, name);
-    flushSync(() => {
-      onFolderSaved(folder);
-      setIsCreatingFolder(false);
-    });
-    // SidebarFolder's button points at its entry list, whose id is "ws-folder-" + the folder's id
-    const tree = treeRef.current;
-    const folderButton = tree?.querySelector<HTMLElement>(`[aria-controls="ws-folder-${folder.id}"]`);
-    (folderButton ?? tree)?.focus();
+  // Opening an entry also opens the folders around it, set during render like the page's own data
+  const [revealedEntryId, setRevealedEntryId] = useState<string>();
+  if (activeEntryId !== revealedEntryId) {
+    setRevealedEntryId(activeEntryId);
+    const activeEntry = entries.find((entry) => entry.id === activeEntryId);
+    if (activeEntry) {
+      const pathIds = getFolderPath(folders, activeEntry.folder_id).map((folder) => folder.id);
+      setOpenIds([...openIds, ...(pathIds.length > 0 ? pathIds : [UNFILED])]);
+    }
   }
 
-  // The form is gone after cancelling, so focus moves to the tree (flushSync first)
+  // The search field is hidden without entries, so leftover text there must not hide every folder
+  const isSearching = entries.length > 0 && searchText.trim() !== "";
+  const shownEntries = isSearching ? filterEntries(entries, folders, searchText) : entries;
+  const tree = getFolderTree(folders, shownEntries, isSearching);
+  const isUnfiledShown = tree.unfiled.length > 0 || (isOwner && !isSearching);
+  const isUnfiledExpanded = openIds.includes(UNFILED) || isSearching;
+
+  function toggle(id: string) {
+    setOpenIds(openIds.includes(id) ? openIds.filter((openId) => openId !== id) : [...openIds, id]);
+  }
+
+  // The form closes, so focus moves to the new folder (flushSync renders it first)
+  async function createFolder(name: string, parentId: string | null) {
+    const folder = await folderService.createFolder(project.id, name, parentId);
+    flushSync(() => {
+      onFolderSaved(folder);
+      setSearchText("");
+      setIsCreatingFolder(false);
+    });
+    treeRef.current?.querySelector<HTMLElement>(`[aria-controls="ws-folder-${folder.id}"]`)?.focus();
+  }
+
   function closeFolderForm() {
     flushSync(() => setIsCreatingFolder(false));
     treeRef.current?.focus();
@@ -82,154 +96,150 @@ export default function ProjectSidebar({
 
   // Focus moves to the tree, not the page top; flushSync first removes the folder and its open
   // dialog, since nothing outside an open dialog can take focus
-  function handleFolderDeleted(folderId: string) {
-    const folder = folders.find((item) => item.id === folderId);
-    flushSync(() => onFolderDeleted(folderId));
-    setDeleted((current) => ({ name: folder?.name ?? "", count: current.count + 1 }));
+  function handleFolderDeleted(folder: LoreFolder) {
+    flushSync(() => onFolderDeleted(folder.id));
+    setDeleted((current) => ({ name: folder.name, count: current.count + 1 }));
     treeRef.current?.focus();
   }
 
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && isOpen) {
-      onClose();
-    }
-  }
-
-  // Tabbing out of the open drawer closes it, so it never covers the element that gets focus
-  function handleBlur(event: FocusEvent<HTMLElement>) {
-    if (isOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
-      onNavigate();
-    }
-  }
-
   return (
-    <nav
-      id="ws-contents"
-      aria-label="Project contents"
-      className={isOpen ? "ws-sidebar is-open" : "ws-sidebar"}
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
-    >
-      <div className="ws-sidebar-head">
-        <div className="ws-sidebar-topline">
-          <Link to={isOwner ? "/projects" : `/profile/${project.owner_id}`} className="ws-back-link">
-            <Icon name="chevronLeft" size={14} />
-            {isOwner ? "My Projects" : `@${project.owner?.username ?? "creator"}`}
-          </Link>
-          {/* Only visible in the drawer (below 1024px) */}
-          <button
-            ref={closeButtonRef}
-            type="button"
-            className="ws-icon-button ws-drawer-close"
-            aria-label="Close contents"
-            onClick={onClose}
-          >
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-
-        <Link
-          to={`/projects/${project.id}`}
-          className="ws-sidebar-project"
-          aria-current={activeEntryId ? undefined : "page"}
-          onClick={onNavigate}
-        >
-          <span className="ws-sidebar-emblem">
-            <ProjectCover project={project} sizes="7rem" />
-          </span>
-          <span className="ws-sidebar-project-text">
-            <span className="ws-sidebar-project-title" {...getTextAttributes(project.title)}>
-              {project.title}
-            </span>
-            <span className="ws-sidebar-project-meta">{formatEntryCount(entries.length)}</span>
+    <nav id="ws-contents" aria-label="Project contents" className="ws-sidebar">
+      <div className={activeEntryId ? "ws-row ws-project" : "ws-row ws-project is-active"}>
+        <Link to={`/projects/${project.id}`} aria-current={activeEntryId ? undefined : "page"}>
+          <Icon name="book" size={17} />
+          <span className="ws-name" {...getTextAttributes(project.title)}>
+            {project.title}
           </span>
         </Link>
-
-        {isOwner && <NewMenu projectId={project.id} onNewFolder={() => setIsCreatingFolder(true)} />}
+        {isOwner && (
+          <ActionsMenu
+            label="Actions for the project"
+            actions={[
+              { label: "New folder", icon: "newFolder", onSelect: () => setIsCreatingFolder(true) },
+              { label: "Delete project", icon: "trash", onSelect: onDeleteProject, isDanger: true },
+            ]}
+          />
+        )}
       </div>
 
       {entries.length > 0 && (
         <>
-          <div className="ws-filter">
-            <label htmlFor={filterId} className="sr-only">
-              Filter entries
+          <div className="list-search ws-search">
+            <Icon name="search" size={16} />
+            <label htmlFor={searchId} className="sr-only">
+              Find in project
             </label>
-            <Icon name="search" className="ws-filter-icon" />
             <input
-              id={filterId}
+              id={searchId}
               type="search"
-              className="ws-filter-input"
-              placeholder="Filter entries…"
-              value={filterText}
-              onChange={(event) => setFilterText(event.target.value)}
+              placeholder="Find in project"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
               autoComplete="off"
-              {...getTextAttributes(filterText)}
+              {...getTextAttributes(searchText)}
             />
           </div>
-          <p className="ws-filter-status" aria-live="polite">
-            {isFiltering &&
-              (shownEntries.length === 0
-                ? "No entries match."
-                : `${shownEntries.length} ${shownEntries.length === 1 ? "match" : "matches"}`)}
+          <p className="sr-only" aria-live="polite">
+            {isSearching &&
+              shownEntries.length > 0 &&
+              `${shownEntries.length} ${shownEntries.length === 1 ? "match" : "matches"}`}
           </p>
+
+          <div className="ws-tools">
+            <EntryOrderSelect order={order} onChange={onOrderChange} />
+            {folders.length > 0 && (
+              <span className="flex">
+                <button
+                  type="button"
+                  className="ws-tool"
+                  aria-label="Expand all folders"
+                  title="Expand all folders"
+                  onClick={() => setOpenIds([UNFILED, ...folders.map((folder) => folder.id)])}
+                >
+                  <Icon name="expandAll" />
+                </button>
+                <button
+                  type="button"
+                  className="ws-tool"
+                  aria-label="Collapse all folders"
+                  title="Collapse all folders"
+                  onClick={() => setOpenIds([])}
+                >
+                  <Icon name="collapseAll" />
+                </button>
+              </span>
+            )}
+          </div>
         </>
       )}
 
       {/* A short name, so focus landing here isn't read as every folder and entry inside */}
       <div ref={treeRef} className="ws-tree" tabIndex={-1} role="group" aria-label="Folders and entries">
-        {(shownFolders.length > 0 || (isOwner && !isFiltering)) && <p className="ws-tree-label">Folders</p>}
-
         {isCreatingFolder && (
-          <FolderNameForm
-            label="New folder name"
-            folders={folders}
-            onSave={handleCreateFolder}
-            onCancel={closeFolderForm}
-          />
+          <div className="ws-branch">
+            <FolderNameForm
+              label="Name of the new folder"
+              siblings={folders.filter((folder) => folder.parent_id === null)}
+              onSave={(name) => createFolder(name, null)}
+              onCancel={closeFolderForm}
+              onLeave={() => setIsCreatingFolder(false)}
+            />
+          </div>
         )}
 
-        {shownFolders.length > 0 ? (
-          <ul className="ws-tree-list">
-            {shownFolders.map((folder) => (
-              <SidebarFolder
-                key={folder.id}
-                folder={folder}
-                folders={folders}
-                entries={getFolderEntries(shownEntries, folder.id)}
-                entryCount={getFolderEntries(entries, folder.id).length}
-                projectId={project.id}
-                isOwner={isOwner}
-                isFiltering={isFiltering}
-                activeEntryId={activeEntryId}
-                onNavigate={onNavigate}
-                onFolderSaved={onFolderSaved}
-                onFolderDeleted={handleFolderDeleted}
-              />
-            ))}
-          </ul>
-        ) : (
-          isOwner && !isCreatingFolder && !isFiltering && <p className="ws-tree-note">No folders yet</p>
-        )}
+        <ul>
+          {tree.folders.map((node) => (
+            <SidebarFolder
+              key={node.folder.id}
+              node={node}
+              folders={folders}
+              projectEntries={entries}
+              isOwner={isOwner}
+              isSearching={isSearching}
+              activeEntryId={activeEntryId}
+              openIds={openIds}
+              onToggle={toggle}
+              onCreateFolder={createFolder}
+              onFolderSaved={onFolderSaved}
+              onFolderDeleted={handleFolderDeleted}
+            />
+          ))}
 
-        {unfiledEntries.length > 0 && (
-          <>
-            <p className="ws-tree-label">Unfiled</p>
-            <ul className="ws-tree-list">
-              {unfiledEntries.map((entry) => (
-                <SidebarEntry
-                  key={entry.id}
-                  entry={entry}
-                  isOwner={isOwner}
-                  isActive={entry.id === activeEntryId}
-                  onNavigate={onNavigate}
+          {isUnfiledShown && (
+            <li className="ws-branch">
+              <div className={isOwner ? "ws-row ws-unfiled" : "ws-row"}>
+                <FolderToggle
+                  name="Unfiled"
+                  icon="page"
+                  entryCount={tree.unfiled.length}
+                  isExpanded={isUnfiledExpanded}
+                  listId="ws-unfiled"
+                  onToggle={() => toggle(UNFILED)}
                 />
-              ))}
-            </ul>
-          </>
-        )}
+              </div>
+              <ul id="ws-unfiled" hidden={!isUnfiledExpanded}>
+                {tree.unfiled.map((entry) => (
+                  <SidebarEntry key={entry.id} entry={entry} isActive={entry.id === activeEntryId} />
+                ))}
+              </ul>
+            </li>
+          )}
+        </ul>
 
-        {isEmpty && <p className="ws-tree-note">{isOwner ? "No lore entries yet" : "No public lore yet"}</p>}
+        {isSearching && shownEntries.length === 0 && (
+          <p className="ws-note" role="status">
+            Nothing here matches.
+          </p>
+        )}
+        {!isOwner && entries.length === 0 && <p className="ws-note">No public lore yet.</p>}
       </div>
+
+      {isOwner && (
+        <Link to={getNewEntryPath(project.id)} className="ws-new-entry">
+          <Icon name="plus" size={15} />
+          New lore entry
+        </Link>
+      )}
 
       {/* Always rendered, so changes are noticed; a new key per delete re-announces the text */}
       <p role="status" className="sr-only">

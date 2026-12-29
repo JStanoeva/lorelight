@@ -1,807 +1,617 @@
-/* "ws" = project workspace */
+/* The breakpoints are the new design's: 1001px puts the sidebar beside the page. */
 @layer components {
-  .ws {
-    display: grid;
-    grid-template-columns: 18rem minmax(0, 1fr);
-    min-height: calc(100dvh - var(--header-height));
+  .archive-page.ws {
+    padding-block: 1.6875rem 3.75rem;
   }
 
-  .ws-sidebar {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    border-right: 1px solid var(--color-night-700);
-    background:
-      radial-gradient(120% 16rem at 0% 0%, var(--color-wash), transparent 70%),
-      var(--color-night-900);
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-night-700) transparent;
-  }
-
-  .ws-sidebar-head {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1rem 1rem 1.125rem;
-    border-bottom: 1px solid var(--color-night-700);
-  }
-
-  .ws-sidebar-topline {
+  .ws-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    min-height: 2rem;
+    gap: 0.9375rem;
+    min-height: 2.625rem;
+    margin-bottom: 1.75rem;
   }
 
-  .ws-back-link {
+  .ws-switch {
     display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--color-parchment-500);
-    text-decoration: none;
-  }
-
-  .ws-back-link:hover {
-    color: var(--color-gold-300);
-  }
-
-  .ws-sidebar-project {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: -0.375rem;
-    padding: 0.375rem;
-    border-radius: 0.75rem;
-    color: var(--color-parchment-100);
-    text-decoration: none;
-  }
-
-  .ws-sidebar-project:hover {
-    color: var(--color-parchment-100);
-    background: rgb(27 36 71 / 0.7);
-  }
-
-  .ws-sidebar-emblem {
-    position: relative;
     flex-shrink: 0;
-    width: 3rem;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 0.625rem;
-    border: 1px solid var(--color-night-700);
-    background: var(--color-night-950);
-    box-shadow: 0 0 0 3px rgb(11 16 32 / 0.6);
-  }
-
-  .ws-sidebar-project-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    min-width: 0;
-  }
-
-  .ws-sidebar-project-title {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 500;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-
-  .ws-sidebar-project-meta {
-    font-size: 0.75rem;
-    color: var(--color-parchment-500);
-  }
-
-  .ws-popover-anchor {
-    position: relative;
-  }
-
-  .ws-new-button {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .ws-new-caret {
-    margin-left: auto;
-    opacity: 0.7;
-  }
-
-  .ws-new-button[aria-expanded="true"] .ws-new-caret {
-    transform: rotate(180deg);
-  }
-
-  .ws-popover {
-    position: absolute;
-    z-index: 20;
-    top: calc(100% + 0.375rem);
-    left: 0;
-    min-width: 12rem;
-    margin: 0;
-    padding: 0.375rem;
-    list-style: none;
-    border: 1px solid var(--color-night-500);
-    border-radius: 0.75rem;
-    background: var(--color-night-800);
-    box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7);
-  }
-
-  .ws-popover-wide {
-    right: 0;
-  }
-
-  .ws-popover-right {
-    left: auto;
-    right: 0;
-  }
-
-  .ws-popover-item {
-    display: flex;
     align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 0.5rem 0.625rem;
-    border: 0;
-    border-radius: 0.5rem;
-    background: transparent;
-    color: var(--color-parchment-100);
-    font: inherit;
-    font-size: 0.875rem;
-    text-align: left;
-    text-decoration: none;
-  }
-
-  .ws-popover-item.is-compact {
-    gap: 0.5rem;
-    padding-block: 0.4375rem;
-    white-space: nowrap;
-  }
-
-  .ws-popover-item:hover,
-  .ws-popover-item:focus-visible {
-    background: var(--color-night-700);
-    color: var(--color-parchment-100);
-  }
-
-  .ws-popover-item:focus-visible {
-    outline-offset: -2px;
-  }
-
-  .ws-popover-item svg {
-    color: var(--color-gold-400);
-  }
-
-  .ws-popover-item.is-danger,
-  .ws-popover-item.is-danger svg {
-    color: var(--color-danger);
-  }
-
-  .ws-popover-item-title {
-    display: block;
-    font-weight: 600;
-  }
-
-  .ws-popover-item-hint {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--color-parchment-500);
-  }
-
-  .ws-popover-item:hover .ws-popover-item-hint,
-  .ws-popover-item:focus-visible .ws-popover-item-hint {
-    color: var(--color-parchment-300);
-  }
-
-  .ws-tree {
-    flex: 1;
-    padding: 0.75rem 0.625rem 2rem;
-  }
-
-  /* The tree takes focus from code (see ProjectSidebar) */
-  .ws-tree:focus-visible {
-    outline-offset: -2px;
-  }
-
-  .ws-tree-label {
-    margin: 0.75rem 0.5rem 0.375rem;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-parchment-500);
-  }
-
-  .ws-tree-label:first-child {
-    margin-top: 0.25rem;
-  }
-
-  .ws-tree-list,
-  .ws-folder-entries {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .ws-tree-note {
-    margin: 0.25rem 0.5rem;
-    padding: 0.25rem 0;
-    font-size: 0.8125rem;
-    font-style: italic;
-    color: var(--color-parchment-500);
-  }
-
-  .ws-folder-row {
-    display: flex;
-    align-items: center;
-    gap: 0.125rem;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-left: -0.5625rem;
     border-radius: 0.5rem;
   }
 
-  .ws-folder-row:hover {
-    background: rgb(27 36 71 / 0.8);
+  .ws-switch:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
   }
 
-  .ws-folder-toggle {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 0.375rem;
-    min-width: 0;
-    min-height: 2.125rem;
-    padding: 0.25rem 0.375rem;
-    border: 0;
-    border-radius: 0.5rem;
-    background: transparent;
-    color: var(--color-parchment-100);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-align: left;
-  }
-
-  .ws-folder-toggle:focus-visible,
-  .ws-entry:focus-visible,
-  .ws-sidebar-project:focus-visible,
-  .ws-icon-button:focus-visible {
-    outline-offset: -2px;
-  }
-
-  .ws-chevron {
-    color: var(--color-parchment-500);
-    transition: transform 0.15s ease;
-  }
-
-  .ws-folder-toggle[aria-expanded="true"] .ws-chevron {
-    transform: rotate(90deg);
-  }
-
-  .ws-folder-icon {
-    color: var(--color-lantern-300);
-  }
-
-  .ws-folder-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ws-folder-count {
-    min-width: 1.25rem;
-    padding: 0 0.375rem;
-    border-radius: 999px;
-    background: rgb(11 16 32 / 0.7);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-    text-align: center;
-    color: var(--color-parchment-300);
-  }
-
-  .ws-folder-entries {
-    position: relative;
-    margin: 0.125rem 0 0.375rem 1.0625rem;
-    padding-left: 0.5rem;
-    border-left: 1px solid var(--color-night-700);
-  }
-
-  .ws-folder-entries[hidden] {
+  .ws-contents-button {
     display: none;
   }
 
-  .ws-icon-button {
-    display: inline-grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 1.875rem;
-    height: 1.875rem;
-    border: 0;
-    border-radius: 0.5rem;
-    background: transparent;
-    color: var(--color-parchment-500);
-  }
-
-  .ws-icon-button:hover,
-  .ws-icon-button[aria-expanded="true"] {
-    background: var(--color-night-700);
-    color: var(--color-gold-300);
-  }
-
-  .ws-entry {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    color: var(--color-parchment-300);
-    text-decoration: none;
-  }
-
-  .ws-entry:hover {
-    background: rgb(27 36 71 / 0.8);
-    color: var(--color-parchment-100);
-  }
-
-  /* ::before is the open entry's gold bookmark ribbon */
-  .ws-entry.is-active {
-    background: linear-gradient(90deg, rgb(232 193 112 / 0.12), var(--color-night-800) 70%);
-    color: var(--color-gold-300);
-    font-weight: 600;
-  }
-
-  .ws-entry.is-active::before {
-    content: "";
-    position: absolute;
-    left: -0.6rem;
-    top: -0.2rem;
-    width: 0.4rem;
-    height: calc(100% + 0.6rem);
-    background: linear-gradient(180deg, var(--color-gold-300), var(--color-gold-400));
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.3rem), 0 100%);
-  }
-
-  .ws-entry-title {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ws-entry-lock {
-    display: inline-flex;
-    color: var(--color-parchment-500);
-  }
-
-  .ws-filter {
-    position: relative;
-    margin: 0.75rem 0.625rem 0;
-  }
-
-  .ws-filter-icon {
-    position: absolute;
-    left: 0.625rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--color-parchment-500);
-    pointer-events: none;
-  }
-
-  .ws-filter-input {
-    width: 100%;
-    min-height: 2.25rem;
-    padding: 0.375rem 0.625rem 0.375rem 2rem;
-    border: 1px solid var(--color-night-500);
-    border-radius: 0.5rem;
-    background: var(--color-night-950);
-    color: var(--color-parchment-100);
-    font: inherit;
-    font-size: 0.875rem;
-  }
-
-  .ws-filter-input::placeholder {
-    color: var(--color-parchment-500);
-  }
-
-  .ws-filter-input:focus {
-    border-color: var(--color-gold-400);
-  }
-
-  .ws-filter-status {
-    margin: 0.375rem 1rem 0;
-    font-size: 0.75rem;
-    color: var(--color-parchment-500);
-  }
-
-  /* Stays in the page while empty (no space taken), so screen readers announce its changes */
-  .ws-filter-status:empty {
-    margin: 0;
-  }
-
-  .ws-inline-form.is-invalid {
-    border-color: var(--color-danger);
-  }
-
-  .ws-inline-error {
-    margin: 0.25rem 0.5rem 0;
-    font-size: 0.8125rem;
-    color: var(--color-danger);
-  }
-
-  .ws-inline-form {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin-bottom: 0.25rem;
-    padding: 0.1875rem 0.25rem 0.1875rem 0.5rem;
-    border: 1px solid var(--color-gold-400);
-    border-radius: 0.5rem;
-    background: var(--color-night-950);
-  }
-
-  .ws-inline-input {
-    flex: 1;
-    min-width: 0;
-    padding: 0.25rem;
-    border: 0;
-    background: transparent;
-    color: var(--color-parchment-100);
-    font: inherit;
-    font-size: 0.875rem;
-  }
-
-  .ws-inline-input::placeholder {
-    color: var(--color-parchment-500);
-  }
-
-  /* The focus ring goes around the whole form (below) instead of the input inside it */
-  .ws-inline-input:focus-visible {
-    outline: none;
-  }
-
-  .ws-inline-form:has(.ws-inline-input:focus-visible) {
-    outline: 2px solid var(--color-gold-400);
-    outline-offset: 2px;
-  }
-
-  .ws-inline-form .ws-icon-button {
-    width: 1.625rem;
-    height: 1.625rem;
-  }
-
-  /* Save is aria-disabled while saving (see FolderNameForm), so it mimics the disabled Cancel */
-  .ws-inline-form .ws-icon-button[aria-disabled="true"] {
-    cursor: not-allowed;
-  }
-
-  @media (forced-colors: active) {
-    .ws-inline-form .ws-icon-button[aria-disabled="true"] {
-      color: GrayText;
-    }
+  .ws-body {
+    display: grid;
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+    gap: clamp(2.3125rem, 5vw, 5.125rem);
+    align-items: start;
   }
 
   .ws-main {
     min-width: 0;
   }
 
-  .ws-content {
-    max-width: 60rem;
-    margin-inline: auto;
-    padding: 2rem 2.5rem 4rem;
+  /* The sidebar */
+
+  .ws-sidebar {
+    position: sticky;
+    top: 1.25rem;
+    max-height: calc(100dvh - 2.5rem);
+    padding-right: 1.3125rem;
+    overflow: auto;
+    border-right: 1px solid var(--color-line);
+    font-size: 0.875rem;
+    scrollbar-width: thin;
   }
+
+  .ws-row {
+    display: flex;
+    align-items: center;
+    min-height: 2.4375rem;
+    border-radius: 0.375rem;
+  }
+
+  .ws-row:hover {
+    background: var(--color-hover);
+  }
+
+  .ws-row.is-active {
+    background: var(--color-wash);
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .ws-row > a,
+  .ws-folder {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.4375rem;
+    min-width: 0;
+    min-height: inherit;
+    padding-block: 0.375rem;
+    border-radius: inherit;
+    outline-offset: -2px;
+    color: inherit;
+    line-height: 1.35;
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .ws-row svg {
+    flex-shrink: 0;
+  }
+
+  .ws-project > a {
+    padding-left: 0.625rem;
+    font-weight: 600;
+  }
+
+  .ws-name {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+
+  .ws-search {
+    width: 100%;
+    margin-block: 0.8125rem 0.375rem;
+  }
+
+  .ws-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.3125rem;
+    padding-left: 0.25rem;
+    color: var(--color-muted);
+  }
+
+  .ws-tools .list-select select {
+    min-height: 2.125rem;
+    font-size: 0.8125rem;
+  }
+
+  .ws-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2.125rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+  }
+
+  .ws-tool:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+
+  .ws-tree:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .ws-project + .ws-tree {
+    margin-top: 0.8125rem;
+  }
+
+  .ws-branch {
+    margin-bottom: 0.3125rem;
+  }
+
+  .ws-folder {
+    padding-left: 0.5625rem;
+    font-weight: 600;
+  }
+
+  .ws-chevron {
+    transition: rotate 150ms;
+  }
+
+  .ws-folder[aria-expanded="true"] .ws-chevron {
+    rotate: 90deg;
+  }
+
+  .ws-count {
+    margin-left: auto;
+    padding-inline: 0.4375rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  /* Its count stands under the others, which have a menu beside them */
+  .ws-unfiled {
+    padding-right: 1.875rem;
+  }
+
+  .ws-row > .ws-entry {
+    padding-left: 2rem;
+  }
+
+  .ws-row:not(.is-active) > .ws-entry {
+    color: var(--color-muted);
+  }
+
+  .ws-row:not(.is-active) > .ws-entry:hover {
+    color: var(--color-ink);
+  }
+
+  /* A folder in a folder: a line leads down its side */
+  .ws-nested,
+  .ws-branch .ws-branch {
+    margin-bottom: 0;
+  }
+
+  .ws-branch .ws-branch {
+    margin-inline-start: 0.8125rem;
+    padding-left: 0.1875rem;
+    border-inline-start: 1px solid var(--color-line);
+  }
+
+  .ws-branch .ws-branch .ws-entry {
+    padding-left: 1.625rem;
+  }
+
+  .ws-note {
+    padding: 0.5rem 0.5rem 0.5rem 2rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .ws-new-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    min-height: 2.4375rem;
+    margin-top: 0.3125rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .ws-new-entry:hover {
+    background: var(--color-hover);
+    color: var(--color-accent);
+  }
+
+  /* A name written right in the tree. As high as a row, so nothing jumps. */
+  .ws-name-form {
+    display: flex;
+    align-items: center;
+    min-height: 2.4375rem;
+    padding-left: 0.5625rem;
+    border-radius: 0.375rem;
+    background: var(--color-panel);
+    box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  }
+
+  .ws-name-form.is-invalid {
+    box-shadow: inset 0 0 0 1.5px var(--color-danger);
+  }
+
+  .ws-name-form svg {
+    flex-shrink: 0;
+  }
+
+  /* The ring around the row shows the focus */
+  .ws-name-form input {
+    flex: 1;
+    min-width: 0;
+    height: 2.25rem;
+    padding-inline: 0.4375rem;
+    background: none;
+    outline: none;
+    color: var(--color-ink);
+  }
+
+  .ws-name-form input::placeholder {
+    color: var(--color-muted);
+  }
+
+  .ws-name-form button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 2rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    color: var(--color-muted);
+  }
+
+  .ws-name-form button:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+
+  .ws-name-form button:is(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .ws-name-error {
+    padding: 0.375rem 0.5625rem;
+    font-size: 0.8125rem;
+    color: var(--color-danger);
+  }
+
+  /* The project's own page */
 
   .ws-banner {
     position: relative;
+    aspect-ratio: 3.03;
     overflow: hidden;
-    aspect-ratio: 3 / 1;
-    border: 1px solid var(--color-night-700);
-    border-radius: 1rem;
-    background: var(--color-night-900);
-    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.8);
+    border-radius: 0.6875rem;
+    background: var(--color-panel);
   }
 
-  .ws-head {
+  .ws-banner img {
+    object-position: center 43%;
+  }
+
+  .ws-banner .project-ribbon {
+    zoom: 1.3;
+  }
+
+  .ws-meta {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem 1.5rem;
-    margin-top: 1.75rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--color-night-700);
-  }
-
-  .ws-head-text {
-    flex: 1 1 24rem;
-    min-width: 0;
-  }
-
-  .ws-kicker {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.625rem;
-    margin-bottom: 0.625rem;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.625rem;
+    margin-block: 1.125rem 0.5625rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .ws-meta .creator-handle {
+    display: none;
   }
 
   .ws-details {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-lantern-300);
-  }
-
-  .ws-title {
-    width: fit-content;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .ws-byline {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-    margin-top: 0.875rem;
-    font-size: 0.875rem;
-    color: var(--color-parchment-500);
+    row-gap: 0.25rem;
   }
 
-  .ws-byline-meta {
+  .ws-details > span {
     display: inline-flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 0.75rem;
   }
 
-  /* Each dot sits before an item, so a wrapped line starts with a dot instead of ending with one */
-  .ws-byline-meta > span::before {
+  /* After the words, so a new line never starts with a dot */
+  .ws-details > span:not(:last-child)::after {
     content: "";
-    display: inline-block;
-    width: 3px;
-    height: 3px;
-    margin-right: 0.75rem;
+    width: 0.1875rem;
+    height: 0.1875rem;
+    margin-inline: 0.875rem;
     border-radius: 999px;
-    background: var(--color-night-500);
-    vertical-align: middle;
+    background: currentColor;
   }
 
-  .ws-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .ws-edit {
+    flex-shrink: 0;
+    color: var(--color-text);
+  }
+
+  .ws-edit:hover {
+    background: var(--color-hover);
+  }
+
+  .ws-title,
+  .ws-description {
+    overflow-wrap: anywhere;
   }
 
   .ws-description {
-    max-width: 68ch;
-    margin: 1.5rem 0 0;
-    font-size: 1rem;
-    line-height: 1.75;
-    color: var(--color-parchment-300);
-    white-space: pre-line;
-    overflow-wrap: anywhere;
+    max-width: 64ch;
+    margin-top: 0.875rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.43;
+    white-space: pre-wrap;
   }
 
   .ws-lore {
-    margin-top: 2.75rem;
+    margin-top: 2.1875rem;
   }
 
   .ws-lore-head {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 0.875rem;
-    margin-bottom: 1.25rem;
+    padding-bottom: 1.125rem;
+    border-bottom: 1px solid var(--color-line);
   }
 
-  .ws-lore-title {
-    margin: 0;
-    font-size: 1.5rem;
+  .ws-lore-count {
+    align-self: end;
+    margin-left: 0.4375rem;
+    padding-bottom: 0.4375rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
   }
 
-  .ws-lore-new {
+  .ws-lore-tools {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 2.625rem;
     margin-left: auto;
   }
 
-  .ws-grid {
+  .ws-lore-order {
+    color: var(--color-muted);
+  }
+
+  .ws-lore-order .list-select select {
+    font-size: 0.8125rem;
+  }
+
+  .ws-lore-head + div {
+    border-top: 0;
+  }
+
+  .ws-index-row {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-    gap: 1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .ws-grid > li {
-    display: flex;
-  }
-
-  .ws-empty {
-    display: flex;
-    flex-direction: column;
+    grid-template-columns: 7.8125rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.5rem;
-    padding: 3rem 1.5rem;
-    border: 1px dashed var(--color-night-500);
-    border-radius: 1rem;
-    background: var(--color-panel);
-    text-align: center;
+    gap: 0.6875rem;
+    min-height: 3.375rem;
+    padding: 0.625rem 0.25rem;
+    border-bottom: 1px solid var(--color-line);
+    outline-offset: -2px;
+    color: var(--color-text);
+    text-decoration: none;
   }
 
-  .ws-empty-star {
-    color: var(--color-lantern-300);
-  }
-
-  .ws-empty-title {
-    margin: 0.25rem 0 0;
-    font-family: var(--font-display);
-    font-size: 1.5rem;
+  /* As wide as its words, so an Arabic title starts in the same column */
+  .ws-index-title {
+    justify-self: start;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-parchment-100);
+    overflow-wrap: anywhere;
   }
 
-  .ws-empty-text {
-    margin: 0 0 0.75rem;
-    color: var(--color-parchment-300);
+  .ws-index-row:hover .ws-index-title {
+    color: var(--color-accent);
   }
 
-  @media (width >= 64rem) {
-    .ws-mobile-bar,
-    .ws-drawer-close,
-    .ws-backdrop {
+  @media (width >= 62.5625rem) {
+    .ws.is-closed .ws-sidebar,
+    .ws:not(.is-closed) .ws-lore-order {
       display: none;
     }
-  }
 
-  @media (width < 64rem) {
-    /* Focus and fragment jumps also stop below the sticky Contents bar */
-    .ws-main * {
-      scroll-margin-top: 3.75rem;
-    }
-
-    /* 16px text in the drawer's inputs, so phones don't zoom in when they get focus */
-    .ws-filter-input,
-    .ws-inline-input {
-      font-size: 1rem;
-    }
-
-    .ws {
+    .ws.is-closed .ws-body {
       display: block;
     }
 
-    .ws-mobile-bar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.5rem 1rem;
-      border-bottom: 1px solid var(--color-night-700);
-      background: color-mix(in oklab, var(--color-page) 88%, transparent);
-      backdrop-filter: blur(8px);
-    }
-
-    .ws-contents-toggle {
-      display: inline-flex;
-      flex-shrink: 0;
-      align-items: center;
-      gap: 0.5rem;
-      min-height: 2.5rem;
-      padding: 0.375rem 0.75rem;
-      border: 1px solid var(--color-night-500);
-      border-radius: 0.5rem;
-      background: var(--color-night-900);
-      color: var(--color-parchment-100);
-      font: inherit;
-      font-size: 0.875rem;
-      font-weight: 600;
-    }
-
-    .ws-contents-toggle:hover {
-      border-color: var(--color-gold-400);
-      color: var(--color-gold-300);
-    }
-
-    .ws-contents-count {
-      padding: 0 0.4375rem;
-      border-radius: 999px;
-      background: var(--color-night-700);
-      font-size: 0.75rem;
-      line-height: 1.25rem;
-    }
-
-    .ws-mobile-bar-title {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 0.875rem;
-      color: var(--color-parchment-500);
-    }
-
-    .ws-sidebar {
-      position: fixed;
-      inset: 0 auto 0 0;
-      z-index: 60;
-      width: min(20rem, 88vw);
-      height: 100dvh;
-      overscroll-behavior: contain;
-      border-right-color: var(--color-night-500);
-      box-shadow: 24px 0 48px -12px rgb(0 0 0 / 0.7);
-      transform: translateX(-100%);
-      /* Hidden only after the slide-out has finished, so it can't take focus while closed */
-      visibility: hidden;
-      transition:
-        transform 0.22s ease,
-        visibility 0s 0.22s;
-    }
-
-    /* Visible at once when opening, so focus can move to the close button straight away */
-    .ws-sidebar.is-open {
-      transform: none;
-      visibility: visible;
-      transition:
-        transform 0.22s ease,
-        visibility 0s;
-    }
-
-    .ws-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 55;
-      background: rgb(5 8 18 / 0.72);
-      backdrop-filter: blur(2px);
-    }
-
-    .ws-content {
-      padding: 1.25rem 1.5rem 3rem;
+    .ws.is-closed .ws-main {
+      max-width: 55.3125rem;
+      margin-inline: auto;
     }
   }
 
-  @media (width < 40rem) {
-    .ws-content {
-      padding-inline: 1rem;
+  @media (width < 71.9375rem) {
+    .ws-body {
+      grid-template-columns: 15.0625rem minmax(0, 1fr);
+      gap: 2rem;
+    }
+  }
+
+  @media (width < 62.5625rem) {
+    .ws-top {
+      margin-bottom: 0.9375rem;
     }
 
-    .ws-banner {
-      aspect-ratio: 2 / 1;
-      border-radius: 0.75rem;
-    }
-
-    .ws-head {
-      margin-top: 1.25rem;
-    }
-
-    /* Here the dates always wrap under the owner, so the first dot isn't needed */
-    .ws-byline-meta > span:first-child::before {
+    .ws-switch,
+    .ws:not(.is-contents-open) .ws-sidebar,
+    .ws.is-contents-open .ws-lore-order {
       display: none;
     }
 
-    .ws-lore-new {
+    .ws-contents-button {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
       width: 100%;
-      margin-left: 0;
+      min-height: 2.5625rem;
+      margin-bottom: 1.5rem;
+      padding-inline: 0.875rem;
+      border: 1px solid var(--color-edge);
+      border-radius: 0.4375rem;
+      background: var(--color-panel);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .ws.is-contents-open .ws-contents-button {
+      margin-bottom: 0;
+    }
+
+    .ws-contents-chevron {
+      margin-left: auto;
+      transition: rotate 150ms;
+    }
+
+    .ws.is-contents-open .ws-contents-chevron {
+      rotate: 180deg;
+    }
+
+    .ws-body {
+      display: block;
+    }
+
+    .ws-sidebar {
+      position: static;
+      max-height: none;
+      margin-bottom: 1.5rem;
+      padding: 0.5rem;
+      border: 1px solid var(--color-line);
+      background: var(--color-panel);
+    }
+  }
+
+  @media (width < 51rem) or (pointer: coarse) {
+    .ws-row,
+    .ws-name-form,
+    .ws-new-entry {
+      min-height: 2.75rem;
+    }
+
+    .ws-tools .list-select select {
+      min-height: 2.75rem;
+    }
+
+    .ws-tool,
+    .ws-name-form button {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .ws-unfiled {
+      padding-right: 2.5rem;
+    }
+
+    /* Below 16px an iPhone zooms the whole page in when the field is tapped */
+    .ws-search input,
+    .ws-name-form input {
+      font-size: 1rem;
+    }
+  }
+
+  @media (width < 42.5625rem) {
+    .ws-banner {
+      aspect-ratio: 2.22;
+    }
+
+    .ws-banner .project-ribbon {
+      zoom: 1;
+    }
+
+    .ws-details > span:not(:last-child)::after {
+      margin-inline: 0.5rem;
+    }
+
+    .ws-edit {
+      padding-inline: 0.25rem;
+    }
+
+    .ws-lore-head {
+      flex-wrap: wrap;
+    }
+
+    .ws-lore-tools {
+      gap: 0.75rem;
+      padding-left: 0.5rem;
+    }
+
+    .ws-lore-tools .btn {
+      padding-inline: 0.75rem;
+    }
+
+    .ws-index-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 0.6875rem;
+      padding-block: 0.9375rem;
+    }
+
+    .ws-index-title {
+      grid-row: 2;
+    }
+
+    .ws-index-row > svg {
+      grid-row: 1 / 3;
+      grid-column: 2;
+    }
+  }
+
+  @media (width < 25.375rem) {
+    .ws-lore-tools {
+      gap: 0.5rem;
+    }
+
+    .ws-lore-order svg:first-child {
+      display: none;
+    }
+
+    .ws-lore-order .list-select select {
+      padding-left: 0;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ws-sidebar,
-    .ws-chevron {
+    .ws-chevron,
+    .ws-contents-chevron {
       transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ws-row.is-active,
+    .ws-name-form {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
     }
   }
 }

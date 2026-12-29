@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { useFolders } from "../../projects/hooks/useFolders.ts";
 import type { LoreFolder } from "../../projects/services/folderService.ts";
+import { getFolderLabel, getFoldersInOrder } from "../../projects/utils/projectContents.ts";
 import type { ProjectSummary } from "../../projects/services/projectService.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import FormField from "../../../shared/components/FormField.tsx";
@@ -115,7 +116,9 @@ export default function LoreForm({
   // If that folder was deleted meanwhile, the database rejects it (23503).
   const canKeepCurrentFolder =
     Boolean(foldersError) && currentFolder !== null && values.project_id === initialValues.project_id;
-  const folderOptions = canKeepCurrentFolder ? [currentFolder] : folders;
+  const folderOptions = canKeepCurrentFolder
+    ? [currentFolder]
+    : getFoldersInOrder(folders).map(({ id }) => ({ id, name: getFolderLabel(folders, id) }));
 
   // An unlisted folder (another project's ?folderId=, or deleted) shows as "No folder" and isn't
   // saved. While the folders load, the choice is kept so a quick submit doesn't lose it.

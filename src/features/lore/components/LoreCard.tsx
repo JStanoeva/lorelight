@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
-import WriterText from "../../../shared/components/WriterText.tsx";
 import { getFirstLetter, getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import LorePicture from "./LorePicture.tsx";
 import type { ProjectLoreEntry } from "../services/loreService.ts";
@@ -11,30 +10,22 @@ import "../styles/lore-card.css";
 
 const VISIBLE_TAGS = 3;
 
-// Each list loads its own extras: a project's list has neither of these
+// Each list loads its own extras
 export interface LoreCardEntry extends ProjectLoreEntry {
+  appreciation_count: number;
   author?: { display_name: string } | null;
   project?: { title: string; is_public?: boolean } | null;
 }
 
 interface LoreCardProps {
   entry: LoreCardEntry;
-  variant?: "project" | "catalog";
-  folderName?: string;
   isOwner?: boolean;
   showAuthor?: boolean;
 }
 
 // "Hidden" needs the project's is_public, which only a profile's lists load with the entry.
-export default function LoreCard({
-  entry,
-  variant = "project",
-  folderName,
-  isOwner = false,
-  showAuthor = true,
-}: LoreCardProps) {
+export default function LoreCard({ entry, isOwner = false, showAuthor = true }: LoreCardProps) {
   const category = getCategory(entry.category);
-  const isCatalog = variant === "catalog";
   const authorName = entry.author?.display_name ?? "Unknown creator";
   const tags = entry.tags ?? [];
   const shownTags = tags.slice(0, VISIBLE_TAGS);
@@ -42,7 +33,7 @@ export default function LoreCard({
   const isHidden = entry.is_public && entry.project?.is_public === false;
 
   return (
-    <article className={isCatalog ? "card-interactive lore-card lore-card-catalog" : "card-interactive lore-card"}>
+    <article className="card-interactive lore-card">
       <div className="lore-card-picture">
         <LorePicture entry={entry} sizes="(min-width: 640px) 25rem, 100vw" />
       </div>
@@ -75,7 +66,7 @@ export default function LoreCard({
           </Link>
         </h3>
 
-        {isCatalog && entry.project && (
+        {entry.project && (
           <p className="lore-card-world">
             <StarGlyph className="lore-card-world-star" />
             <span className="sr-only">World: </span>
@@ -89,7 +80,7 @@ export default function LoreCard({
           {entry.excerpt}
         </p>
 
-        {isCatalog && shownTags.length > 0 && (
+        {shownTags.length > 0 && (
           <ul aria-label="Tags" className="lore-card-tags">
             {shownTags.map((tag) => (
               <li key={tag} className="lore-card-tag" {...getTextAttributes(tag)}>
@@ -106,24 +97,17 @@ export default function LoreCard({
         )}
 
         <div className="lore-card-foot">
-          {isCatalog ? (
-            showAuthor && (
-              // Sits above the stretched title link, so it opens the profile, not the entry
-              <Link to={`/profile/${entry.author_id}`} className="lore-card-author">
-                <span className="creator-avatar" aria-hidden="true">
-                  {getFirstLetter(authorName)}
-                </span>
-                <span className="sr-only">By </span>
-                <span className="lore-card-author-name" {...getTextAttributes(authorName)}>
-                  {authorName}
-                </span>
-              </Link>
-            )
-          ) : (
-            <span className="lore-card-folder">
-              <Icon name="folder" size={14} />
-              {folderName ? <WriterText text={folderName} /> : "Unfiled"}
-            </span>
+          {showAuthor && (
+            // Sits above the stretched title link, so it opens the profile, not the entry
+            <Link to={`/profile/${entry.author_id}`} className="lore-card-author">
+              <span className="creator-avatar" aria-hidden="true">
+                {getFirstLetter(authorName)}
+              </span>
+              <span className="sr-only">By </span>
+              <span className="lore-card-author-name" {...getTextAttributes(authorName)}>
+                {authorName}
+              </span>
+            </Link>
           )}
           <span className="lore-card-appreciations">
             <Icon name="heart" size={14} />

@@ -8,13 +8,16 @@ interface NamedFolder {
   name: string;
 }
 
-// Same rules as the database: 1–50 characters after trimming, unique per project ignoring case
+// Same rules as the database: 1–50 characters after trimming, unique among folders that stand
+// next to each other, ignoring case
 export const FOLDER_NAME_MAX = 50;
+export const MAX_FOLDER_LEVELS = 3;
 
-const DUPLICATE_MESSAGE = "This project already has a folder with that name.";
+const DUPLICATE_MESSAGE = "There's already a folder with that name here.";
 
-// `folderId` is the folder being renamed (null when creating), so it may keep its own name
-export function validateFolderName(name: string, folders: NamedFolder[], folderId: string | null = null) {
+// `siblings` are the folders it stands next to. `folderId` is the folder being renamed (null when
+// creating), so it may keep its own name.
+export function validateFolderName(name: string, siblings: NamedFolder[], folderId: string | null = null) {
   const cleanName = cleanText(name);
 
   if (isBlank(cleanName)) {
@@ -26,15 +29,29 @@ export function validateFolderName(name: string, folders: NamedFolder[], folderI
   }
 
   const lowerName = cleanName.toLowerCase();
-  if (folders.some((folder) => folder.id !== folderId && cleanText(folder.name).toLowerCase() === lowerName)) {
+  if (lowerName === "unfiled") {
+    return "Unfiled is the place for entries without a folder. Choose another name.";
+  }
+
+  if (siblings.some((folder) => folder.id !== folderId && cleanText(folder.name).toLowerCase() === lowerName)) {
     return DUPLICATE_MESSAGE;
   }
 
   return "";
 }
 
-// 23505: the unique rule caught a duplicate the form couldn't see (e.g. from another tab)
+// What the form couldn't see, because it happened in another tab
 export function getFolderErrorMessage(error: unknown) {
   const folderError = error as ErrorLike | null | undefined;
-  return folderError?.code === "23505" ? DUPLICATE_MESSAGE : getErrorMessage(error);
+
+  switch (folderError?.code) {
+    case "23505":
+      return DUPLICATE_MESSAGE;
+    case "23503":
+      return "The folder around it no longer exists.";
+    default:
+      return folderError?.details === "lore_folders_place"
+        ? `Folders can be ${MAX_FOLDER_LEVELS} levels deep.`
+        : getErrorMessage(error);
+  }
 }

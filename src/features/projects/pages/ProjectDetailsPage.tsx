@@ -1,12 +1,10 @@
-import { useState } from "react";
-import { useNavigate, useOutletContext } from "react-router";
+import { useOutletContext } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
-import DeleteProjectDialog from "../components/DeleteProjectDialog.tsx";
 import ProjectHeader from "../components/ProjectHeader.tsx";
 import ProjectLoreSection from "../components/ProjectLoreSection.tsx";
 import type { WorkspaceContext } from "../components/ProjectWorkspaceLayout.tsx";
@@ -14,11 +12,9 @@ import type { WorkspaceContext } from "../components/ProjectWorkspaceLayout.tsx"
 // ProjectWorkspaceLayout loads the project and shows the sidebar beside this page
 export default function ProjectDetailsPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const { projectState, retryFocus } = useOutletContext<WorkspaceContext>();
-  const { project, entries, folders, isLoading, error } = projectState;
+  const { projectState, order, onOrderChange, retryFocus } = useOutletContext<WorkspaceContext>();
+  const { project, entries, isLoading, error } = projectState;
   const { headingRef, retry } = retryFocus;
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   if (isLoading) {
     return <Loader label="Loading the project…" />;
@@ -51,24 +47,14 @@ export default function ProjectDetailsPage() {
   return (
     <>
       <PageTitle title={project.title} />
-      <ProjectHeader
-        headingRef={headingRef}
-        project={project}
-        entryCount={entries.length}
+      <ProjectHeader headingRef={headingRef} project={project} isOwner={isOwner} />
+      <ProjectLoreSection
+        projectId={project.id}
+        entries={entries}
+        order={order}
         isOwner={isOwner}
-        onDelete={() => setIsDeleteOpen(true)}
+        onOrderChange={onOrderChange}
       />
-      <ProjectLoreSection projectId={project.id} entries={entries} folders={folders} isOwner={isOwner} />
-
-      {/* isOwner too, so it disappears if the user logs out (e.g. in another tab) */}
-      {isOwner && isDeleteOpen && (
-        <DeleteProjectDialog
-          project={project}
-          entryCount={entries.length}
-          onCancel={() => setIsDeleteOpen(false)}
-          onDeleted={() => navigate("/projects")}
-        />
-      )}
     </>
   );
 }

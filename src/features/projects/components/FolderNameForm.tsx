@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent, SubmitEvent } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
 import { cleanText } from "../../../shared/utils/cleanText.ts";
@@ -9,27 +9,60 @@ import { getFolderErrorMessage, validateFolderName } from "../utils/folderValida
 interface FolderNameFormProps {
   label: string;
   initialName?: string;
-  folders: LoreFolder[];
+  // The folders it stands next to
+  siblings: LoreFolder[];
   folderId?: string | null;
   onSave: (name: string) => Promise<string | void>;
   onCancel: () => void;
+  onLeave: () => void;
 }
 
-// onSave(name) may return an error message to show; on success the parent closes the form
+// onSave(name) may return an error message to show; on success the parent closes the form.
+// onCancel: Escape or the ✕. onLeave: a click elsewhere, which has already moved the focus.
 export default function FolderNameForm({
   label,
   initialName = "",
-  folders,
+  siblings,
   folderId = null,
   onSave,
   onCancel,
+  onLeave,
 }: FolderNameFormProps) {
   const [name, setName] = useState(initialName);
   const [error, setError] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const hasPressedElsewhere = useRef(false);
   const errorId = useId();
+
+  // Waits for the click: closing on the press already would move the row under the pointer away.
+  // Both have to be outside: selecting the name may end there, and Enter clicks the save button.
+  useEffect(() => {
+    if (isPending) {
+      return;
+    }
+
+    const isElsewhere = (event: Event) => !formRef.current?.contains(event.target as Node);
+
+    function handlePointerDown(event: PointerEvent) {
+      hasPressedElsewhere.current = isElsewhere(event);
+    }
+
+    function handleClick(event: MouseEvent) {
+      if (hasPressedElsewhere.current && isElsewhere(event)) {
+        onLeave();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("click", handleClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("click", handleClick, true);
+    };
+  }, [isPending, onLeave]);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     setName(event.target.value);
@@ -51,7 +84,7 @@ export default function FolderNameForm({
       return;
     }
 
-    const message = validateFolderName(name, folders, folderId);
+    const message = validateFolderName(name, siblings, folderId);
     if (message) {
       showError(message);
       return;
@@ -70,27 +103,23 @@ export default function FolderNameForm({
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      // Escape closes only this form, not the whole Contents drawer
-      event.stopPropagation();
-      if (!isPending) {
-        onCancel();
-      }
+    if (event.key === "Escape" && !isPending) {
+      onCancel();
     }
   }
 
   return (
     <div>
       <form
-        className={error ? "ws-inline-form is-invalid" : "ws-inline-form"}
+        ref={formRef}
+        className={error ? "ws-name-form is-invalid" : "ws-name-form"}
         noValidate
         onSubmit={handleSubmit}
         onKeyDown={handleKeyDown}
       >
-        <Icon name="folder" className="ws-folder-icon" />
+        <Icon name="folder" size={17} />
         <input
           ref={inputRef}
-          className="ws-inline-input"
           aria-label={label}
           placeholder="Folder name"
           value={name}
@@ -106,13 +135,12 @@ export default function FolderNameForm({
         {/* aria-disabled, not disabled: a disabled button would drop keyboard focus to the page */}
         <button
           type="submit"
-          className="ws-icon-button"
           aria-label="Save folder"
           aria-disabled={isPending || undefined}
         >
           <Icon name="check" />
         </button>
-        <button type="button" className="ws-icon-button" aria-label="Cancel" disabled={isPending} onClick={onCancel}>
+        <button type="button" aria-label="Cancel" disabled={isPending} onClick={onCancel}>
           <Icon name="close" />
         </button>
       </form>
@@ -122,7 +150,7 @@ export default function FolderNameForm({
       </p>
       {/* A new key per failure, so the same message is announced again */}
       {error && (
-        <p key={failedAttempts} id={errorId} role="alert" className="ws-inline-error">
+        <p key={failedAttempts} id={errorId} role="alert" className="ws-name-error">
           {error}
         </p>
       )}

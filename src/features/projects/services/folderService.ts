@@ -1,12 +1,11 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 
-const FOLDER_COLUMNS = "id, project_id, name, created_at, updated_at";
+const FOLDER_COLUMNS = "id, project_id, parent_id, name, created_at, updated_at";
 
 export type LoreFolder = Awaited<ReturnType<typeof createFolder>>;
 
-// RLS gives visitors only folders holding public lore, so private folder names never leak;
-// the database sorts the names case-insensitively
+// RLS gives visitors only the folders on the way to public lore, so private folder names never leak
 async function getFoldersByProject(projectId: string | null | undefined) {
   if (!isValidUuid(projectId)) {
     return [];
@@ -15,8 +14,7 @@ async function getFoldersByProject(projectId: string | null | undefined) {
   const { data, error } = await supabase
     .from("lore_folders")
     .select(FOLDER_COLUMNS)
-    .eq("project_id", projectId)
-    .order("name");
+    .eq("project_id", projectId);
 
   if (error) {
     throw error;
@@ -25,10 +23,10 @@ async function getFoldersByProject(projectId: string | null | undefined) {
   return data;
 }
 
-async function createFolder(projectId: string, name: string) {
+async function createFolder(projectId: string, name: string, parentId: string | null = null) {
   const { data, error } = await supabase
     .from("lore_folders")
-    .insert({ project_id: projectId, name })
+    .insert({ project_id: projectId, name, parent_id: parentId })
     .select(FOLDER_COLUMNS)
     .single();
 
@@ -59,8 +57,8 @@ async function renameFolder(id: string, name: string) {
   return data;
 }
 
-// The database moves the folder's entries to the top level. Returns null when nothing was
-// deleted: the folder doesn't exist or isn't the user's
+// The database moves its entries to Unfiled and its subfolders up one level. Returns null when
+// nothing was deleted: the folder doesn't exist or isn't the user's
 async function deleteFolder(id: string) {
   if (!isValidUuid(id)) {
     return null;

@@ -4,9 +4,9 @@ import Icon from "../../../shared/components/Icon.tsx";
 import RelativeTime from "../../../shared/components/RelativeTime.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectSummary } from "../services/projectService.ts";
-import { getRibbon } from "../utils/projectCover.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 import ProjectCover from "./ProjectCover.tsx";
+import ProjectRibbon from "./ProjectRibbon.tsx";
 import "../styles/project-card.css";
 
 interface ProjectCardProps {
@@ -25,18 +25,13 @@ export default function ProjectCard({
 }: ProjectCardProps) {
   const Title = headingLevel === 3 ? "h3" : "h2";
   const isRow = layout === "row";
-  const ribbon = getRibbon(project);
   const kinds = [getFormatLabel(project.format), getGenreLabel(project.genre)].filter(Boolean);
 
   return (
     <article className={isRow ? "project-card project-card-row" : "project-card"}>
       <div className="project-card-art">
         <ProjectCover project={project} sizes={isRow ? "12rem" : "(min-width: 42.5625rem) 28rem, 100vw"} />
-        {!isRow && ribbon && (
-          <span className="project-ribbon" style={{ backgroundColor: ribbon.ribbon }}>
-            <Icon name={ribbon.icon} size={19} />
-          </span>
-        )}
+        {!isRow && <ProjectRibbon project={project} />}
       </div>
 
       <div className="project-card-info">

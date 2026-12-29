@@ -3,7 +3,7 @@ import { changeAppreciationCount } from "../../appreciation/utils/appreciationCo
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import type { WorkspaceContext } from "../../projects/components/ProjectWorkspaceLayout.tsx";
-import { withAppreciationChange, withoutEntry } from "../../projects/utils/projectContents.ts";
+import { withoutEntry } from "../../projects/utils/projectContents.ts";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
@@ -42,13 +42,9 @@ export default function LoreDetailsPage() {
     navigate(`/projects/${entry.project_id}`);
   }
 
-  // change is 1 (added) or -1 (removed). The project's loaded entries get it too, so the
-  // overview's cards show the new number without loading the project again.
+  // change is 1 (added) or -1 (removed)
   function handleAppreciationChange(change: AppreciationChange) {
     updateEntry((current) => changeAppreciationCount(current, change));
-    if (project && entry) {
-      updateData((data) => withAppreciationChange(data, entry.id, change));
-    }
   }
 
   if (isLoading) {

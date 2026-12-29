@@ -1,3 +1,4 @@
+import { compareNames } from "../../../shared/utils/compareNames.ts";
 import type { ProjectSummary } from "../services/projectService.ts";
 import { DEFAULT_PROJECT_SORT, PROJECT_SORTS } from "../constants/projectSorts.ts";
 import type { ProjectSort } from "../constants/projectSorts.ts";
@@ -7,9 +8,6 @@ export interface ProjectListFilters {
   query: string;
   sort: ProjectSort;
 }
-
-// "2" before "10", and Á next to A
-const titleCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 export function getProjectListFilters(searchParams: URLSearchParams): ProjectListFilters {
   const sort = searchParams.get("sort");
@@ -49,7 +47,7 @@ type SortableProject = Pick<ProjectSummary, "title" | "last_edited_at">;
 
 export function sortProjects<Project extends SortableProject>(projects: Project[], sort: ProjectSort) {
   if (sort === "title") {
-    return projects.toSorted((a, b) => titleCollator.compare(a.title, b.title));
+    return projects.toSorted((a, b) => compareNames(a.title, b.title));
   }
 
   const direction = sort === "oldest" ? 1 : -1;

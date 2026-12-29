@@ -3,19 +3,25 @@ import { Outlet, useParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useLoreEntry } from "../../lore/hooks/useLoreEntry.ts";
 import { useRetryFocus } from "../../profile/hooks/useRetryFocus.ts";
+import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
+import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useProject } from "../hooks/useProject.ts";
+import { folderService } from "../services/folderService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
-import { withoutFolder, withSavedFolder } from "../utils/projectContents.ts";
+import { sortEntries, withoutFolder, withSavedFolder } from "../utils/projectContents.ts";
 import ProjectWorkspace from "./ProjectWorkspace.tsx";
 
 // What the pages inside the layout get from useOutletContext()
 export interface WorkspaceContext {
   entryState: ReturnType<typeof useLoreEntry>;
+  // Its entries stand in the chosen order
   projectState: ReturnType<typeof useProject>;
+  order: EntryOrder;
+  onOrderChange: (order: EntryOrder) => void;
   retryFocus: ReturnType<typeof useRetryFocus>;
 }
 
-// Renders the sidebar once around Project and Lore Details, so it keeps its filter, open folders
+// Renders the sidebar once around Project and Lore Details, so it keeps its search, open folders
 // and scroll, and the project isn't reloaded; the pages read the data with useOutletContext()
 export default function ProjectWorkspaceLayout() {
   // A layout route also sees its child route's params: projectId or entryId
@@ -36,7 +42,9 @@ export default function ProjectWorkspaceLayout() {
     setProjectId(currentProjectId);
   }
 
-  const projectState = useProject(projectId);
+  const loadedProject = useProject(projectId);
+  const [order, setOrder] = useViewChoice<EntryOrder>(`lore-order-${projectId}`, ["created", "name", "category"]);
+  const projectState = { ...loadedProject, entries: sortEntries(loadedProject.entries, order) };
   const { project, entries, folders, updateData } = projectState;
 
   // The project stays loaded between these pages, and so would its error: opening another page
@@ -54,8 +62,18 @@ export default function ProjectWorkspaceLayout() {
     updateData((data) => withSavedFolder(data, savedFolder));
   }
 
-  function handleFolderDeleted(folderId: string) {
+  async function handleFolderDeleted(folderId: string) {
     updateData((data) => withoutFolder(data, folderId));
+
+    // Its subfolders moved up, and the database may have numbered one whose name was taken there
+    if (project && folders.some((folder) => folder.parent_id === folderId)) {
+      try {
+        const savedFolders = await folderService.getFoldersByProject(project.id);
+        updateData((data) => ({ ...data, folders: savedFolders }));
+      } catch {
+        // Only that number is missing until the project is loaded again
+      }
+    }
   }
 
   // While an entry loads (or fails), keep the previous project's sidebar only if it lists it
@@ -84,7 +102,13 @@ export default function ProjectWorkspaceLayout() {
   // forget that Try again was pressed
   const retryFocus = useRetryFocus(entryState.isLoading || projectState.isLoading, refetchFailed);
 
-  const outletContext: WorkspaceContext = { entryState, projectState, retryFocus };
+  const outletContext: WorkspaceContext = {
+    entryState,
+    projectState,
+    order,
+    onOrderChange: setOrder,
+    retryFocus,
+  };
 
   if (project && isWorkspaceShown) {
     return (
@@ -92,9 +116,11 @@ export default function ProjectWorkspaceLayout() {
         project={project}
         folders={folders}
         entries={entries}
+        order={order}
         isOwner={user?.id === project.owner_id}
         // openEntryId highlights the row while the entry is still loading
         activeEntryId={entry?.id ?? openEntryId}
+        onOrderChange={setOrder}
         onFolderSaved={handleFolderSaved}
         onFolderDeleted={handleFolderDeleted}
       >
@@ -104,7 +130,7 @@ export default function ProjectWorkspaceLayout() {
   }
 
   return (
-    <section className="page">
+    <section className="archive-page">
       <Outlet context={outletContext} />
     </section>
   );

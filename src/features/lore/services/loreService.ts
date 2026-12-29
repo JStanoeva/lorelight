@@ -75,15 +75,14 @@ async function getLoreByProject(projectId: string | null | undefined) {
 
   const { data, error } = await supabase
     .from("lore_entries")
-    .select(`${LORE_LIST_COLUMNS}, appreciations(count)`)
-    .eq("project_id", projectId)
-    .order("title");
+    .select(LORE_LIST_COLUMNS)
+    .eq("project_id", projectId);
 
   if (error) {
     throw error;
   }
 
-  return data.map(withAppreciationCount);
+  return data;
 }
 
 // Row Level Security decides what comes back, as above. The project's is_public lets the owner's

@@ -194,7 +194,7 @@
     letter-spacing: 0;
   }
 
-  :is(h1, h2, h3, .ws-sidebar-project-title)[data-script="other"],
+  :is(h1, h2, h3)[data-script="other"],
   :is(h1, h2, h3) [data-script="other"] {
     line-height: 1.4;
   }

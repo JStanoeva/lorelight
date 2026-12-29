@@ -1,0 +1,63 @@
+@layer components {
+  .breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.6875rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  .breadcrumbs li {
+    display: flex;
+    align-items: center;
+    gap: 0.6875rem;
+    min-width: 0;
+  }
+
+  /* The way back stays readable, the long titles after it give up their space */
+  .breadcrumbs li:first-child {
+    flex-shrink: 0;
+    max-width: 38vw;
+  }
+
+  .breadcrumbs a,
+  .breadcrumbs span {
+    overflow: hidden;
+    color: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .breadcrumbs a {
+    padding-block: 0.25rem;
+    text-decoration: none;
+  }
+
+  .breadcrumbs a:hover {
+    text-decoration: underline;
+  }
+
+  .breadcrumbs a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .breadcrumbs li:last-child {
+    color: var(--color-text);
+  }
+
+  @media (width < 42.5625rem) {
+    .breadcrumbs,
+    .breadcrumbs li {
+      gap: 0.3125rem;
+    }
+
+    .breadcrumbs {
+      font-size: 0.8125rem;
+    }
+
+    /* The third one repeats the title right below it */
+    .breadcrumbs li:nth-child(3) {
+      display: none;
+    }
+  }
+}

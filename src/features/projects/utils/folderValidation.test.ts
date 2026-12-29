@@ -31,7 +31,7 @@ describe("validateFolderName", () => {
 
   it("rejects a name another folder uses, ignoring letter case and outer spaces", () => {
     expect(validateFolderName("  LOCATIONS ", folders)).toBe(
-      "This project already has a folder with that name.",
+      "There's already a folder with that name here.",
     );
   });
 
@@ -41,15 +41,29 @@ describe("validateFolderName", () => {
 
   it("rejects renaming a folder to another folder's name", () => {
     expect(validateFolderName("Factions", folders, "f1")).toBe(
-      "This project already has a folder with that name.",
+      "There's already a folder with that name here.",
     );
   });
 });
 
+describe("the name Unfiled", () => {
+  it("is taken by the place for entries without a folder", () => {
+    expect(validateFolderName(" unfiled ", [])).toMatch(/^Unfiled is the place/);
+    expect(validateFolderName("Unfiled letters", [])).toBe("");
+  });
+});
+
 describe("getFolderErrorMessage", () => {
+  it("explains what happened in another tab", () => {
+    expect(getFolderErrorMessage({ code: "23503" })).toBe("The folder around it no longer exists.");
+    expect(getFolderErrorMessage({ code: "23514", details: "lore_folders_place" })).toBe(
+      "Folders can be 3 levels deep.",
+    );
+  });
+
   it("explains a duplicate name that the database caught", () => {
     expect(getFolderErrorMessage({ code: "23505" })).toBe(
-      "This project already has a folder with that name.",
+      "There's already a folder with that name here.",
     );
   });
 

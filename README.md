@@ -26,7 +26,7 @@
 
 ## ✦ I · Kindle a World
 
-Every world begins as a **Project**. Name it, choose its format (a novel, a tabletop campaign, a video game…) and its genre, and give it a cover: one of nineteen painted scenes, a picture of your own by link, or simply the one that suits its genre. Folders keep its lore in order as it grows.
+Every world begins as a **Project**. Name it, choose its format (a novel, a tabletop campaign, a video game…) and its genre, and give it a cover: one of nineteen painted scenes, a picture of your own by link, or simply the one that suits its genre. Folders, up to three levels deep, keep its lore in order as it grows.
 
 ## ✦ II · Write Its Lore
 
@@ -197,7 +197,7 @@ Services contain no React code, and pages contain no Supabase code.
 | --------------------- | --------------------------------------------------------------------------------------------------- |
 | `profiles`            | Public user info (unique username, display name, bio, avatar link, star colour), created on sign-up |
 | `projects`            | Collections of lore owned by a user, each with a format and an optional genre                       |
-| `lore_folders`        | Optional folders that organize the lore inside one project (one level)                              |
+| `lore_folders`        | Optional folders that organize the lore inside one project (up to three levels)                     |
 | `lore_entries`        | Main content; every entry belongs to exactly one project, and optionally to one of its folders      |
 | `appreciations`       | One row per user per appreciated entry                                                              |
 | `constellation_saves` | One row per user per saved entry                                                                    |
@@ -210,7 +210,7 @@ The database enforces the rules itself (Row Level Security policies, column priv
 
 - A Lore Entry is public only when both the entry and its Project are public. Owners can also read their own private rows.
 - Only the owner can create, change or delete their lore, Projects and folders, and users can change only their own profile. Lore can only go into the author's own Projects, and only into a folder of its own Project.
-- Other users see a folder only while it holds public lore.
+- Other users see a folder only while it, or a folder inside it, holds public lore.
 - Users can add appreciations and saves only for public lore, and can add or remove only their own.
 - Saved lore that becomes private is removed from every Constellation automatically.
 - Guests can only read. Ids and dates always come from the database, and nobody can change owners or usernames through the API.

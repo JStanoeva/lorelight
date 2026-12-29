@@ -6,6 +6,7 @@ export interface ErrorLike {
   name?: string;
   message?: string;
   code?: string;
+  details?: string;
 }
 
 // Postgres and PostgREST error codes returned by Supabase.

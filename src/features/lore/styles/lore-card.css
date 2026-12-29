@@ -86,7 +86,6 @@
     color: var(--color-parchment-500);
   }
 
-  .lore-card-folder,
   .lore-card-appreciations {
     display: inline-flex;
     align-items: center;
@@ -191,12 +190,12 @@
   }
 
   /* A long author name shrinks (ellipsis), the count never does */
-  .lore-card-catalog .lore-card-appreciations {
+  .lore-card .lore-card-appreciations {
     flex: none;
   }
 
   /* Without the author (showAuthor false) the count keeps its place on the right */
-  .lore-card-catalog .lore-card-appreciations:only-child {
+  .lore-card .lore-card-appreciations:only-child {
     margin-left: auto;
   }
 

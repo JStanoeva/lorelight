@@ -7,7 +7,7 @@ export default function LoreGrid({ entries }: { entries: LoreCardEntry[] }) {
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {entries.map((entry) => (
         <li key={entry.id} className="flex min-w-0">
-          <LoreCard entry={entry} variant="catalog" />
+          <LoreCard entry={entry} />
         </li>
       ))}
     </ul>

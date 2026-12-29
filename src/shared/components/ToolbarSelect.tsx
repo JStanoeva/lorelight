@@ -1,5 +1,6 @@
 import type { IconName } from "../constants/icons.ts";
 import Icon from "./Icon.tsx";
+import "../styles/list-toolbar.css";
 
 interface ToolbarSelectProps<Value extends string> {
   label: string;

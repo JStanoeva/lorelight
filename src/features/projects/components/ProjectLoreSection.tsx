@@ -1,62 +1,70 @@
 import { Link } from "react-router";
-import LoreCard from "../../lore/components/LoreCard.tsx";
+import CategoryLabel from "../../lore/components/CategoryLabel.tsx";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import EmptyState from "../../../shared/components/EmptyState.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
-import type { LoreFolder } from "../services/folderService.ts";
+import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
+import type { EntryOrder } from "../constants/entryOrders.ts";
 import { getNewEntryPath } from "../utils/projectContents.ts";
+import EntryOrderSelect from "./EntryOrderSelect.tsx";
 
 interface ProjectLoreSectionProps {
   projectId: string;
   entries: ProjectLoreEntry[];
-  folders: LoreFolder[];
+  order: EntryOrder;
   isOwner: boolean;
+  onOrderChange: (order: EntryOrder) => void;
 }
 
-export default function ProjectLoreSection({ projectId, entries, folders, isOwner }: ProjectLoreSectionProps) {
-  const folderNames = Object.fromEntries(folders.map((folder) => [folder.id, folder.name]));
-
+export default function ProjectLoreSection({
+  projectId,
+  entries,
+  order,
+  isOwner,
+  onOrderChange,
+}: ProjectLoreSectionProps) {
   return (
     <section className="ws-lore" aria-labelledby="ws-lore-heading">
       <div className="ws-lore-head">
-        <h2 id="ws-lore-heading" className="ws-lore-title">
-          Lore
-        </h2>
-        {isOwner && entries.length > 0 && (
-          <Link to={getNewEntryPath(projectId)} className="btn btn-primary ws-lore-new">
-            <Icon name="plus" />
-            Add Lore
-          </Link>
-        )}
+        <h2 id="ws-lore-heading">Lore</h2>
+        <span className="ws-lore-count">
+          {entries.length}
+          <span className="sr-only"> {entries.length === 1 ? "entry" : "entries"}</span>
+        </span>
+
+        <div className="ws-lore-tools">
+          {/* Shown only while the sidebar, which has the same one, is put away */}
+          {entries.length > 0 && (
+            <span className="ws-lore-order">
+              <EntryOrderSelect order={order} onChange={onOrderChange} />
+            </span>
+          )}
+          {isOwner && (
+            <Link to={getNewEntryPath(projectId)} className="btn btn-primary">
+              <Icon name="plus" />
+              New entry
+            </Link>
+          )}
+        </div>
       </div>
 
       {entries.length === 0 ? (
-        <div className="ws-empty">
-          <Icon name="star" size={28} className="ws-empty-star" />
-          {isOwner ? (
-            <>
-              <p className="ws-empty-title">This world is waiting for its first story</p>
-              <p className="ws-empty-text">Start with a character, a place or an old legend.</p>
-              <Link to={getNewEntryPath(projectId)} className="btn btn-primary">
-                <Icon name="plus" />
-                Add your first lore entry
-              </Link>
-            </>
-          ) : (
-            <>
-              <p className="ws-empty-title">No public lore here yet</p>
-              <p className="ws-empty-text">This world&apos;s stories are still being written.</p>
-            </>
-          )}
-        </div>
+        isOwner ? (
+          <EmptyState title="A blank page" text="Add a character, a place or a piece of history to begin." />
+        ) : (
+          <EmptyState title="No public entries yet" text="This project has no published lore." />
+        )
       ) : (
-        <ul className="ws-grid">
+        <ul>
           {entries.map((entry) => (
             <li key={entry.id}>
-              <LoreCard
-                entry={entry}
-                folderName={entry.folder_id ? folderNames[entry.folder_id] : undefined}
-                isOwner={isOwner}
-              />
+              <Link to={`/lore/${entry.id}`} className="ws-index-row">
+                <CategoryLabel value={entry.category} />
+                <span className="ws-index-title" {...getTextAttributes(entry.title)}>
+                  {entry.title}
+                </span>
+                <Icon name="chevronRight" />
+              </Link>
             </li>
           ))}
         </ul>

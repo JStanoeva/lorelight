@@ -24,7 +24,7 @@ export default function ProfileCollectionGrid({ collection, items, isOwner }: Pr
       return <PinCard entry={item} isOwner={false} />;
     }
 
-    return <LoreCard entry={item} variant="catalog" isOwner={isOwner} showAuthor={collection !== "lore"} />;
+    return <LoreCard entry={item} isOwner={isOwner} showAuthor={collection !== "lore"} />;
   }
 
   return (
