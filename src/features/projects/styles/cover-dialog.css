@@ -1,0 +1,151 @@
+/* The breakpoints are the design's: 720px and 540px */
+@layer components {
+  .cover-dialog-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+
+  .cover-link {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: 0.5rem;
+    max-width: 26rem;
+  }
+
+  .cover-link > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Level with the field, below its label */
+  .cover-link .btn {
+    margin-top: 1.625rem;
+    padding-inline: 0.75rem;
+  }
+
+  .cover-dialog-title {
+    margin-block: 1.3125rem 0.75rem;
+    font-size: 1.4375rem;
+  }
+
+  .cover-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.8125rem 0.9375rem;
+  }
+
+  .cover-grid--small {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .cover-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: start;
+  }
+
+  .cover-choice-picture {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 2.46;
+    border-radius: 0.375rem;
+    background: var(--color-wash);
+    outline-offset: 2px;
+  }
+
+  .cover-choice-picture img {
+    object-position: 50% 43%;
+  }
+
+  .cover-grid--small .cover-choice-picture {
+    aspect-ratio: 1.5;
+  }
+
+  .cover-choice:hover {
+    color: var(--color-accent);
+  }
+
+  .cover-choice:hover .cover-choice-picture {
+    outline: 2px solid var(--color-edge);
+  }
+
+  .cover-choice[aria-pressed="true"] .cover-choice-picture {
+    outline: 2px solid var(--color-accent);
+  }
+
+  .cover-choice-mark {
+    position: absolute;
+    top: 0.3125rem;
+    right: 0.3125rem;
+    width: 1.4375rem;
+    height: 1.4375rem;
+    padding: 0.1875rem;
+    border: 1.5px solid var(--color-panel);
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .cover-choice--genre {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.8125rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .cover-choice--genre .cover-choice-picture {
+    flex-shrink: 0;
+    width: 5.6875rem;
+    aspect-ratio: 1.75;
+  }
+
+  .cover-choice-hint {
+    display: block;
+    margin-top: 0.0625rem;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  @media (width <= 45rem) {
+    .cover-dialog-top {
+      flex-direction: column;
+      gap: 0.875rem;
+    }
+
+    .cover-link {
+      align-self: stretch;
+      max-width: none;
+    }
+
+    .cover-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.875rem 0.75rem;
+    }
+
+    .cover-grid--small {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 33.75rem) {
+    .cover-grid,
+    .cover-grid--small {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cover-choice-picture {
+      aspect-ratio: 2.22;
+    }
+  }
+}

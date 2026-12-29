@@ -102,6 +102,7 @@ export default function SidebarEntry({
           aria-current={isActive ? "page" : undefined}
         >
           <span className="ws-sign">
+            <Icon name="grip" size={15} className="ws-grip" />
             <Icon name={icon} size={15} />
           </span>
           <span className="ws-name" {...getTextAttributes(entry.title)}>

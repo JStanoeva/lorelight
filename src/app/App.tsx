@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import AuthProvider from "../features/auth/context/AuthProvider.tsx";
 import AuthGuard from "../features/auth/guards/AuthGuard.tsx";
 import GuestGuard from "../features/auth/guards/GuestGuard.tsx";
@@ -13,8 +13,6 @@ import EditProfilePage from "../features/profile/pages/EditProfilePage.tsx";
 import ProfileCollectionPage from "../features/profile/pages/ProfileCollectionPage.tsx";
 import ProfilePage from "../features/profile/pages/ProfilePage.tsx";
 import ProjectWorkspaceLayout from "../features/projects/components/ProjectWorkspaceLayout.tsx";
-import CreateProjectPage from "../features/projects/pages/CreateProjectPage.tsx";
-import EditProjectPage from "../features/projects/pages/EditProjectPage.tsx";
 import MyProjectsPage from "../features/projects/pages/MyProjectsPage.tsx";
 import ProjectDetailsPage from "../features/projects/pages/ProjectDetailsPage.tsx";
 import ErrorBoundary from "../shared/components/ErrorBoundary.tsx";
@@ -39,6 +37,7 @@ export default function App() {
             <Route element={<ProjectWorkspaceLayout />}>
               <Route path="lore/:entryId" element={<LoreDetailsPage />} />
               <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
+              <Route path="projects/:projectId/edit" element={<ProjectDetailsPage isEditing />} />
             </Route>
             <Route path="profile/:userId" element={<ProfilePage />} />
             <Route path="profile/:userId/:collection" element={<ProfileCollectionPage />} />
@@ -47,8 +46,11 @@ export default function App() {
               <Route path="lore/create" element={<CreateLorePage />} />
               <Route path="lore/:entryId/edit" element={<EditLorePage />} />
               <Route path="projects" element={<MyProjectsPage />} />
-              <Route path="projects/create" element={<CreateProjectPage />} />
-              <Route path="projects/:projectId/edit" element={<EditProjectPage />} />
+              {/* Only shows the button: a page that created a project would do it on every refresh */}
+              <Route
+                path="projects/create"
+                element={<Navigate to="/projects" replace state={{ shouldFocusNew: true }} />}
+              />
               <Route path="constellation" element={<ConstellationPage />} />
               <Route path="profile/edit" element={<EditProfilePage />} />
             </Route>

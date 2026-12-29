@@ -150,6 +150,18 @@
     background-color: rgb(25 17 33 / 0.38);
   }
 
+  .dialog-wide {
+    @apply max-h-[93dvh] w-[min(50.75rem,calc(100%-1rem))] max-w-full scroll-pt-20 pt-0 sm:w-[min(50.75rem,calc(100%-2rem))] sm:pt-0;
+  }
+
+  .dialog-wide .dialog-head {
+    @apply sticky top-0 z-10 mb-1 flex items-center justify-between gap-4 bg-panel pt-4 pb-3 sm:pt-5;
+  }
+
+  .dialog-close {
+    @apply grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink;
+  }
+
   .label {
     @apply text-sm font-medium text-ink;
   }

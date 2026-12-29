@@ -6,24 +6,21 @@ import Icon from "../../../shared/components/Icon.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
-import ProjectCover from "./ProjectCover.tsx";
-import ProjectRibbon from "./ProjectRibbon.tsx";
+import ProjectBanner from "./ProjectBanner.tsx";
 
 interface ProjectHeaderProps {
   headingRef: Ref<HTMLHeadingElement>;
+  editLinkRef: Ref<HTMLAnchorElement>;
   project: ProjectDetails;
   isOwner: boolean;
 }
 
-export default function ProjectHeader({ headingRef, project, isOwner }: ProjectHeaderProps) {
+export default function ProjectHeader({ headingRef, editLinkRef, project, isOwner }: ProjectHeaderProps) {
   const details = [getFormatLabel(project.format), getGenreLabel(project.genre)].filter(Boolean);
 
   return (
     <header>
-      <div className="ws-banner">
-        <ProjectCover project={project} sizes="(min-width: 1001px) 55rem, 100vw" />
-        <ProjectRibbon project={project} />
-      </div>
+      <ProjectBanner project={project} />
 
       <div className="ws-meta">
         <p className="ws-details">
@@ -38,7 +35,7 @@ export default function ProjectHeader({ headingRef, project, isOwner }: ProjectH
         </p>
 
         {isOwner ? (
-          <Link to={`/projects/${project.id}/edit`} className="btn ws-edit">
+          <Link ref={editLinkRef} to={`/projects/${project.id}/edit`} className="btn ws-edit">
             <Icon name="pencil" />
             Edit project
           </Link>
@@ -48,7 +45,7 @@ export default function ProjectHeader({ headingRef, project, isOwner }: ProjectH
       </div>
 
       {/* tabIndex -1: it can take focus from code (after Try again), but isn't a Tab stop */}
-      <h1 ref={headingRef} tabIndex={-1} className="page-title ws-title" {...getTextAttributes(project.title)}>
+      <h1 ref={headingRef} tabIndex={-1} className="ws-title" {...getTextAttributes(project.title)}>
         {project.title}
       </h1>
 

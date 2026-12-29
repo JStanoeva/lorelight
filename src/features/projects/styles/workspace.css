@@ -99,8 +99,11 @@
   }
 
   .ws-sign {
-    position: relative;
     flex-shrink: 0;
+  }
+
+  .ws-grip {
+    display: none;
   }
 
   /* With a mouse, the sign turns into six dots: the row can be dragged */
@@ -110,18 +113,12 @@
       cursor: grab;
     }
 
-    [draggable]:hover .ws-sign::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      width: 12px;
-      height: 18px;
-      margin: auto;
-      background: radial-gradient(circle, currentColor 1.5px, transparent 1.75px) 0 0 / 6px 6px;
+    [draggable] > :is(.ws-entry:hover, .ws-folder:hover, .ws-folder:focus-visible) .ws-grip {
+      display: block;
     }
 
-    [draggable]:hover .ws-sign svg {
-      opacity: 0;
+    [draggable] > :is(.ws-entry:hover, .ws-folder:hover, .ws-folder:focus-visible) .ws-grip + svg {
+      display: none;
     }
   }
 
@@ -279,10 +276,6 @@
 
   .ws-row:not(.is-active) > .ws-entry {
     color: var(--color-muted);
-  }
-
-  .ws-row:not(.is-active) > .ws-entry:hover {
-    color: var(--color-ink);
   }
 
   /* A folder in a folder: a line leads down its side */
@@ -513,6 +506,48 @@
     background: currentColor;
   }
 
+  /* The same words while they're edited, each with its small arrow */
+  .ws-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem clamp(0.75rem, 1.4vw, 1.375rem);
+  }
+
+  .ws-edit-note {
+    margin-bottom: 0.9375rem;
+    font-size: 0.875rem;
+    color: var(--color-accent);
+  }
+
+  .ws-edit-note:empty {
+    margin: 0;
+  }
+
+  /* On the picture, so its colours are the same in light and dark */
+  .ws-change-cover {
+    position: absolute;
+    right: 0.9375rem;
+    bottom: 0.9375rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5625rem 0.875rem;
+    border: 1px solid rgb(255 255 255 / 0.33);
+    border-radius: 0.4375rem;
+    background: rgb(26 20 36 / 0.91);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #fffaf0;
+  }
+
+  .ws-change-cover:hover {
+    background: #211a2d;
+  }
+
+  .ws-change-cover:focus-visible {
+    outline-color: #fff;
+  }
+
   .ws-edit {
     flex-shrink: 0;
     color: var(--color-text);
@@ -727,6 +762,22 @@
 
     .ws-edit {
       padding-inline: 0.25rem;
+    }
+
+    .ws-details {
+      row-gap: 0.375rem;
+    }
+
+    .ws-choices {
+      gap: 0.1875rem 0.75rem;
+      font-size: 0.75rem;
+    }
+
+    .ws-change-cover {
+      right: 0.625rem;
+      bottom: 0.625rem;
+      padding: 0.4375rem 0.625rem;
+      font-size: 0.75rem;
     }
 
     .ws-lore-head {

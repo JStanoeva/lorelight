@@ -9,6 +9,7 @@ const PROJECT_COLUMNS =
 // Read from the queries below, so the types always match the columns they select.
 export type ProjectSummary = Awaited<ReturnType<typeof getProjectsByOwner>>[number];
 export type ProjectDetails = NonNullable<Awaited<ReturnType<typeof getProjectById>>>;
+export type SavedProject = NonNullable<Awaited<ReturnType<typeof updateProject>>>;
 
 interface ListRow {
   updated_at: string;
@@ -80,18 +81,17 @@ async function createProject(payload: ProjectPayload, ownerId: string) {
   return data;
 }
 
-// Build `payload` with toProjectPayload: users may update only its columns. Returns null when
-// no row was updated: the project doesn't exist or isn't the user's
-async function updateProject(id: string, payload: ProjectPayload) {
+// Returns null when no row was updated: the project doesn't exist or isn't the user's
+async function updateProject(id: string, changes: Partial<ProjectPayload>) {
   if (!isValidUuid(id)) {
     return null;
   }
 
   const { data, error } = await supabase
     .from("projects")
-    .update(payload)
+    .update(changes)
     .eq("id", id)
-    .select("id")
+    .select(PROJECT_COLUMNS)
     .maybeSingle();
 
   if (error) {

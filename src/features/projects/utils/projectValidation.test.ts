@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  EMPTY_PROJECT_VALUES,
+  getProjectChanges,
+  NEW_PROJECT_VALUES,
   toProjectFormValues,
   toProjectPayload,
   validateProject,
 } from "./projectValidation.ts";
 
-const validProject = { ...EMPTY_PROJECT_VALUES, title: "The Luminous Divide", format: "novel" };
+const validProject = { ...NEW_PROJECT_VALUES, title: "The Luminous Divide" };
 
 describe("validateProject", () => {
   it("accepts a complete project without errors", () => {
@@ -102,8 +103,42 @@ describe("toProjectFormValues", () => {
   });
 });
 
-describe("EMPTY_PROJECT_VALUES", () => {
-  it("starts a new project as private", () => {
-    expect(EMPTY_PROJECT_VALUES.is_public).toBe(false);
+describe("getProjectChanges", () => {
+  const savedProject = toProjectPayload(validProject);
+
+  it("finds nothing when nothing was changed", () => {
+    expect(getProjectChanges(validProject, savedProject)).toEqual({});
+    expect(getProjectChanges({ ...validProject, title: " The Luminous Divide ", description: "  " }, savedProject)).toEqual({});
+  });
+
+  it("returns only the changed columns, as they are saved", () => {
+    const values = { ...validProject, description: " Two suns. ", genre: "fantasy", is_public: true };
+
+    expect(getProjectChanges(values, savedProject)).toEqual({
+      description: "Two suns.",
+      genre: "fantasy",
+      is_public: true,
+    });
+  });
+
+  it("empties a column whose field was cleared", () => {
+    const project = { ...savedProject, genre: "fantasy", cover_url: "https://example.com/cover.png" };
+
+    expect(getProjectChanges(validProject, project)).toEqual({ genre: null, cover_url: null });
+  });
+});
+
+describe("NEW_PROJECT_VALUES", () => {
+  it("can be saved as they are, and start a private project", () => {
+    expect(validateProject(NEW_PROJECT_VALUES)).toEqual({});
+    expect(toProjectPayload(NEW_PROJECT_VALUES)).toEqual({
+      title: "New Project",
+      description: null,
+      cover_url: null,
+      cover_art: null,
+      format: "novel",
+      genre: null,
+      is_public: false,
+    });
   });
 });

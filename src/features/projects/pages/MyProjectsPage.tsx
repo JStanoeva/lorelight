@@ -1,6 +1,8 @@
-import { useRef } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useRef, useState } from "react";
+import type { MouseEvent } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
+import ButtonLabel from "../../../shared/components/ButtonLabel.tsx";
 import EmptyState from "../../../shared/components/EmptyState.tsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
@@ -14,8 +16,10 @@ import ProjectCard from "../components/ProjectCard.tsx";
 import ProjectsLoading from "../components/ProjectsLoading.tsx";
 import { PROJECT_SORTS } from "../constants/projectSorts.ts";
 import { useProjects } from "../hooks/useProjects.ts";
+import { projectService } from "../services/projectService.ts";
 import { getProjectListFilters, searchProjects, sortProjects, toProjectListParams } from "../utils/projectList.ts";
 import type { ProjectListFilters } from "../utils/projectList.ts";
+import { NEW_PROJECT_VALUES, toProjectPayload } from "../utils/projectValidation.ts";
 import "../styles/my-projects.css";
 
 type ProjectsView = "grid" | "list";
@@ -27,14 +31,41 @@ const VIEWS: { value: ProjectsView; label: string; icon: ProjectsView }[] = [
 
 export default function MyProjectsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { state } = useLocation();
   const { projects, isLoading, error, refetch } = useProjects(user?.id);
   const [searchParams, setSearchParams] = useSearchParams();
   const [view, setView] = useViewChoice<ProjectsView>("projects-view", ["grid", "list"]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
 
   const filters = getProjectListFilters(searchParams);
   const shownProjects = sortProjects(searchProjects(projects, filters.query), filters.sort);
+
+  // The project exists from now on, private and called "New Project", and opens ready to write
+  async function handleNewProject(event: MouseEvent<HTMLButtonElement>) {
+    // AuthGuard only shows this page to a logged-in user, but the type can't know that
+    if (!user || isCreating) {
+      return;
+    }
+
+    const button = event.currentTarget;
+    setIsCreating(true);
+    setCreateError("");
+
+    try {
+      const project = await projectService.createProject(toProjectPayload(NEW_PROJECT_VALUES), user.id);
+      // The writer may have followed a link in the meantime
+      if (button.isConnected) {
+        navigate(`/projects/${project.id}/edit`);
+      }
+    } catch (error) {
+      setCreateError(getErrorMessage(error));
+      setIsCreating(false);
+    }
+  }
 
   // The address remembers the search and the order. `replace`, or Back would undo a search letter
   // by letter instead of leaving the page.
@@ -51,6 +82,13 @@ export default function MyProjectsPage() {
   function handleRetry() {
     refetch();
     headingRef.current?.focus();
+  }
+
+  let status = "";
+  if (isCreating) {
+    status = "Creating your project…";
+  } else if (!isLoading && !error) {
+    status = `${shownProjects.length} ${shownProjects.length === 1 ? "project" : "projects"}`;
   }
 
   let content;
@@ -90,11 +128,25 @@ export default function MyProjectsPage() {
         <h1 ref={headingRef} tabIndex={-1}>
           My projects
         </h1>
-        <Link to="/projects/create" className="btn btn-primary">
+        {/* aria-disabled, not disabled: a disabled button would drop keyboard focus to the page */}
+        <button
+          type="button"
+          className="btn btn-primary"
+          aria-disabled={isCreating || undefined}
+          // Links that say "Create a project" lead here
+          autoFocus={state?.shouldFocusNew === true}
+          onClick={handleNewProject}
+        >
           <Icon name="plus" size={18} />
-          New project
-        </Link>
+          <ButtonLabel isPending={isCreating} label="New project" pendingLabel="Creating…" />
+        </button>
       </div>
+
+      {createError && (
+        <div className="mb-6">
+          <ErrorMessage message={createError} />
+        </div>
+      )}
 
       <ListToolbar
         searchLabel="Search projects"
@@ -114,7 +166,7 @@ export default function MyProjectsPage() {
 
       {/* Stays mounted (empty while loading), so screen readers hear every new count */}
       <p role="status" className="sr-only">
-        {!isLoading && !error && `${shownProjects.length} ${shownProjects.length === 1 ? "project" : "projects"}`}
+        {status}
       </p>
       {content}
     </div>

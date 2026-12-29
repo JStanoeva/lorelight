@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef } from "react";
-import type { KeyboardEvent, ReactNode, SyntheticEvent } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode, SyntheticEvent } from "react";
+import Icon from "./Icon.tsx";
 
 interface DialogProps {
   isOpen?: boolean;
   title: ReactNode;
   // Announced together with the title
-  description: ReactNode;
+  description?: ReactNode;
+  // For a long dialog: its title and a ✕ stay in view
+  isWide?: boolean;
   // Keeps it open while a request is running
   isPending?: boolean;
   onClose: () => void;
@@ -18,6 +21,7 @@ export default function Dialog({
   isOpen = true,
   title,
   description,
+  isWide = false,
   isPending = false,
   onClose,
   children,
@@ -47,6 +51,10 @@ export default function Dialog({
     }
   }
 
+  function handleCloseClick(event: MouseEvent<HTMLButtonElement>) {
+    event.currentTarget.closest("dialog")?.close();
+  }
+
   // Escape belongs to this dialog only, not to a drawer or menu the dialog sits in
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
@@ -58,18 +66,27 @@ export default function Dialog({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={handleEscape}
       onClose={onClose}
       onKeyDown={handleKeyDown}
-      className="dialog wrap-anywhere"
+      className={isWide ? "dialog dialog-wide wrap-anywhere" : "dialog wrap-anywhere"}
     >
-      <h2 id={titleId} className="text-[1.75rem]">
-        {title}
-      </h2>
-      <div id={descriptionId} className="mt-3">
-        {description}
+      <div className="dialog-head">
+        <h2 id={titleId} className="text-[1.75rem]">
+          {title}
+        </h2>
+        {isWide && (
+          <button type="button" className="dialog-close" aria-label="Close" onClick={handleCloseClick}>
+            <Icon name="close" size={20} />
+          </button>
+        )}
       </div>
+      {description && (
+        <div id={descriptionId} className="mt-3">
+          {description}
+        </div>
+      )}
       {children}
     </dialog>
   );

@@ -25,12 +25,13 @@ export type ProjectPayload = Pick<
 export const PROJECT_TITLE_MAX = 80;
 export const PROJECT_DESCRIPTION_MAX = 1000;
 
-export const EMPTY_PROJECT_VALUES: ProjectValues = {
-  title: "",
+// New project saves these at once, and the writer changes them on the project's own page
+export const NEW_PROJECT_VALUES: ProjectValues = {
+  title: "New Project",
   description: "",
   cover_url: "",
   cover_art: "",
-  format: "",
+  format: "novel",
   genre: "",
   is_public: false,
 };
@@ -85,6 +86,14 @@ export function toProjectPayload(values: ProjectValues): ProjectPayload {
     genre: values.genre || null,
     is_public: values.is_public,
   };
+}
+
+// Only what's different, so nothing changed elsewhere in the meantime is written over
+export function getProjectChanges(values: ProjectValues, project: ProjectPayload): Partial<ProjectPayload> {
+  const payload = toProjectPayload(values);
+  const columns = Object.keys(payload) as (keyof ProjectPayload)[];
+  const changed = columns.filter((column) => payload[column] !== project[column]);
+  return Object.fromEntries(changed.map((column) => [column, payload[column]]));
 }
 
 // null becomes "", since controlled inputs need strings
