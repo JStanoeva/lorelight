@@ -1,5 +1,6 @@
-export const LORE_COLUMNS =
-  "id, author_id, project_id, folder_id, title, category, description, tags, image_url, is_public, created_at, updated_at";
+// For lists: the excerpt instead of the whole text, which can be 50,000 characters long
+export const LORE_LIST_COLUMNS =
+  "id, author_id, project_id, folder_id, title, category, excerpt, tags, image_url, is_public, created_at, updated_at";
 
 interface AppreciationRows {
   appreciations?: { count: number }[];

@@ -85,8 +85,8 @@ export default function LoreCard({
           </p>
         )}
 
-        <p className="lore-card-excerpt" {...getTextAttributes(entry.description)}>
-          {entry.description}
+        <p className="lore-card-excerpt" {...getTextAttributes(entry.excerpt)}>
+          {entry.excerpt}
         </p>
 
         {isCatalog && shownTags.length > 0 && (

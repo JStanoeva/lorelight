@@ -2,7 +2,7 @@ import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { ALL_CATEGORIES } from "../constants/categories.ts";
 import { DEFAULT_SORT } from "../constants/sortOptions.ts";
-import { LORE_COLUMNS, withAppreciationCount } from "../utils/loreRows.ts";
+import { LORE_LIST_COLUMNS, withAppreciationCount } from "../utils/loreRows.ts";
 import type { CatalogFilters } from "../utils/catalogFilters.ts";
 import type { LorePayload } from "../utils/loreValidation.ts";
 import { toSearchTerm } from "../utils/searchTerm.ts";
@@ -23,7 +23,7 @@ async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit
   let query = supabase
     .from("lore_entries")
     .select(
-      `${LORE_COLUMNS},
+      `${LORE_LIST_COLUMNS},
       project:projects!lore_entries_project_id_fkey!inner(id, title),
       author:profiles!lore_entries_author_id_fkey(id, username, display_name),
       appreciations(count)`,
@@ -75,7 +75,7 @@ async function getLoreByProject(projectId: string | null | undefined) {
 
   const { data, error } = await supabase
     .from("lore_entries")
-    .select(`${LORE_COLUMNS}, appreciations(count)`)
+    .select(`${LORE_LIST_COLUMNS}, appreciations(count)`)
     .eq("project_id", projectId)
     .order("title");
 
@@ -96,7 +96,7 @@ async function getLoreByAuthor(authorId: string | undefined) {
   const { data, error } = await supabase
     .from("lore_entries")
     .select(
-      `${LORE_COLUMNS},
+      `${LORE_LIST_COLUMNS},
       project:projects!lore_entries_project_id_fkey(id, title, is_public),
       author:profiles!lore_entries_author_id_fkey(id, username, display_name),
       appreciations(count)`,
@@ -121,7 +121,7 @@ async function getLoreById(id: string | undefined) {
   const { data, error } = await supabase
     .from("lore_entries")
     .select(
-      `${LORE_COLUMNS},
+      `${LORE_LIST_COLUMNS}, description,
       author:profiles!lore_entries_author_id_fkey(id, username, display_name),
       project:projects!lore_entries_project_id_fkey(id, title, is_public),
       folder:lore_folders!lore_entries_folder_fkey(id, name),
@@ -142,7 +142,7 @@ async function createLore(payload: LorePayload, authorId: string) {
   const { data, error } = await supabase
     .from("lore_entries")
     .insert({ ...payload, author_id: authorId })
-    .select(LORE_COLUMNS)
+    .select("id")
     .single();
 
   if (error) {

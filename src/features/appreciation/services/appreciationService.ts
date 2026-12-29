@@ -1,6 +1,6 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
-import { LORE_COLUMNS, withAppreciationCount } from "../../lore/utils/loreRows.ts";
+import { LORE_LIST_COLUMNS, withAppreciationCount } from "../../lore/utils/loreRows.ts";
 import { isEffectivelyPublic } from "../../lore/utils/visibility.ts";
 
 // Postgres "unique violation": a user can appreciate an entry only once
@@ -16,7 +16,7 @@ async function getAppreciatedLore(userId: string | undefined) {
     .select(
       `id, created_at,
       lore:lore_entries!appreciations_lore_id_fkey(
-        ${LORE_COLUMNS},
+        ${LORE_LIST_COLUMNS},
         project:projects!lore_entries_project_id_fkey(id, title, is_public),
         author:profiles!lore_entries_author_id_fkey(id, username, display_name),
         appreciations(count)

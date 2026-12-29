@@ -1,6 +1,6 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
-import { LORE_COLUMNS } from "../../lore/utils/loreRows.ts";
+import { LORE_LIST_COLUMNS } from "../../lore/utils/loreRows.ts";
 
 // Postgres "unique violation": a user can save an entry to their Constellation only once
 const ALREADY_EXISTS = "23505";
@@ -15,7 +15,7 @@ async function getConstellation(userId: string | undefined) {
     .select(
       `id, created_at,
       lore:lore_entries!constellation_saves_lore_id_fkey(
-        ${LORE_COLUMNS},
+        ${LORE_LIST_COLUMNS},
         project:projects!lore_entries_project_id_fkey(id, title),
         author:profiles!lore_entries_author_id_fkey(id, username, display_name)
       )`,

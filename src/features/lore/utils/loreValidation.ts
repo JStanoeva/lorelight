@@ -27,7 +27,7 @@ export type LorePayload = Pick<
 // The same limits as the database check constraints
 export const LORE_TITLE_MAX = 100;
 export const LORE_DESCRIPTION_MIN = 20;
-export const LORE_DESCRIPTION_MAX = 5000;
+export const LORE_DESCRIPTION_MAX = 50000;
 
 export const FOLDER_GONE_MESSAGE = 'The chosen folder no longer exists. Choose another folder, or "No folder".';
 
@@ -92,7 +92,7 @@ export function validateLore(values: LoreValues, projectIds: string[]) {
   } else if (descriptionLength < LORE_DESCRIPTION_MIN) {
     errors.description = `The description must be at least ${LORE_DESCRIPTION_MIN} characters.`;
   } else if (descriptionLength > LORE_DESCRIPTION_MAX) {
-    errors.description = "The description can be at most 5,000 characters.";
+    errors.description = "The description can be at most 50,000 characters.";
   }
 
   const tagsError = getTagsError(values.tagsText);

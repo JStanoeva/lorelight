@@ -64,14 +64,14 @@ describe("validateLore", () => {
     expect(validateLore({ ...validValues, title: `  ${"a".repeat(100)}  ` }, ownProjects)).toEqual({});
   });
 
-  it("accepts a description of exactly 20 and 5,000 characters and rejects 19 and 5,001", () => {
+  it("accepts a description of exactly 20 and 50,000 characters and rejects 19 and 50,001", () => {
     expect(validateLore({ ...validValues, description: "a".repeat(20) }, ownProjects)).toEqual({});
-    expect(validateLore({ ...validValues, description: "a".repeat(5000) }, ownProjects)).toEqual({});
+    expect(validateLore({ ...validValues, description: "a".repeat(50000) }, ownProjects)).toEqual({});
     expect(validateLore({ ...validValues, description: "a".repeat(19) }, ownProjects).description).toBe(
       "The description must be at least 20 characters.",
     );
-    expect(validateLore({ ...validValues, description: "a".repeat(5001) }, ownProjects).description).toBe(
-      "The description can be at most 5,000 characters.",
+    expect(validateLore({ ...validValues, description: "a".repeat(50001) }, ownProjects).description).toBe(
+      "The description can be at most 50,000 characters.",
     );
   });
 
