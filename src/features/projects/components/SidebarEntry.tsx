@@ -8,8 +8,10 @@ import type { MenuAction } from "../../../shared/components/ActionsMenu.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import WriterText from "../../../shared/components/WriterText.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
+import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
 import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
 import type { LoreFolder } from "../services/folderService.ts";
+import type { DragItem } from "../utils/dropTarget.ts";
 import { getFolderLabel, getFoldersInOrder } from "../utils/projectContents.ts";
 import MoveDialog from "./MoveDialog.tsx";
 import type { MovePlace } from "./MoveDialog.tsx";
@@ -37,6 +39,7 @@ interface SidebarEntryProps {
   isOwner: boolean;
   isSearching: boolean;
   editing: ProjectEditing;
+  dragging?: ProjectDragging;
 }
 
 export default function SidebarEntry({
@@ -47,14 +50,20 @@ export default function SidebarEntry({
   isOwner,
   isSearching,
   editing,
+  dragging,
 }: SidebarEntryProps) {
   const [openDialog, setOpenDialog] = useState<"move" | "delete" | null>(null);
   const { icon } = getCategory(entry.category);
+  const item: DragItem = { type: "entry", id: entry.id };
 
   // A search shows only some of them, so there's no place to move to
   const index = siblings.indexOf(entry);
   const previous = isSearching ? undefined : siblings[index - 1];
   const next = isSearching ? undefined : siblings[index + 1];
+
+  function moveBeside(besideId: string, isAfter: boolean) {
+    editing.drop(item, { parentId: entry.folder_id, place: { besideId, isAfter } });
+  }
 
   const actions: MenuAction[] = [
     { label: "Rename", icon: "pencil", onSelect: () => editing.openRename(entry.id) },
@@ -62,18 +71,10 @@ export default function SidebarEntry({
     { label: "Move to…", icon: "move", onSelect: () => setOpenDialog("move") },
   ];
   if (previous) {
-    actions.push({
-      label: "Move up",
-      icon: "arrowUp",
-      onSelect: () => editing.arrangeEntry(entry.id, previous.id, false),
-    });
+    actions.push({ label: "Move up", icon: "arrowUp", onSelect: () => moveBeside(previous.id, false) });
   }
   if (next) {
-    actions.push({
-      label: "Move down",
-      icon: "arrowDown",
-      onSelect: () => editing.arrangeEntry(entry.id, next.id, true),
-    });
+    actions.push({ label: "Move down", icon: "arrowDown", onSelect: () => moveBeside(next.id, true) });
   }
   actions.push({ label: "Delete entry", icon: "trash", onSelect: () => setOpenDialog("delete"), isDanger: true });
 
@@ -88,6 +89,9 @@ export default function SidebarEntry({
         isOwner={isOwner}
         actions={actions}
         editing={editing}
+        dragging={dragging}
+        item={item}
+        target={isSearching ? undefined : { type: "entry", id: entry.id }}
         validate={getLoreTitleError}
         onRename={(title) => editing.renameEntry(entry.id, title)}
       >
@@ -97,7 +101,9 @@ export default function SidebarEntry({
           className="ws-entry"
           aria-current={isActive ? "page" : undefined}
         >
-          <Icon name={icon} size={15} />
+          <span className="ws-sign">
+            <Icon name={icon} size={15} />
+          </span>
           <span className="ws-name" {...getTextAttributes(entry.title)}>
             {entry.title}
           </span>
@@ -108,7 +114,7 @@ export default function SidebarEntry({
         <MoveDialog
           title="Move entry"
           places={getEntryPlaces(folders, entry.folder_id)}
-          onMove={(folderId) => editing.moveEntry(entry.id, folderId)}
+          onMove={(parentId) => editing.moveEntry(entry.id, { parentId })}
           onClose={() => setOpenDialog(null)}
         >
           Choose a folder for <WriterText text={entry.title} />.

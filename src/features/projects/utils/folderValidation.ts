@@ -13,7 +13,7 @@ interface NamedFolder {
 export const FOLDER_NAME_MAX = 50;
 export const MAX_FOLDER_LEVELS = 3;
 
-const DUPLICATE_MESSAGE = "There's already a folder with that name here.";
+export const DUPLICATE_MESSAGE = "There's already a folder with that name here.";
 
 export function isFolderNameTaken(name: string, siblings: NamedFolder[], folderId: string | null = null) {
   const lowerName = cleanText(name).toLowerCase();

@@ -6,6 +6,7 @@ import { useRetryFocus } from "../../profile/hooks/useRetryFocus.ts";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useProject } from "../hooks/useProject.ts";
+import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
 import { isArranged, sortEntries } from "../utils/projectContents.ts";
 import ProjectWorkspace from "./ProjectWorkspace.tsx";
 
@@ -17,6 +18,8 @@ export interface WorkspaceContext {
   order: EntryOrder;
   onOrderChange: (order: EntryOrder) => void;
   retryFocus: ReturnType<typeof useRetryFocus>;
+  // Added by the workspace, for the owner
+  dragging?: ProjectDragging;
 }
 
 // Renders the sidebar once around Project and Lore Details, so it keeps its search, open folders
@@ -111,9 +114,8 @@ export default function ProjectWorkspaceLayout() {
         onOrderChange={setOrder}
         onProjectChange={projectState.updateData}
         onEntryChange={entryState.updateData}
-      >
-        <Outlet context={outletContext} />
-      </ProjectWorkspace>
+        outletContext={outletContext}
+      />
     );
   }
 

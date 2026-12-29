@@ -1,6 +1,5 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs.tsx";
 import type { Crumb } from "../../../shared/components/Breadcrumbs.tsx";
@@ -9,11 +8,13 @@ import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useOpenFolders } from "../hooks/useOpenFolders.ts";
 import type { ProjectData } from "../hooks/useProject.ts";
+import { useProjectDragging } from "../hooks/useProjectDragging.ts";
 import { useProjectEditing } from "../hooks/useProjectEditing.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import DeleteProjectDialog from "./DeleteProjectDialog.tsx";
 import ProjectSidebar from "./ProjectSidebar.tsx";
+import type { WorkspaceContext } from "./ProjectWorkspaceLayout.tsx";
 import "../styles/workspace.css";
 
 interface ProjectWorkspaceProps {
@@ -27,7 +28,7 @@ interface ProjectWorkspaceProps {
   // Both change what's loaded without loading it again
   onProjectChange: (updater: (data: ProjectData) => ProjectData) => void;
   onEntryChange: (updater: (entry: LoreDetails) => LoreDetails) => void;
-  children: ReactNode;
+  outletContext: WorkspaceContext;
 }
 
 // The sidebar stands beside the page and can be put away. On a narrow window it folds out under
@@ -42,7 +43,7 @@ export default function ProjectWorkspace({
   onOrderChange,
   onProjectChange,
   onEntryChange,
-  children,
+  outletContext,
 }: ProjectWorkspaceProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -61,6 +62,17 @@ export default function ProjectWorkspace({
     onReveal: openFolders.reveal,
   });
   const { openForm, waitingId, problem, arrival } = editing;
+  const draggingInProject = useProjectDragging({
+    folders,
+    entries,
+    // A name that's being saved keeps its field, which would show a problem
+    onStart: () => !waitingId && editing.closeForm(),
+    onDrop: editing.drop,
+  });
+  // A finger scrolls instead, and has Move to… in the menus
+  const hasMouse = window.matchMedia("(any-pointer: fine)").matches;
+  const dragging = isOwner && hasMouse ? draggingInProject : undefined;
+  const pageContext: WorkspaceContext = { ...outletContext, dragging };
 
   // The contents are open only on the page they were opened on, so a followed link closes them.
   // Reset during render (no effect needed), so coming back to that page doesn't open them again.
@@ -125,14 +137,17 @@ export default function ProjectWorkspace({
           activeEntryId={activeEntryId}
           openFolders={openFolders}
           editing={editing}
+          dragging={dragging}
           onOrderChange={onOrderChange}
           onDeleteProject={() => setIsDeleteOpen(true)}
         />
 
-        <div className="ws-main">{children}</div>
+        <div className="ws-main">
+          <Outlet context={pageContext} />
+        </div>
       </div>
 
-      {/* A move from a menu has no form or dialog to show a problem in */}
+      {/* A dragged row, like Move up, has no form or dialog to show a problem in */}
       {problem && (
         <div role="alert" className="ws-problem">
           {problem}

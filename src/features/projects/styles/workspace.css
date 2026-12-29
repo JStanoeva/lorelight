@@ -98,6 +98,95 @@
     flex-shrink: 0;
   }
 
+  .ws-sign {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  /* With a mouse, the sign turns into six dots: the row can be dragged */
+  @media (hover: hover) and (pointer: fine) {
+    [draggable] .ws-sign,
+    [draggable] > .ws-index-row > :first-child {
+      cursor: grab;
+    }
+
+    [draggable]:hover .ws-sign::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 12px;
+      height: 18px;
+      margin: auto;
+      background: radial-gradient(circle, currentColor 1.5px, transparent 1.75px) 0 0 / 6px 6px;
+    }
+
+    [draggable]:hover .ws-sign svg {
+      opacity: 0;
+    }
+  }
+
+  /* What's dragged. A folder fades with everything in it. */
+  .ws-entry-row.is-dragged,
+  .ws-index-item.is-dragged,
+  .ws-branch:has(> .is-dragged) {
+    opacity: 0.5;
+  }
+
+  /* Where it would land: inside the lit row, or at the line */
+  .ws-row[data-drop="inside"] {
+    background: var(--color-wash);
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+    color: var(--color-accent);
+  }
+
+  .ws-row[data-drop="inside"] .ws-chevron {
+    rotate: 90deg;
+  }
+
+  .ws-row[data-drop="blocked"] {
+    outline: 1px dashed var(--color-control);
+    outline-offset: -2px;
+    color: var(--color-muted);
+  }
+
+  .ws-index-item,
+  .ws-entry-row,
+  .ws-branch {
+    position: relative;
+  }
+
+  /* A folder's line stands around everything in it */
+  :is(.ws-index-item, .ws-entry-row):is([data-drop="before"], [data-drop="after"])::after,
+  .ws-branch:has(> :is([data-drop="before"], [data-drop="after"]))::after {
+    content: "";
+    position: absolute;
+    inset-inline: 2px;
+    top: -4px;
+    z-index: 1;
+    height: 8px;
+    background:
+      radial-gradient(circle at 4px, var(--color-accent) 4px, transparent 4.5px) no-repeat,
+      linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat;
+    pointer-events: none;
+  }
+
+  :is(.ws-index-item, .ws-entry-row)[data-drop="after"]::after,
+  .ws-branch:has(> [data-drop="after"])::after {
+    top: auto;
+    bottom: -4px;
+  }
+
+  /* While a subfolder is dragged, the project's row says what a drop there does */
+  .ws-sidebar:has(.ws-branch .ws-branch > .is-dragged) .ws-project .ws-name {
+    display: none;
+  }
+
+  .ws-sidebar:has(.ws-branch .ws-branch > .is-dragged) .ws-project a::after {
+    content: "Project level";
+    color: var(--color-accent);
+  }
+
   .ws-project > a {
     padding-left: 0.625rem;
     font-weight: 600;

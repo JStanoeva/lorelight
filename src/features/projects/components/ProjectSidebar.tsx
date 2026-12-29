@@ -6,12 +6,14 @@ import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { UNFILED } from "../hooks/useOpenFolders.ts";
 import type { OpenFolders } from "../hooks/useOpenFolders.ts";
+import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
 import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import { validateFolderName } from "../utils/folderValidation.ts";
 import { filterEntries, getFolderTree, getNewEntryPath } from "../utils/projectContents.ts";
 import { getProjectTitleError } from "../utils/projectValidation.ts";
+import DraggableRow from "./DraggableRow.tsx";
 import EntryOrderSelect from "./EntryOrderSelect.tsx";
 import FolderToggle from "./FolderToggle.tsx";
 import NameForm from "./NameForm.tsx";
@@ -28,6 +30,8 @@ interface ProjectSidebarProps {
   activeEntryId?: string;
   openFolders: OpenFolders;
   editing: ProjectEditing;
+  // Missing for visitors
+  dragging?: ProjectDragging;
   onOrderChange: (order: EntryOrder) => void;
   onDeleteProject: () => void;
 }
@@ -41,6 +45,7 @@ export default function ProjectSidebar({
   activeEntryId,
   openFolders,
   editing,
+  dragging,
   onOrderChange,
   onDeleteProject,
 }: ProjectSidebarProps) {
@@ -79,6 +84,8 @@ export default function ProjectSidebar({
           { label: "Delete project", icon: "trash", onSelect: onDeleteProject, isDanger: true },
         ]}
         editing={editing}
+        dragging={dragging}
+        target={{ type: "project" }}
         validate={getProjectTitleError}
         onRename={editing.renameProject}
       >
@@ -177,13 +184,19 @@ export default function ProjectSidebar({
               activeEntryId={activeEntryId}
               openFolders={openFolders}
               editing={editing}
+              dragging={dragging}
               onCreateFolder={startFolder}
             />
           ))}
 
           {isUnfiledShown && (
             <li className="ws-branch">
-              <div className={isOwner ? "ws-row ws-unfiled" : "ws-row"}>
+              <DraggableRow
+                className={isOwner ? "ws-row ws-unfiled" : "ws-row"}
+                dragging={dragging}
+                target={{ type: "unfiled" }}
+                onWait={isUnfiledExpanded ? undefined : () => openFolders.reveal(null)}
+              >
                 <FolderToggle
                   name="Unfiled"
                   icon="page"
@@ -192,7 +205,7 @@ export default function ProjectSidebar({
                   listId="ws-unfiled"
                   onToggle={() => openFolders.toggle(UNFILED)}
                 />
-              </div>
+              </DraggableRow>
               <ul id="ws-unfiled" hidden={!isUnfiledExpanded}>
                 {tree.unfiled.map((entry) => (
                   <SidebarEntry
@@ -204,6 +217,7 @@ export default function ProjectSidebar({
                     isOwner={isOwner}
                     isSearching={isSearching}
                     editing={editing}
+                    dragging={dragging}
                   />
                 ))}
               </ul>

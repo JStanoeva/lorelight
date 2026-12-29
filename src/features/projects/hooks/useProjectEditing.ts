@@ -9,6 +9,7 @@ import type { LoreFolder } from "../services/folderService.ts";
 import { projectService } from "../services/projectService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import { placeBeside, placeEntry } from "../utils/arrangement.ts";
+import type { Destination, DragItem, Drop } from "../utils/dropTarget.ts";
 import { getFolderErrorMessage } from "../utils/folderValidation.ts";
 import {
   getFolderLabel,
@@ -140,37 +141,41 @@ export function useProjectEditing({
     });
   }
 
-  function moveEntry(id: string, folderId: string | null) {
+  // Into another folder, right beside another entry, or both
+  function moveEntry(id: string, { parentId, place, isInIndex }: Destination) {
     return save(id, async () => {
-      const saved = await loreService.moveLore(id, folderId);
-      if (!saved) {
-        return ENTRY_GONE;
+      const news = [];
+
+      if (entries.find((entry) => entry.id === id)?.folder_id !== parentId) {
+        const saved = await loreService.moveLore(id, parentId);
+        if (!saved) {
+          return ENTRY_GONE;
+        }
+
+        showEntry(saved);
+        onReveal(parentId);
+        news.push(`Moved to ${getFolderLabel(folders, parentId) || "Unfiled"}.`);
       }
 
-      showEntry(saved);
-      onReveal(folderId);
-      arrive(id, `Moved to ${getFolderLabel(folders, folderId) || "Unfiled"}.`);
+      if (place) {
+        const shown = isInIndex ? entries : entries.filter((entry) => entry.folder_id === parentId);
+        // Lore that was never arranged keeps the order it's seen in
+        const all = isArranged(entries) ? sortEntries(entries, "manual") : entries;
+        const ids = placeEntry(all.map((entry) => entry.id), shown.map((entry) => entry.id), id, place);
+
+        await loreService.setLoreOrder(project.id, ids);
+        onProjectChange((data) => withEntryOrder(data, ids));
+        onOrderChange("manual");
+
+        const title = entries.find((entry) => entry.id === place.besideId)?.title;
+        news.push(`Now ${place.isAfter ? "after" : "before"} “${title}”.`);
+        if (order !== "manual") {
+          news.push("The lore is in manual order now.");
+        }
+      }
+
+      arrive(id, news.join(" "));
     });
-  }
-
-  // Puts an entry right before or after another one in the same folder
-  async function arrangeEntry(id: string, targetId: string, isAfter: boolean) {
-    const folderId = entries.find((entry) => entry.id === targetId)?.folder_id;
-    const shownIds = entries.filter((entry) => entry.folder_id === folderId).map((entry) => entry.id);
-    // Lore that was never arranged keeps the order it's seen in
-    const allEntries = isArranged(entries) ? sortEntries(entries, "manual") : entries;
-    const ids = placeEntry(allEntries.map((entry) => entry.id), shownIds, id, targetId, isAfter);
-
-    const message = await save(id, async () => {
-      await loreService.setLoreOrder(project.id, ids);
-      onProjectChange((data) => withEntryOrder(data, ids));
-      onOrderChange("manual");
-
-      const place = placeBeside(shownIds, id, targetId, isAfter).indexOf(id) + 1;
-      const news = order === "manual" ? "" : " The lore is in manual order now.";
-      arrive(id, `Moved to place ${place} of ${shownIds.length}.${news}`);
-    });
-    setProblem(message);
   }
 
   // Always private, whatever the first one is. It opens for writing.
@@ -220,31 +225,40 @@ export function useProjectEditing({
     });
   }
 
-  function moveFolder(id: string, parentId: string | null) {
+  // Into another folder, right beside one that stands there, or both
+  function moveFolder(id: string, { parentId, place }: Destination) {
     return save(id, async () => {
-      const saved = await folderService.moveFolder(id, parentId);
-      if (!saved) {
-        return FOLDER_GONE;
+      const news = [];
+
+      if (folders.find((folder) => folder.id === id)?.parent_id !== parentId) {
+        const saved = await folderService.moveFolder(id, parentId);
+        if (!saved) {
+          return FOLDER_GONE;
+        }
+
+        onProjectChange((data) => withSavedFolder(data, saved));
+        if (parentId) {
+          onReveal(parentId);
+        }
+        news.push(`Moved to ${getFolderLabel(folders, parentId) || "the top level"}.`);
       }
 
-      onProjectChange((data) => withSavedFolder(data, saved));
-      if (parentId) {
-        onReveal(parentId);
+      if (place) {
+        const ids = placeBeside(getFoldersInOrder(folders).map((folder) => folder.id), id, place);
+        await folderService.setFolderOrder(project.id, ids);
+        onProjectChange((data) => withFolderOrder(data, ids));
+        const name = folders.find((folder) => folder.id === place.besideId)?.name;
+        news.push(`Now ${place.isAfter ? "after" : "before"} “${name}”.`);
       }
-      arrive(id, `Moved to ${getFolderLabel(folders, parentId) || "the top level"}.`);
+
+      arrive(id, news.join(" "));
     });
   }
 
-  // Puts a folder right before or after another one that stands beside it
-  async function arrangeFolder(id: string, targetId: string, isAfter: boolean) {
-    const ids = placeBeside(getFoldersInOrder(folders).map((folder) => folder.id), id, targetId, isAfter);
-
-    const message = await save(id, async () => {
-      await folderService.setFolderOrder(project.id, ids);
-      onProjectChange((data) => withFolderOrder(data, ids));
-      arrive(id, "Folder moved.");
-    });
-    setProblem(message);
+  // For a dragged row, and for Move up and Move down
+  async function drop(item: DragItem, { error, ...destination }: Destination & Partial<Drop>) {
+    const move = item.type === "folder" ? moveFolder : moveEntry;
+    setProblem(error ?? (await move(item.id, destination)));
   }
 
   // `id`: the folder whose menu it was chosen in
@@ -295,13 +309,12 @@ export function useProjectEditing({
     renameProject,
     renameEntry,
     moveEntry,
-    arrangeEntry,
     duplicateEntry,
     handleEntryDeleted,
     createFolder,
     renameFolder,
     moveFolder,
-    arrangeFolder,
+    drop,
     sortFoldersByName,
     deleteFolder,
   };

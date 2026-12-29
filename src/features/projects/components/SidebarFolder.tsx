@@ -3,9 +3,11 @@ import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import type { MenuAction } from "../../../shared/components/ActionsMenu.tsx";
 import WriterText from "../../../shared/components/WriterText.tsx";
 import type { OpenFolders } from "../hooks/useOpenFolders.ts";
+import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
 import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import { canPlaceFolder } from "../utils/arrangement.ts";
+import type { DragItem } from "../utils/dropTarget.ts";
 import { isFolderNameTaken, MAX_FOLDER_LEVELS, validateFolderName } from "../utils/folderValidation.ts";
 import {
   getFolderLabel,
@@ -49,6 +51,7 @@ interface SidebarFolderProps {
   activeEntryId?: string;
   openFolders: OpenFolders;
   editing: ProjectEditing;
+  dragging?: ProjectDragging;
   onCreateFolder: (parentId: string) => void;
 }
 
@@ -65,9 +68,11 @@ export default function SidebarFolder(props: SidebarFolderProps) {
     activeEntryId,
     openFolders,
     editing,
+    dragging,
     onCreateFolder,
   } = props;
   const { folder } = node;
+  const item: DragItem = { type: "folder", id: folder.id };
   const { openForm } = editing;
 
   const [openDialog, setOpenDialog] = useState<"move" | "delete" | null>(null);
@@ -83,6 +88,10 @@ export default function SidebarFolder(props: SidebarFolderProps) {
   const previous = isSearching ? undefined : siblings[index - 1];
   const next = isSearching ? undefined : siblings[index + 1];
 
+  function moveBeside(besideId: string, isAfter: boolean) {
+    editing.drop(item, { parentId: folder.parent_id, place: { besideId, isAfter } });
+  }
+
   const actions: MenuAction[] = [
     { label: "New lore entry", icon: "plus", to: getNewEntryPath(folder.project_id, folder.id) },
   ];
@@ -94,18 +103,10 @@ export default function SidebarFolder(props: SidebarFolderProps) {
     actions.push({ label: "Move to…", icon: "move", onSelect: () => setOpenDialog("move") });
   }
   if (previous) {
-    actions.push({
-      label: "Move up",
-      icon: "arrowUp",
-      onSelect: () => editing.arrangeFolder(folder.id, previous.id, false),
-    });
+    actions.push({ label: "Move up", icon: "arrowUp", onSelect: () => moveBeside(previous.id, false) });
   }
   if (next) {
-    actions.push({
-      label: "Move down",
-      icon: "arrowDown",
-      onSelect: () => editing.arrangeFolder(folder.id, next.id, true),
-    });
+    actions.push({ label: "Move down", icon: "arrowDown", onSelect: () => moveBeside(next.id, true) });
   }
   if (isArranged(folders)) {
     actions.push({
@@ -128,6 +129,10 @@ export default function SidebarFolder(props: SidebarFolderProps) {
         isOwner={isOwner}
         actions={actions}
         editing={editing}
+        dragging={dragging}
+        item={isSearching ? undefined : item}
+        target={{ type: "folder", id: folder.id }}
+        onWait={isExpanded ? undefined : () => openFolders.reveal(folder.id)}
         validate={(name) => validateFolderName(name, siblings, folder.id)}
         onRename={(name) => editing.renameFolder(folder.id, name)}
       >
@@ -170,6 +175,7 @@ export default function SidebarFolder(props: SidebarFolderProps) {
             isOwner={isOwner}
             isSearching={isSearching}
             editing={editing}
+            dragging={dragging}
           />
         ))}
 
@@ -182,7 +188,7 @@ export default function SidebarFolder(props: SidebarFolderProps) {
         <MoveDialog
           title="Move folder"
           places={places}
-          onMove={(parentId) => editing.moveFolder(folder.id, parentId)}
+          onMove={(parentId) => editing.moveFolder(folder.id, { parentId })}
           onClose={() => setOpenDialog(null)}
         >
           {places.length > 0 ? "Choose a new place for" : "There's no other place for"}{" "}

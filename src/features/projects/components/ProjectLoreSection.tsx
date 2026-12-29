@@ -5,7 +5,9 @@ import EmptyState from "../../../shared/components/EmptyState.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
+import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
 import { getNewEntryPath } from "../utils/projectContents.ts";
+import DraggableRow from "./DraggableRow.tsx";
 import EntryOrderSelect from "./EntryOrderSelect.tsx";
 
 interface ProjectLoreSectionProps {
@@ -13,6 +15,8 @@ interface ProjectLoreSectionProps {
   entries: ProjectLoreEntry[];
   order: EntryOrder;
   isOwner: boolean;
+  // Missing for visitors
+  dragging?: ProjectDragging;
   onOrderChange: (order: EntryOrder) => void;
 }
 
@@ -21,6 +25,7 @@ export default function ProjectLoreSection({
   entries,
   order,
   isOwner,
+  dragging,
   onOrderChange,
 }: ProjectLoreSectionProps) {
   return (
@@ -58,13 +63,20 @@ export default function ProjectLoreSection({
         <ul>
           {entries.map((entry) => (
             <li key={entry.id}>
-              <Link to={`/lore/${entry.id}`} className="ws-index-row">
-                <CategoryLabel value={entry.category} />
-                <span className="ws-index-title" {...getTextAttributes(entry.title)}>
-                  {entry.title}
-                </span>
-                <Icon name="chevronRight" />
-              </Link>
+              <DraggableRow
+                className="ws-index-item"
+                dragging={dragging}
+                item={{ type: "entry", id: entry.id }}
+                target={{ type: "index", id: entry.id }}
+              >
+                <Link to={`/lore/${entry.id}`} className="ws-index-row">
+                  <CategoryLabel value={entry.category} />
+                  <span className="ws-index-title" {...getTextAttributes(entry.title)}>
+                    {entry.title}
+                  </span>
+                  <Icon name="chevronRight" />
+                </Link>
+              </DraggableRow>
             </li>
           ))}
         </ul>

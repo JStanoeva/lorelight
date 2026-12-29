@@ -12,7 +12,7 @@ import type { WorkspaceContext } from "../components/ProjectWorkspaceLayout.tsx"
 // ProjectWorkspaceLayout loads the project and shows the sidebar beside this page
 export default function ProjectDetailsPage() {
   const { user } = useAuth();
-  const { projectState, order, onOrderChange, retryFocus } = useOutletContext<WorkspaceContext>();
+  const { projectState, order, onOrderChange, retryFocus, dragging } = useOutletContext<WorkspaceContext>();
   const { project, entries, isLoading, error } = projectState;
   const { headingRef, retry } = retryFocus;
 
@@ -53,6 +53,7 @@ export default function ProjectDetailsPage() {
         entries={entries}
         order={order}
         isOwner={isOwner}
+        dragging={dragging}
         onOrderChange={onOrderChange}
       />
     </>

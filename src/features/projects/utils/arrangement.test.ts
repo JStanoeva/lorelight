@@ -10,13 +10,13 @@ function makeFolder(id: string, parentId: string | null = null): LoreFolder {
 
 describe("placeBeside", () => {
   it("moves an item before or after another one", () => {
-    expect(placeBeside(["a", "b", "c"], "a", "c", false)).toEqual(["b", "a", "c"]);
-    expect(placeBeside(["a", "b", "c"], "a", "c", true)).toEqual(["b", "c", "a"]);
-    expect(placeBeside(["a", "b", "c"], "c", "a", false)).toEqual(["c", "a", "b"]);
+    expect(placeBeside(["a", "b", "c"], "a", { besideId: "c", isAfter: false })).toEqual(["b", "a", "c"]);
+    expect(placeBeside(["a", "b", "c"], "a", { besideId: "c", isAfter: true })).toEqual(["b", "c", "a"]);
+    expect(placeBeside(["a", "b", "c"], "c", { besideId: "a", isAfter: false })).toEqual(["c", "a", "b"]);
   });
 
   it("adds an item that wasn't in the list", () => {
-    expect(placeBeside(["a", "b"], "new", "a", true)).toEqual(["a", "new", "b"]);
+    expect(placeBeside(["a", "b"], "new", { besideId: "a", isAfter: true })).toEqual(["a", "new", "b"]);
   });
 });
 
@@ -25,11 +25,32 @@ describe("placeEntry", () => {
   const projectIds = ["a1", "b1", "a2", "b2", "a3"];
 
   it("changes the places inside one folder and leaves the others alone", () => {
-    expect(placeEntry(projectIds, ["a1", "a2", "a3"], "a3", "a1", false)).toEqual(["a3", "b1", "a1", "b2", "a2"]);
+    const place = { besideId: "a1", isAfter: false };
+    expect(placeEntry(projectIds, ["a1", "a2", "a3"], "a3", place)).toEqual(["a3", "b1", "a1", "b2", "a2"]);
   });
 
   it("starts from the order on the screen", () => {
-    expect(placeEntry(projectIds, ["a3", "a2", "a1"], "a1", "a2", false)).toEqual(["a3", "b1", "a1", "b2", "a2"]);
+    const place = { besideId: "a2", isAfter: false };
+    expect(placeEntry(projectIds, ["a3", "a2", "a1"], "a1", place)).toEqual(["a3", "b1", "a1", "b2", "a2"]);
+  });
+
+  it("puts an entry from another folder among its new neighbours", () => {
+    const place = { besideId: "a2", isAfter: true };
+    const ids = placeEntry(projectIds, ["a3", "a2", "a1"], "b1", place);
+
+    expect(ids.filter((id) => id !== "b2")).toEqual(["a3", "a2", "b1", "a1"]);
+    expect(ids).toHaveLength(5);
+  });
+
+  it("saves the whole order when all lore stands in one list", () => {
+    const shownIds = ["b2", "b1", "a3", "a2", "a1"];
+    expect(placeEntry(projectIds, shownIds, "a1", { besideId: "b2", isAfter: true })).toEqual([
+      "b2",
+      "a1",
+      "b1",
+      "a3",
+      "a2",
+    ]);
   });
 });
 

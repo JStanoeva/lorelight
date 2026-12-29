@@ -2,26 +2,28 @@ import type { LoreFolder } from "../services/folderService.ts";
 import { MAX_FOLDER_LEVELS } from "./folderValidation.ts";
 import { getFolderPath } from "./projectContents.ts";
 
-// Takes `id` out of the list and puts it right before or after `targetId`
-export function placeBeside(ids: string[], id: string, targetId: string, isAfter: boolean) {
-  const others = ids.filter((item) => item !== id);
-  return others.toSpliced(others.indexOf(targetId) + (isAfter ? 1 : 0), 0, id);
+// Right before or after something else in the same list
+export interface Place {
+  besideId: string;
+  isAfter: boolean;
 }
 
-// The order to save for the whole project, after an entry got another place in `shownIds`: the
-// lore of one folder, as it stands on the page. The other entries keep their places.
-export function placeEntry(
-  projectIds: string[],
-  shownIds: string[],
-  id: string,
-  targetId: string,
-  isAfter: boolean,
-) {
-  const placedIds = placeBeside(shownIds, id, targetId, isAfter);
+// Only `id` changes its place, or joins the list
+export function placeBeside(ids: string[], id: string, { besideId, isAfter }: Place) {
+  const others = ids.filter((item) => item !== id);
+  return others.toSpliced(others.indexOf(besideId) + (isAfter ? 1 : 0), 0, id);
+}
+
+// The order to save for the whole project. `shownIds` is the list the entry was placed in, as it
+// stands on the page. Lore outside of that list keeps its places.
+export function placeEntry(projectIds: string[], shownIds: string[], id: string, place: Place) {
+  const placedIds = placeBeside(shownIds, id, place);
   const placed = new Set(placedIds);
+  // From another folder, it takes a place beside its new neighbour first
+  const places = shownIds.includes(id) ? projectIds : placeBeside(projectIds, id, place);
 
   let next = 0;
-  return projectIds.map((item) => (placed.has(item) ? placedIds[next++] : item));
+  return places.map((item) => (placed.has(item) ? placedIds[next++] : item));
 }
 
 // Not into itself or a folder inside it, and never deeper than three levels

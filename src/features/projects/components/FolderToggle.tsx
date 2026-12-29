@@ -31,7 +31,9 @@ export default function FolderToggle({
       onClick={onToggle}
     >
       <Icon name="chevronRight" size={14} className="ws-chevron" />
-      <Icon name={icon} size={17} />
+      <span className="ws-sign">
+        <Icon name={icon} size={17} />
+      </span>
       <span className="ws-name" {...getTextAttributes(name)}>
         {name}
       </span>

@@ -2,7 +2,10 @@ import type { KeyboardEvent, ReactNode } from "react";
 import ActionsMenu from "../../../shared/components/ActionsMenu.tsx";
 import type { MenuAction } from "../../../shared/components/ActionsMenu.tsx";
 import type { IconName } from "../../../shared/constants/icons.ts";
+import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
 import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
+import type { DragItem, DropTarget } from "../utils/dropTarget.ts";
+import DraggableRow from "./DraggableRow.tsx";
 import NameForm from "./NameForm.tsx";
 
 interface SidebarRowProps {
@@ -15,6 +18,11 @@ interface SidebarRowProps {
   isOwner: boolean;
   actions: MenuAction[];
   editing: ProjectEditing;
+  // What it is when it's dragged, and what it is to something dragged over it
+  dragging?: ProjectDragging;
+  item?: DragItem;
+  target?: DropTarget;
+  onWait?: () => void;
   validate: (name: string) => string;
   onRename: (name: string) => Promise<string>;
   children: ReactNode;
@@ -31,6 +39,10 @@ export default function SidebarRow({
   isOwner,
   actions,
   editing,
+  dragging,
+  item,
+  target,
+  onWait,
   validate,
   onRename,
   children,
@@ -61,13 +73,17 @@ export default function SidebarRow({
   const isWaiting = waitingId === id;
 
   return (
-    <div
+    <DraggableRow
       className={`ws-row ${className} ${isWaiting ? "is-waiting" : ""}`}
+      dragging={dragging}
+      item={item}
+      target={target}
+      onWait={onWait}
       aria-busy={isWaiting || undefined}
       onKeyDown={handleKeyDown}
     >
       {children}
       {isOwner && <ActionsMenu label={`Actions for ${label}`} actions={actions} />}
-    </div>
+    </DraggableRow>
   );
 }
