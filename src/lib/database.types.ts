@@ -91,13 +91,17 @@ export type Database = {
       lore_entries: {
         Row: {
           author_id: string
+          body: Json | null
           category: string
           created_at: string
           description: string
+          excerpt: string
           folder_id: string | null
+          hides_cover: boolean
           id: string
           image_url: string | null
           is_public: boolean
+          position: number | null
           project_id: string
           tags: string[]
           title: string
@@ -106,13 +110,17 @@ export type Database = {
         ComputedFields: never
         Insert: {
           author_id: string
+          body?: Json | null
           category: string
           created_at?: string
           description: string
+          excerpt?: never
           folder_id?: string | null
+          hides_cover?: never
           id?: string
           image_url?: string | null
           is_public?: boolean
+          position?: number | null
           project_id: string
           tags?: string[]
           title: string
@@ -120,13 +128,17 @@ export type Database = {
         }
         Update: {
           author_id?: string
+          body?: Json | null
           category?: string
           created_at?: string
           description?: string
+          excerpt?: never
           folder_id?: string | null
+          hides_cover?: never
           id?: string
           image_url?: string | null
           is_public?: boolean
+          position?: number | null
           project_id?: string
           tags?: string[]
           title?: string
@@ -161,6 +173,8 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          parent_id: string | null
+          position: number | null
           project_id: string
           updated_at: string
         }
@@ -169,6 +183,8 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          parent_id?: string | null
+          position?: number | null
           project_id: string
           updated_at?: string
         }
@@ -176,15 +192,105 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          parent_id?: string | null
+          position?: number | null
           project_id?: string
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "lore_folders_parent_fkey"
+            columns: ["parent_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "lore_folders"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
             foreignKeyName: "lore_folders_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lore_full_bodies: {
+        Row: {
+          body: NonNullable<Json>
+          lore_id: string
+          words: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          lore_id: string
+          words?: never
+        }
+        Update: {
+          body?: NonNullable<Json>
+          lore_id?: string
+          words?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lore_full_bodies_lore_id_fkey"
+            columns: ["lore_id"]
+            isOneToOne: true
+            referencedRelation: "lore_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lore_versions: {
+        Row: {
+          before_deletion: boolean
+          body: Json | null
+          category: string
+          description: string | null
+          id: string
+          image_url: string | null
+          kept_at: string
+          lore_id: string
+          saved_at: string
+          tags: string[]
+          title: string
+          was_public: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          before_deletion?: boolean
+          body?: Json | null
+          category: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          kept_at?: string
+          lore_id: string
+          saved_at: string
+          tags: string[]
+          title: string
+          was_public: boolean
+        }
+        Update: {
+          before_deletion?: boolean
+          body?: Json | null
+          category?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          kept_at?: string
+          lore_id?: string
+          saved_at?: string
+          tags?: string[]
+          title?: string
+          was_public?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lore_versions_lore_id_fkey"
+            columns: ["lore_id"]
+            isOneToOne: false
+            referencedRelation: "lore_entries"
             referencedColumns: ["id"]
           },
         ]
@@ -222,6 +328,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          cover_art: string | null
           cover_url: string | null
           created_at: string
           description: string | null
@@ -235,6 +342,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cover_art?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
@@ -247,6 +355,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cover_art?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
@@ -273,9 +382,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       move_lore_and_delete_project: {
         Args: { source_project_id: string; target_project_id: string }
         Returns: boolean
+      }
+      set_folder_order: {
+        Args: { folder_ids: string[]; project_id: string }
+        Returns: undefined
+      }
+      set_lore_order: {
+        Args: { lore_ids: string[]; project_id: string }
+        Returns: undefined
       }
       tags_are_valid: { Args: { tags: string[] }; Returns: boolean }
     }

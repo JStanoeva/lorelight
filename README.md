@@ -103,7 +103,7 @@ The quickest way to explore Lorelight is the [live app](https://lorelight.vercel
 
 4. Set up your Supabase project
 
-   - In the Supabase SQL Editor, run the 8 files in `supabase/migrations/` one after another, from `001` to `008`. They create the whole database: tables, rules, triggers, security policies and the image storage bucket.
+   - In the Supabase SQL Editor, run the 9 files in `supabase/migrations/` one after another, from `001` to `009`. They create the whole database: tables, rules, triggers, security policies and the image storage bucket.
    - In the Authentication settings, open the Email sign-in provider and turn off **Confirm email**, so new accounts are logged in right after registering.
    - Create accounts through the app's Register page. Accounts can't be added from the Supabase dashboard, because every profile needs a username.
    - A new database starts empty, so add your own projects and lore through the app.
