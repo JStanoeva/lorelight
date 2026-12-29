@@ -382,6 +382,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_request: { Args: Record<PropertyKey, never>; Returns: undefined }
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
