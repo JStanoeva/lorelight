@@ -1,5 +1,6 @@
 import type { Tables } from "../../../lib/database.types.ts";
 import type { FormErrors } from "../../../shared/hooks/useForm.ts";
+import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
@@ -21,7 +22,6 @@ export type ProjectPayload = Pick<
 >;
 
 // The same limits as the database check constraints
-export const PROJECT_TITLE_MIN = 3;
 export const PROJECT_TITLE_MAX = 80;
 export const PROJECT_DESCRIPTION_MAX = 1000;
 
@@ -38,16 +38,13 @@ export const EMPTY_PROJECT_VALUES: ProjectValues = {
 export function validateProject(values: ProjectValues) {
   const errors: FormErrors<ProjectValues> = {};
 
-  const titleLength = countCharacters(values.title.trim());
-  if (titleLength === 0) {
+  if (isBlank(values.title)) {
     errors.title = "Enter a title for your project.";
-  } else if (titleLength < PROJECT_TITLE_MIN) {
-    errors.title = `The title must be at least ${PROJECT_TITLE_MIN} characters.`;
-  } else if (titleLength > PROJECT_TITLE_MAX) {
+  } else if (countCharacters(cleanText(values.title)) > PROJECT_TITLE_MAX) {
     errors.title = `The title can be at most ${PROJECT_TITLE_MAX} characters.`;
   }
 
-  if (countCharacters(values.description.trim()) > PROJECT_DESCRIPTION_MAX) {
+  if (countCharacters(cleanText(values.description)) > PROJECT_DESCRIPTION_MAX) {
     errors.description = "The description can be at most 1,000 characters.";
   }
 
@@ -71,8 +68,8 @@ export function validateProject(values: ProjectValues) {
 // Empty optional fields become null: the database rejects "" as a cover or genre
 export function toProjectPayload(values: ProjectValues): ProjectPayload {
   return {
-    title: values.title.trim(),
-    description: values.description.trim() || null,
+    title: cleanText(values.title),
+    description: cleanText(values.description) || null,
     cover_url: values.cover_url.trim() || null,
     cover_art: values.cover_art || null,
     format: values.format,

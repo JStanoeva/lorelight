@@ -4,13 +4,19 @@ import { countCharacters } from "../../../shared/utils/validators.ts";
 export const TAGS_MAX = 10;
 export const TAG_LENGTH_MAX = 30;
 
+// The commas of Latin, Chinese, Japanese and Arabic keyboards
+const COMMAS = /[,，、،]/;
+
 // Letters and numbers of any alphabet, spaces and hyphens. Accent marks (Devanagari, Thai and
-// Arabic need them) are allowed only right after a letter or number.
-const ALLOWED_CHARACTERS = /^(?:[\p{L}\p{N}]\p{M}*|[ -])+$/u;
+// Arabic need them) and apostrophes are allowed only right after a letter or number; a middle dot
+// or a joiner only inside a word (ドラゴン・ロード).
+const ALLOWED_CHARACTERS = /^(?:[\p{L}\p{N}]\p{M}*(?:'|[·・\u200C\u200D](?=[\p{L}\p{N}]))?|[ -])+$/u;
 const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
-// Zero-width spaces, variation selectors and fillers would make invisible variants of a tag
-const INVISIBLE_CHARACTERS = /\p{Default_Ignorable_Code_Point}/gu;
+// Zero-width spaces, variation selectors and fillers would make invisible variants of a tag. Only
+// the two joiners stay, between letters of scripts that need them, such as Persian and Hindi.
+const INVISIBLE_CHARACTERS =
+  /(?![\u200C\u200D])\p{Default_Ignorable_Code_Point}|(?<![\p{L}\p{M}])[\u200C\u200D]|(?<=[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]\p{M}*)[\u200C\u200D]|[\u200C\u200D](?!\p{L})/gu;
 
 const QUOTED_TAG_MAX = 24;
 
@@ -19,6 +25,7 @@ const QUOTED_TAG_MAX = 24;
 function normalizeTag(piece: string) {
   return piece
     .replace(INVISIBLE_CHARACTERS, "")
+    .replaceAll("’", "'")
     .trim()
     .replace(/\s+/g, " ")
     .toLowerCase()
@@ -26,7 +33,7 @@ function normalizeTag(piece: string) {
 }
 
 export function parseTags(text: string) {
-  const tags = text.split(",").map(normalizeTag).filter((tag) => tag !== "");
+  const tags = text.split(COMMAS).map(normalizeTag).filter((tag) => tag !== "");
   return [...new Set(tags)];
 }
 
@@ -48,7 +55,7 @@ function quoteTag(tag: string) {
 
 function getTagProblem(tag: string, position: number) {
   if (!ALLOWED_CHARACTERS.test(tag)) {
-    return "letters, numbers, spaces and hyphens only";
+    return "letters, numbers, spaces, hyphens and apostrophes only";
   }
   if (!LETTER_OR_NUMBER.test(tag)) {
     return "needs a letter or number";
@@ -72,7 +79,7 @@ export function getTagsError(text: string) {
 
   for (const tag of tags) {
     if (!ALLOWED_CHARACTERS.test(tag)) {
-      return `Tags can only contain letters, numbers, spaces and hyphens: ${quoteTag(tag)}.`;
+      return `Tags can only contain letters, numbers, spaces, hyphens and apostrophes: ${quoteTag(tag)}.`;
     }
     if (!LETTER_OR_NUMBER.test(tag)) {
       return `Each tag needs at least one letter or number: ${quoteTag(tag)}.`;

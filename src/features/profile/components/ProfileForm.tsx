@@ -6,6 +6,7 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import FormField from "../../../shared/components/FormField.tsx";
 import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
+import { cleanText } from "../../../shared/utils/cleanText.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
@@ -80,8 +81,8 @@ export default function ProfileForm({ profileId, initialValues, cancelTo, onSubm
     }
   }
 
-  const displayNameLength = countCharacters(values.display_name.trim());
-  const bioLength = countCharacters(values.bio.trim());
+  const displayNameLength = countCharacters(cleanText(values.display_name));
+  const bioLength = countCharacters(cleanText(values.bio));
 
   return (
     <form className="card flex flex-col gap-5" noValidate onSubmit={handleSubmit}>

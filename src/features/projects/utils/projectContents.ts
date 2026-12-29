@@ -1,6 +1,7 @@
 import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import { cleanText } from "../../../shared/utils/cleanText.ts";
 import type { ProjectData } from "../hooks/useProject.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 
@@ -10,7 +11,7 @@ export function getFolderEntries(entries: ProjectLoreEntry[], folderId: string |
 }
 
 export function filterEntries(entries: ProjectLoreEntry[], filterText: string) {
-  const query = filterText.trim().toLowerCase();
+  const query = cleanText(filterText).toLowerCase();
   return query ? entries.filter((entry) => entry.title.toLowerCase().includes(query)) : entries;
 }
 

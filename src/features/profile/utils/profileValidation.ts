@@ -1,5 +1,6 @@
 import type { Tables } from "../../../lib/database.types.ts";
 import type { FormErrors } from "../../../shared/hooks/useForm.ts";
+import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
 import { STAR_COLORS } from "../constants/starColors.ts";
 import { getStarColor } from "./getStarColor.ts";
@@ -20,14 +21,13 @@ export const BIO_MAX = 500;
 export function validateProfile(values: ProfileValues) {
   const errors: FormErrors<ProfileValues> = {};
 
-  const displayNameLength = countCharacters(values.display_name.trim());
-  if (displayNameLength === 0) {
+  if (isBlank(values.display_name)) {
     errors.display_name = "Enter a display name.";
-  } else if (displayNameLength > DISPLAY_NAME_MAX) {
+  } else if (countCharacters(cleanText(values.display_name)) > DISPLAY_NAME_MAX) {
     errors.display_name = `The display name can be at most ${DISPLAY_NAME_MAX} characters.`;
   }
 
-  if (countCharacters(values.bio.trim()) > BIO_MAX) {
+  if (countCharacters(cleanText(values.bio)) > BIO_MAX) {
     errors.bio = `The bio can be at most ${BIO_MAX} characters.`;
   }
 
@@ -46,8 +46,8 @@ export function validateProfile(values: ProfileValues) {
 // null (never "") for empty optional fields, because the database rejects "" as an avatar link
 export function toProfilePayload(values: ProfileValues): ProfilePayload {
   return {
-    display_name: values.display_name.trim(),
-    bio: values.bio.trim() || null,
+    display_name: cleanText(values.display_name),
+    bio: cleanText(values.bio) || null,
     avatar_url: values.avatar_url.trim() || null,
     star_color: values.star_color,
   };

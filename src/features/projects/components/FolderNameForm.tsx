@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent, SubmitEvent } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
+import { cleanText } from "../../../shared/utils/cleanText.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import { getFolderErrorMessage, validateFolderName } from "../utils/folderValidation.ts";
@@ -59,7 +60,7 @@ export default function FolderNameForm({
     setIsPending(true);
 
     try {
-      const saveMessage = await onSave(name.trim());
+      const saveMessage = await onSave(cleanText(name));
       if (saveMessage) {
         showError(saveMessage);
       }

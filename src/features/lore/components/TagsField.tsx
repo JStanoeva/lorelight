@@ -64,8 +64,8 @@ export default function TagsField({ value, onChange, onBlur, error }: TagsFieldP
       )}
 
       <p id={hintId} className="field-hint">
-        Separate tags with commas. Up to 10 tags, each up to 30 characters: letters, numbers, spaces and
-        hyphens.
+        Separate tags with commas. Up to 10 tags, each up to 30 characters: letters, numbers, spaces,
+        hyphens and apostrophes.
       </p>
       {error && (
         <p id={errorId} className="field-error">

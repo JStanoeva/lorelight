@@ -39,29 +39,29 @@ describe("validateLore", () => {
     expect(errors.project_id).toBe("Choose one of your own projects.");
   });
 
-  it("rejects a category that isn't one of the 12", () => {
+  it("rejects an unknown category", () => {
     const errors = validateLore({ ...validValues, category: "dragons" }, ownProjects);
     expect(errors.category).toBe("Choose a category.");
   });
 
-  it("accepts a title of exactly 3 and 100 characters and rejects 2 and 101", () => {
-    expect(validateLore({ ...validValues, title: "a".repeat(3) }, ownProjects)).toEqual({});
+  it("accepts a title of 1 and of 100 characters and rejects 101", () => {
+    expect(validateLore({ ...validValues, title: "龍" }, ownProjects)).toEqual({});
     expect(validateLore({ ...validValues, title: "a".repeat(100) }, ownProjects)).toEqual({});
-    expect(validateLore({ ...validValues, title: "a".repeat(2) }, ownProjects).title).toBe(
-      "The title must be at least 3 characters.",
-    );
     expect(validateLore({ ...validValues, title: "a".repeat(101) }, ownProjects).title).toBe(
       "The title can be at most 100 characters.",
     );
   });
 
+  it("asks for a title when there is nothing to see in it", () => {
+    for (const title of ["", "   ", "\u200B"]) {
+      expect(validateLore({ ...validValues, title }, ownProjects).title).toBe(
+        "Enter a title for your lore entry.",
+      );
+    }
+  });
+
   it("does not count the spaces at the start and end of the title", () => {
-    expect(validateLore({ ...validValues, title: "   " }, ownProjects).title).toBe(
-      "Enter a title for your lore entry.",
-    );
-    expect(validateLore({ ...validValues, title: "  ab  " }, ownProjects).title).toBe(
-      "The title must be at least 3 characters.",
-    );
+    expect(validateLore({ ...validValues, title: `  ${"a".repeat(100)}  ` }, ownProjects)).toEqual({});
   });
 
   it("accepts a description of exactly 20 and 5,000 characters and rejects 19 and 5,001", () => {

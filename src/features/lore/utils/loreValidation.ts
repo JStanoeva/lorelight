@@ -1,5 +1,6 @@
 import type { Tables } from "../../../lib/database.types.ts";
 import type { FormErrors } from "../../../shared/hooks/useForm.ts";
+import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
@@ -24,7 +25,6 @@ export type LorePayload = Pick<
 >;
 
 // The same limits as the database check constraints
-export const LORE_TITLE_MIN = 3;
 export const LORE_TITLE_MAX = 100;
 export const LORE_DESCRIPTION_MIN = 20;
 export const LORE_DESCRIPTION_MAX = 5000;
@@ -76,12 +76,9 @@ export function validateLore(values: LoreValues, projectIds: string[]) {
     errors.project_id = "Choose one of your own projects.";
   }
 
-  const titleLength = countCharacters(values.title.trim());
-  if (titleLength === 0) {
+  if (isBlank(values.title)) {
     errors.title = "Enter a title for your lore entry.";
-  } else if (titleLength < LORE_TITLE_MIN) {
-    errors.title = `The title must be at least ${LORE_TITLE_MIN} characters.`;
-  } else if (titleLength > LORE_TITLE_MAX) {
+  } else if (countCharacters(cleanText(values.title)) > LORE_TITLE_MAX) {
     errors.title = `The title can be at most ${LORE_TITLE_MAX} characters.`;
   }
 
@@ -89,7 +86,7 @@ export function validateLore(values: LoreValues, projectIds: string[]) {
     errors.category = "Choose a category.";
   }
 
-  const descriptionLength = countCharacters(values.description.trim());
+  const descriptionLength = countCharacters(cleanText(values.description));
   if (descriptionLength === 0) {
     errors.description = "Enter a description for your lore entry.";
   } else if (descriptionLength < LORE_DESCRIPTION_MIN) {
@@ -117,9 +114,9 @@ export function toLorePayload(values: LoreValues): LorePayload {
   return {
     project_id: values.project_id,
     folder_id: values.folder_id || null,
-    title: values.title.trim(),
+    title: cleanText(values.title),
     category: values.category,
-    description: values.description.trim(),
+    description: cleanText(values.description),
     tags: parseTags(values.tagsText),
     image_url: values.image_url.trim() || null,
     is_public: values.is_public,

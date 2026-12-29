@@ -1,3 +1,4 @@
+import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
@@ -14,18 +15,18 @@ const DUPLICATE_MESSAGE = "This project already has a folder with that name.";
 
 // `folderId` is the folder being renamed (null when creating), so it may keep its own name
 export function validateFolderName(name: string, folders: NamedFolder[], folderId: string | null = null) {
-  const trimmed = name.trim();
+  const cleanName = cleanText(name);
 
-  if (!trimmed) {
+  if (isBlank(cleanName)) {
     return "Enter a folder name.";
   }
 
-  if (countCharacters(trimmed) > FOLDER_NAME_MAX) {
+  if (countCharacters(cleanName) > FOLDER_NAME_MAX) {
     return `Folder names can be at most ${FOLDER_NAME_MAX} characters.`;
   }
 
-  const lowerName = trimmed.toLowerCase();
-  if (folders.some((folder) => folder.id !== folderId && folder.name.trim().toLowerCase() === lowerName)) {
+  const lowerName = cleanName.toLowerCase();
+  if (folders.some((folder) => folder.id !== folderId && cleanText(folder.name).toLowerCase() === lowerName)) {
     return DUPLICATE_MESSAGE;
   }
 

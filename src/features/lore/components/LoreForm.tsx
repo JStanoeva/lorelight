@@ -9,6 +9,7 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import FormField from "../../../shared/components/FormField.tsx";
 import SubmitButton from "../../../shared/components/SubmitButton.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
+import { cleanText } from "../../../shared/utils/cleanText.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
@@ -150,7 +151,7 @@ export default function LoreForm({
   const sortedProjects = [...projects].sort((a, b) =>
     a.title.localeCompare(b.title, "en", { sensitivity: "base" }),
   );
-  const descriptionLength = countCharacters(values.description.trim());
+  const descriptionLength = countCharacters(cleanText(values.description));
 
   // Always one line under the Folder select, so the fields below don't jump while the folders load
   let folderHint = "Only this project's folders are listed.";
@@ -223,7 +224,7 @@ export default function LoreForm({
         onChange={handleChange}
         onBlur={handleBlur}
         error={getShownError("title")}
-        hint="3–100 characters."
+        hint="Up to 100 characters."
         autoComplete="off"
         {...getTextAttributes(values.title)}
       />

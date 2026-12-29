@@ -10,6 +10,22 @@ describe("parseTags", () => {
     expect(parseTags("Dragon, , ancient  MAGIC,dragon")).toEqual(["dragon", "ancient magic"]);
   });
 
+  it("splits at the commas of other keyboards too", () => {
+    expect(parseTags("龙，古桥、河流")).toEqual(["龙", "古桥", "河流"]);
+    expect(parseTags("جسر، نهر")).toEqual(["جسر", "نهر"]);
+  });
+
+  it("makes one tag of both apostrophes, and of a letter typed in two ways", () => {
+    expect(parseTags("п’ять, п'ять")).toEqual(["п'ять"]);
+    expect(parseTags("caf\u00E9, cafe\u0301")).toEqual(["caf\u00E9"]);
+  });
+
+  it("keeps the joiner Persian and Hindi words need, and removes invisible characters elsewhere", () => {
+    expect(parseTags("می\u200Cخواهم")).toEqual(["می\u200Cخواهم"]);
+    expect(parseTags("क्\u200Dष")).toEqual(["क्\u200Dष"]);
+    expect(parseTags("dra\u200Dgon, dra\u200Bgon, dragon, \u200Cdragon")).toEqual(["dragon"]);
+  });
+
   it("returns an empty list for an empty field", () => {
     expect(parseTags("")).toEqual([]);
     expect(parseTags(" , ,  ")).toEqual([]);
@@ -35,9 +51,17 @@ describe("getTagsError", () => {
     expect(getTagsError("sky-city, year 300")).toBe("");
   });
 
+  it("accepts apostrophes after a letter, and middle dots inside a word only", () => {
+    expect(getTagsError("dragon's nest, elves' wood, п'ять")).toBe("");
+    expect(getTagsError("ドラゴン・ロード, col·legi, می\u200Cخواهم")).toBe("");
+    expect(getTagsError("'dragon'")).not.toBe("");
+    expect(getTagsError("dragon''s")).not.toBe("");
+    expect(getTagsError("・")).not.toBe("");
+  });
+
   it("rejects other characters", () => {
     expect(getTagsError("magic!")).toBe(
-      'Tags can only contain letters, numbers, spaces and hyphens: "magic!".',
+      'Tags can only contain letters, numbers, spaces, hyphens and apostrophes: "magic!".',
     );
   });
 

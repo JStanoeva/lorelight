@@ -22,11 +22,8 @@ describe("validateProject", () => {
     });
   });
 
-  it("needs at least 3 title characters, not counting outer spaces", () => {
-    expect(validateProject({ ...validProject, title: "abc" })).toEqual({});
-    expect(validateProject({ ...validProject, title: "  ab  " })).toEqual({
-      title: "The title must be at least 3 characters.",
-    });
+  it("accepts a title of one character", () => {
+    expect(validateProject({ ...validProject, title: "Q" })).toEqual({});
   });
 
   it("accepts a title of exactly 80 characters and rejects 81", () => {
