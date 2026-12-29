@@ -23,6 +23,7 @@ export interface LoreValues {
 // The same limits as the database check constraints
 export const LORE_TITLE_MAX = 100;
 export const LORE_CHARACTERS_MAX = 50000;
+const ROWS_MAX = 300;
 
 const TOO_LONG_MESSAGE = "This entry is too long. It can have up to 50,000 characters.";
 const PROJECT_GONE_MESSAGE = "The chosen project no longer exists. Choose another project and try again.";
@@ -89,5 +90,9 @@ export function validateLore(values: LoreValues) {
 }
 
 export function getLengthError(rows: StoredRow[]) {
+  if (rows.length > ROWS_MAX) {
+    return `This entry has too many fields. They can fill up to ${ROWS_MAX} rows.`;
+  }
+
   return countCharacters(getBodyWords({ rows })) > LORE_CHARACTERS_MAX ? TOO_LONG_MESSAGE : "";
 }

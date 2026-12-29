@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeFields, createField, getStoredRows, getStoredTags, toSavedBody, toSavedRows } from "./storedFields.ts";
+import { createField, getStoredRows, getStoredTags, toSavedBody, toSavedRows } from "./storedFields.ts";
 import type { StoredRow } from "./storedFields.ts";
 
 function makeText(...lines: string[]) {
@@ -97,30 +97,6 @@ describe("getStoredRows", () => {
     for (const body of [5, "text", [], { rows: 7 }, { rows: [null, 3, []] }]) {
       expect(getStoredRows(makeEntry(body, { tags: [] }))).toEqual([]);
     }
-  });
-});
-
-describe("changeFields", () => {
-  const rows = [[createField("text")], [createField("tags")]];
-
-  it("adds a field at the end, but before the tags", () => {
-    expect(getTypes(changeFields(rows, { type: "add", field: createField("quote") }))).toEqual(["text", "quote", "tags"]);
-    expect(getTypes(changeFields([], { type: "add", field: createField("quote") }))).toEqual(["quote"]);
-  });
-
-  it("changes one field and leaves the others the same objects", () => {
-    const after = changeFields(rows, { type: "change", id: rows[0][0].id, changes: { tone: "rose" } });
-
-    expect(after[0][0]).toEqual({ ...rows[0][0], tone: "rose" });
-    expect(after[1]).toBe(rows[1]);
-  });
-
-  it("removes a field, and its row when it was alone", () => {
-    const [age, home, note] = ["detail", "detail", "text"].map((type) => createField(type));
-    const pair = [[age, home], [note]];
-
-    expect(changeFields(pair, { type: "remove", id: age.id })).toEqual([[home], [note]]);
-    expect(changeFields(pair, { type: "remove", id: note.id })).toEqual([[age, home]]);
   });
 });
 

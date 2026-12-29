@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useImperativeHandle, useState } from "react";
+import type { CSSProperties, Ref } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { JSONContent, UseEditorOptions } from "@tiptap/react";
+import type { WordSource } from "../../utils/fieldHistory.ts";
 import type { LinkedLoreById } from "../../utils/linkedLore.ts";
 import { readRichText } from "../../utils/richText.ts";
-import { canEditText, TEXT_EXTENSIONS } from "../../utils/textEditor.ts";
+import { canEditText, getWordSource, splitAtCursor, TEXT_EXTENSIONS } from "../../utils/textEditor.ts";
 import { getTextSpacing } from "../../utils/textSpacing.ts";
 import RichText from "../body/RichText.tsx";
+
+// Gives the text before and after the cursor, or null without words on both sides
+export type SplitText = () => ReturnType<typeof splitAtCursor>;
 
 interface TextEditorProps {
   label: string;
@@ -17,7 +21,8 @@ interface TextEditorProps {
   isLocked: boolean;
   shouldFocus: boolean;
   linkedLore: LinkedLoreById;
-  onChange: (content: JSONContent) => void;
+  splitRef: Ref<SplitText>;
+  onChange: (content: JSONContent, source: WordSource) => void;
 }
 
 // ProseMirror scrolls to the cursor by itself and doesn't know the page's scroll-padding, so after an
@@ -50,7 +55,7 @@ export default function TextEditor(props: TextEditorProps) {
   );
 }
 
-function WritableText({ label, placeholder, content, isLocked, shouldFocus, onChange }: TextEditorProps) {
+function WritableText({ label, placeholder, content, isLocked, shouldFocus, splitRef, onChange }: TextEditorProps) {
   // From here on the editor keeps the text itself
   const [firstOptions] = useState<UseEditorOptions>(() => ({
     extensions: TEXT_EXTENSIONS,
@@ -62,7 +67,12 @@ function WritableText({ label, placeholder, content, isLocked, shouldFocus, onCh
       scrollMargin: cursorRoom,
     },
   }));
-  const editor = useEditor({ ...firstOptions, onUpdate: (event) => onChange(event.editor.getJSON()) });
+  const editor = useEditor({
+    ...firstOptions,
+    onUpdate: (event) => onChange(event.editor.getJSON(), getWordSource(event.transaction)),
+  });
+
+  useImperativeHandle(splitRef, () => () => splitAtCursor(editor.state), [editor]);
 
   // useEditor ignores a changed `editable`. false: nothing was written, so onUpdate stays quiet.
   useEffect(() => {

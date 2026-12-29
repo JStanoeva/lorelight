@@ -1,10 +1,14 @@
-import type { Node } from "@tiptap/pm/model";
+import type { Node, ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { Extension, getSchema, InputRule } from "@tiptap/react";
+import type { JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { isBlank } from "../../../shared/utils/cleanText.ts";
 import { isSafeLink } from "../../../shared/utils/isSafeLink.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
+import type { WordSource } from "./fieldHistory.ts";
 import { isObject, readList } from "./readJson.ts";
 import { DEEPEST_LIST } from "./richText.ts";
 
@@ -202,4 +206,49 @@ export function canEditText(content: unknown) {
   } catch {
     return false;
   }
+}
+
+// Tiptap marks what comes from its own Ctrl+Z and Ctrl+Y
+export function getWordSource(transaction: Transaction): WordSource {
+  const step = transaction.getMeta("history$");
+  if (!step) return "typed";
+  return step.redo ? "redo" : "undo";
+}
+
+const isOrderedList = (node: Node) => node.type.name === "orderedList";
+
+// The lists that go on after the cursor keep their numbers
+function withNumbers(node: Node, cursor: ResolvedPos, depth = 0): Node {
+  const child = node.firstChild;
+  if (node.isTextblock || !child) return node;
+
+  const attrs = isOrderedList(node) ? { ...node.attrs, start: node.attrs.start + cursor.index(depth) } : node.attrs;
+  return node.type.create(attrs, node.content.replaceChild(0, withNumbers(child, cursor, depth + 1)));
+}
+
+// The first or last paragraph is empty when the cursor stood at its edge
+function withoutEmptyEdge(node: Node, edge: "first" | "last"): Node | null {
+  if (node.isTextblock) return node.content.size > 0 ? node : null;
+
+  const child = edge === "first" ? node.firstChild : node.lastChild;
+  if (!child) return null;
+
+  const kept = withoutEmptyEdge(child, edge);
+  // Without its first item a list goes on with the next number
+  const attrs = !kept && edge === "first" && isOrderedList(node) ? { ...node.attrs, start: node.attrs.start + 1 } : node.attrs;
+  const others = edge === "first" ? node.children.slice(1) : node.children.slice(0, -1);
+  const children = (edge === "first" ? [kept, ...others] : [...others, kept]).filter((item) => item !== null);
+  // Fills in what has to be there, like the paragraph of a list item
+  return children.length > 0 ? (node.type.createAndFill(attrs, children) ?? null) : null;
+}
+
+// The text before and after the cursor. Null when there are no words on one of the sides.
+export function splitAtCursor({ doc, selection }: Pick<EditorState, "doc" | "selection">) {
+  const head = withoutEmptyEdge(doc.cut(0, selection.from), "last");
+  const tail = withoutEmptyEdge(withNumbers(doc.cut(selection.from), selection.$from), "first");
+  if (!head || !tail || isBlank(head.textContent) || isBlank(tail.textContent)) {
+    return null;
+  }
+
+  return [head.toJSON(), tail.toJSON()] as [JSONContent, JSONContent];
 }

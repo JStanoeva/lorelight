@@ -1,14 +1,16 @@
-import { memo, useEffect, useRef } from "react";
-import type { ReactNode } from "react";
+import { memo, useEffect, useId, useRef } from "react";
+import type { ReactNode, Ref } from "react";
 import Icon from "../../../../shared/components/Icon.tsx";
 import InlineText from "../../../../shared/components/InlineText.tsx";
 import { cleanText } from "../../../../shared/utils/cleanText.ts";
 import { countCharacters, isHttpUrl } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
-import { FIELD_KINDS } from "../../constants/fieldKinds.ts";
+import { splitField } from "../../utils/arrangeFields.ts";
+import type { FieldResize, WordSource } from "../../utils/fieldHistory.ts";
+import { getFieldName } from "../../utils/fieldName.ts";
 import { getFieldSymbol, getFieldTone } from "../../utils/fieldStyle.ts";
 import type { LinkedLoreById } from "../../utils/linkedLore.ts";
-import { readField } from "../../utils/loreBody.ts";
+import { readField, readFieldLayout } from "../../utils/loreBody.ts";
 import { LORE_CHARACTERS_MAX } from "../../utils/loreValidation.ts";
 import { isObject, readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
@@ -19,8 +21,11 @@ import FieldSymbol from "../body/FieldSymbol.tsx";
 import LoreFieldView from "../body/LoreFieldView.tsx";
 import LoreLink from "../body/LoreLink.tsx";
 import OnlyMeLabel from "../body/OnlyMeLabel.tsx";
+import FieldGrip from "./FieldGrip.tsx";
 import FieldPicture from "./FieldPicture.tsx";
+import type { PictureSize } from "./PictureCorners.tsx";
 import TextEditor from "./TextEditor.tsx";
+import type { SplitText } from "./TextEditor.tsx";
 
 const HAS_TONE = ["highlight", "spoiler", "quote"];
 
@@ -30,70 +35,111 @@ const NAME_MAX = 45;
 const SPOILER_TITLE_MAX = 160;
 const CAPTION_MAX = 300;
 
+// What the browser says about Ctrl+Z and Ctrl+Y in a line of text
+const WORD_SOURCES: Record<string, WordSource> = { historyUndo: "undo", historyRedo: "redo" };
+
+// The field whose menu is open
+export interface ArrangedField {
+  id: string;
+  anchorName: string;
+  // Its dots. With the Tab key the menu comes right after them.
+  source: HTMLElement;
+  // Of its text, when the cursor stands between words
+  halves: [StoredField, StoredField] | null;
+}
+
 interface FieldEditorProps {
   field: StoredField;
+  // Of its row, 100 when it's alone
+  share: number;
+  isRtl: boolean;
+  isMenuOpen: boolean;
+  isDragged: boolean;
   // While it's saving
   isLocked: boolean;
   shouldFocus: boolean;
   linkedLore: LinkedLoreById;
-  onChange: (id: string, changes: JsonObject) => void;
+  onChange: (id: string, changes: JsonObject, source?: WordSource) => void;
   onRemove: (id: string, name: string, button: Element) => void;
+  // Opens its menu. null closes it.
+  onArrange: (arranged: ArrangedField | null) => void;
+  onResize: (action: FieldResize) => void;
   // Opens the dialog where its picture or its entry is chosen
   onChoose: (field: StoredField) => void;
   // The tags, which belong to the whole entry
   children?: ReactNode;
 }
 
-// What a screen reader calls it: "detail Age"
-function getFieldName(field: StoredField) {
-  const kind = FIELD_KINDS.find(({ type }) => type === field.type)?.label.toLowerCase() ?? "field";
-  return ["detail", "link"].includes(field.type) ? `${kind} ${readText(field.label)}`.trim() : kind;
-}
-
-// One field while it's written: the shape it has on the reading page, with a ✕ beside it. memo:
-// writing in one field doesn't draw the others again.
+// One field while it's written: the shape it has on the reading page, with its dots and a ✕ beside
+// it. memo: writing in one field doesn't draw the others again.
 export default memo(function FieldEditor(props: FieldEditorProps) {
-  const { field, isLocked, shouldFocus, onRemove, children } = props;
+  const { field, isMenuOpen, isDragged, isLocked, shouldFocus, onRemove, onArrange, children } = props;
+  const toolsRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const splitRef = useRef<SplitText>(null);
+  const anchorName = `--field-${useId()}`;
   const name = getFieldName(field);
+  const { rowAlign, textAlign } = readFieldLayout(field);
+
+  function handleToggle(source: HTMLElement) {
+    const halves = splitRef.current?.() ?? null;
+    onArrange(isMenuOpen ? null : { id: field.id, anchorName, source, halves: halves && splitField(field, halves) });
+  }
 
   // A new field is ready to write: a picture is chosen first, and a suggested detail, which has its
-  // name, goes on with its value
+  // name, goes on with its value. A text takes the focus itself, and a divider only has its dots.
   useEffect(() => {
-    if (shouldFocus) {
-      const content = contentRef.current;
-      const lines = [...(content?.querySelectorAll("textarea") ?? [])];
-      (content?.querySelector("button") ?? lines.find((line) => !line.value))?.focus();
+    const content = contentRef.current;
+    if (shouldFocus && content) {
+      const lines = [...content.querySelectorAll("textarea")];
+      const target = content.querySelector("button") ?? lines.find((line) => !line.value) ?? lines.at(-1);
+      if (target || !content.querySelector("[contenteditable]")) {
+        (target ?? toolsRef.current?.querySelector<HTMLElement>(".field-grip"))?.focus();
+      }
     }
   }, [shouldFocus]);
 
   return (
-    // tabIndex -1: a tap anywhere on it shows its ✕
+    // tabIndex -1: a tap anywhere on it shows its dots and its ✕
     <div
       role="group"
       aria-label={name}
-      className="lore-field field-editor"
+      className={`lore-field field-editor ${isDragged ? "is-dragged" : ""}`}
       tabIndex={-1}
+      data-id={field.id}
       data-type={field.type}
+      data-align={rowAlign}
+      data-text-align={textAlign}
       data-tone={HAS_TONE.includes(field.type) ? getFieldTone(field) : undefined}
     >
+      <div ref={toolsRef} className="field-tools">
+        <FieldGrip
+          name={name}
+          anchorName={anchorName}
+          isMenuOpen={isMenuOpen}
+          isLocked={isLocked}
+          onToggle={handleToggle}
+        />
+        <button
+          type="button"
+          className="field-remove"
+          aria-label={`Remove ${name}`}
+          title="Remove"
+          disabled={isLocked}
+          onClick={(event) => onRemove(field.id, name, event.currentTarget)}
+        >
+          <Icon name="close" size={17} />
+        </button>
+      </div>
       {isHiddenField(field) && <OnlyMeLabel />}
-      <div ref={contentRef}>{children || renderContent(props)}</div>
-      <button
-        type="button"
-        className="field-remove"
-        aria-label={`Remove ${name}`}
-        title="Remove"
-        disabled={isLocked}
-        onClick={(event) => onRemove(field.id, name, event.currentTarget)}
-      >
-        <Icon name="close" size={17} />
-      </button>
+      <div ref={contentRef}>{children || renderContent(props, splitRef)}</div>
     </div>
   );
 });
 
-function renderContent({ field, isLocked, shouldFocus, linkedLore, onChange, onChoose }: FieldEditorProps) {
+function renderContent(props: FieldEditorProps, splitRef: Ref<SplitText>) {
+  const { field, share, isRtl, isLocked, shouldFocus, linkedLore, onChange, onChoose, onResize } = props;
+
   // One line of a field, written straight into its JSON
   function renderLine(key: string, placeholder: string, limit: number, className = "", isOneLine = true) {
     const value = readText(field[key]);
@@ -110,7 +156,10 @@ function renderContent({ field, isLocked, shouldFocus, linkedLore, onChange, onC
         readOnly={isLocked}
         // Nothing is cut off: a long pasted text stays until its writer has shortened it
         error={isTooLong ? `This can be at most ${limit.toLocaleString("en-US")} characters.` : undefined}
-        onChange={(event) => onChange(field.id, { [key]: event.target.value })}
+        onChange={({ target, nativeEvent }) => {
+          const source = nativeEvent instanceof InputEvent ? WORD_SOURCES[nativeEvent.inputType] : undefined;
+          onChange(field.id, { [key]: target.value }, source);
+        }}
       />
     );
   }
@@ -125,7 +174,8 @@ function renderContent({ field, isLocked, shouldFocus, linkedLore, onChange, onC
         isLocked={isLocked}
         shouldFocus={shouldFocus && canFocus}
         linkedLore={linkedLore}
-        onChange={(content) => onChange(field.id, { content })}
+        splitRef={splitRef}
+        onChange={(content, source) => onChange(field.id, { content }, source)}
       />
     );
   }
@@ -169,18 +219,26 @@ function renderContent({ field, isLocked, shouldFocus, linkedLore, onChange, onC
         </div>
       );
 
-    case "image":
+    case "image": {
+      const { width, place } = readFieldLayout(field);
+      const resize = ({ side, ...size }: PictureSize) =>
+        onResize({ type: "resize", id: field.id, ...size, side: (side === "left") === isRtl ? "end" : "start" });
+
       return (
         <figure className="lore-image">
           <FieldPicture
             url={isHttpUrl(readText(field.url)) ? readText(field.url) : ""}
             alt={readText(field.alt)}
+            width={share < 100 ? share : (width ?? 100)}
+            isCentered={share === 100 && place === "center"}
             isLocked={isLocked}
             onChoose={() => onChoose(field)}
+            onResize={resize}
           />
           {renderLine("caption", "Caption (optional)", CAPTION_MAX, "lore-caption")}
         </figure>
       );
+    }
 
     case "link": {
       const target = isObject(field.target) ? field.target : {};

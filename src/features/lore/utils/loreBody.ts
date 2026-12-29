@@ -8,6 +8,8 @@ import { isObject, readList, readNumber, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
 import { getMentionedIds, isRichTextEmpty, readLoreId, readRichText, readTextAlign, toRichText } from "./richText.ts";
 import type { TextAlign, TextBlock } from "./richText.ts";
+import { getPictureWidth } from "./rowLayout.ts";
+import type { FieldLayout, PicturePlace } from "./rowLayout.ts";
 import { formatStoryDate, readStoryDate, toDateTime } from "./storyDate.ts";
 import { getTextSpacing } from "./textSpacing.ts";
 import type { TextSpacing } from "./textSpacing.ts";
@@ -36,17 +38,7 @@ export type LoreField = FieldPlace &
     | { type: "quote"; value: string; credit: string; tone: Tone }
     // Numbers and dates too: a name and a value. dateTime only for dates.
     | { type: "detail"; label: string; value: string; isDate: boolean; dateTime?: string }
-    | {
-        type: "image";
-        url: string;
-        alt: string;
-        caption: string;
-        width: number;
-        // The text flows around it
-        side?: "start" | "end";
-        // Where it stands without text beside it
-        place: "start" | "center" | "end";
-      }
+    | ({ type: "image"; url: string; alt: string; caption: string } & PicturePlace)
     | { type: "table"; rows: TableCell[][] }
     | { type: "link"; loreId: string | null; label: string }
     | { type: "divider"; tone: Tone; symbol: SymbolName }
@@ -108,6 +100,25 @@ function readPlace(field: JsonObject): FieldPlace {
   };
 }
 
+function readPicturePlace(field: JsonObject): PicturePlace {
+  return {
+    width: getPictureWidth(field),
+    side: field.side === "start" || field.side === "end" ? field.side : undefined,
+    place: field.place === "center" || field.place === "end" ? field.place : "start",
+  };
+}
+
+// For the editor, where a field has its place even before something is written in it
+export function readFieldLayout(field: JsonObject): FieldLayout & FieldPlace {
+  const isDate = field.type === "date";
+  return {
+    ...readPlace(field),
+    ...(field.type === "image" && readPicturePlace(field)),
+    type: isDate || field.type === "number" ? "detail" : readText(field.type),
+    isDate,
+  };
+}
+
 // Null for a field with nothing to show, and for a kind this version doesn't know
 export function readField(field: unknown, entryTags: string[]): LoreField | null {
   if (!isObject(field)) return null;
@@ -165,9 +176,7 @@ export function readField(field: unknown, entryTags: string[]): LoreField | null
         url,
         alt: readText(field.alt),
         caption: readText(field.caption),
-        width: readNumber(field.width, 22, 100) ?? 100,
-        side: field.side === "start" || field.side === "end" ? field.side : undefined,
-        place: field.place === "center" || field.place === "end" ? field.place : "start",
+        ...readPicturePlace(field),
       };
     }
 

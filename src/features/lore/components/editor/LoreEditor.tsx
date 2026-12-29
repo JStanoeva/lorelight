@@ -1,5 +1,5 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent, SubmitEvent } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent, SubmitEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useFolders } from "../../../projects/hooks/useFolders.ts";
@@ -19,30 +19,41 @@ import { isComposing } from "../../../../shared/utils/isComposing.ts";
 import { countCharacters } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
 import { LORE_CATEGORIES } from "../../constants/categories.ts";
+import { useFieldDragging } from "../../hooks/useFieldDragging.ts";
+import { useFieldEditing } from "../../hooks/useFieldEditing.ts";
 import { useLoreSaving } from "../../hooks/useLoreSaving.ts";
 import type { LinkedLore, LoreDetails, ProjectLoreEntry } from "../../services/loreService.ts";
+import { getShares } from "../../utils/arrangeFields.ts";
+import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import { getBodyWords } from "../../utils/bodyWords.ts";
 import { getLinkedLoreById } from "../../utils/linkedLore.ts";
+import { readFieldLayout } from "../../utils/loreBody.ts";
 import { getFollowedValues, getLoreChanges, toLoreFormValues } from "../../utils/loreChanges.ts";
 import { getLengthError, LORE_CHARACTERS_MAX, LORE_TITLE_MAX, validateLore } from "../../utils/loreValidation.ts";
 import type { LoreValues } from "../../utils/loreValidation.ts";
 import { countWords, getReadingMinutes } from "../../utils/readingMinutes.ts";
 import { readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
-import { changeFields, createField, getStoredRows, isHiddenField } from "../../utils/storedFields.ts";
+import { getRowLayout } from "../../utils/rowLayout.ts";
+import { createField, getStoredRows, isHiddenField } from "../../utils/storedFields.ts";
 import type { StoredField } from "../../utils/storedFields.ts";
 import { isEffectivelyPublic } from "../../utils/visibility.ts";
 import CategoryLabel from "../CategoryLabel.tsx";
 import EntryPicture from "../EntryPicture.tsx";
 import VisibilityFlag from "../VisibilityFlag.tsx";
 import AddFieldMenu from "./AddFieldMenu.tsx";
+import FieldDropMark from "./FieldDropMark.tsx";
 import FieldEditor from "./FieldEditor.tsx";
+import type { ArrangedField } from "./FieldEditor.tsx";
+import FieldMenu from "./FieldMenu.tsx";
+import InsertButton from "./InsertButton.tsx";
 import LinkDialog from "./LinkDialog.tsx";
 import PictureDialog from "./PictureDialog.tsx";
 import TagsEditor from "./TagsEditor.tsx";
 import "../../styles/lore-details.css";
 import "../../styles/lore-body.css";
 import "../../styles/lore-editor.css";
+import "../../styles/field-tools.css";
 
 const VISIBILITY_OPTIONS = [
   { value: "private", label: "Private" },
@@ -51,6 +62,15 @@ const VISIBILITY_OPTIONS = [
 
 // Null: for the cover, or for a link that isn't on the page yet
 type OpenDialog = { type: "picture" | "link"; field: StoredField | null };
+
+// Where the next field goes, and the button its menu opens from
+interface InsertPlace {
+  point: InsertPoint;
+  anchorName: string;
+}
+
+const AT_END: InsertPlace = { point: { at: "end" }, anchorName: "--add-field" };
+const IN_GAP = "--insert-field";
 
 interface LoreEditorProps {
   entry: LoreDetails;
@@ -72,7 +92,16 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
   // "Begin writing…" opens an entry without fields with its first one
   const [firstField] = useState(() => (openedRows.length === 0 && state?.begin ? createField("text") : null));
 
-  const [rows, dispatch] = useReducer(changeFields, firstField ? [[firstField]] : openedRows);
+  const formRef = useRef<HTMLFormElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const { isPending, problem, newerEntry, setProblem, save } = useLoreSaving(handleSaved);
+  const { rows, versions, newFieldId, isUndoStopped, announcement, ...editing } = useFieldEditing({
+    openedRows,
+    firstField,
+    isLocked: isPending,
+    formRef,
+    addButtonRef,
+  });
   const fields = rows.flat();
   const hasTags = fields.some((field) => field.type === "tags");
   const { values, getShownError, handleChange, handleBlur, setValue, setValues, validateBeforeSubmit } = useForm<LoreValues>(
@@ -80,19 +109,13 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
     // Removed tags are kept, in case their field comes back, but they can't hold up a save
     (current) => validateLore(hasTags ? current : { ...current, tagsText: "" }),
   );
-  const { isPending, problem, newerEntry, setProblem, save } = useLoreSaving(handleSaved);
 
-  const [newFieldId, setNewFieldId] = useState(firstField?.id);
   const [openDialog, setOpenDialog] = useState<OpenDialog | null>(null);
   // Entries linked to since the page was loaded
   const [newLinks, setNewLinks] = useState<LinkedLore[]>([]);
   const linkedLoreById = useMemo(() => getLinkedLoreById([...linkedLore, ...newLinks], false), [linkedLore, newLinks]);
-  // For screen readers: what happened to a field
-  const [announcement, setAnnouncement] = useState("");
-  const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const coverButtonRef = useRef<HTMLButtonElement>(null);
-  const addButtonRef = useRef<HTMLButtonElement>(null);
   useSaveShortcut(formRef);
 
   const { projects } = useProjects(entry.author_id);
@@ -142,31 +165,49 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
     }
   }, [firstField]);
 
-  // useCallback: a field is only drawn again when it has changed itself
-  const handleFieldChange = useCallback(
-    (id: string, changes: JsonObject) => dispatch({ type: "change", id, changes }),
-    [],
-  );
-  // The field that takes its place gets the focus, so the page stays where it is
-  const handleRemove = useCallback((id: string, name: string, button: Element) => {
-    const list = button.closest(".lore-fields");
-    const getEditors = () => [...(list?.querySelectorAll<HTMLElement>(".field-editor") ?? [])];
-    const index = getEditors().findIndex((editor) => editor.contains(button));
-    flushSync(() => dispatch({ type: "remove", id }));
+  // The menu of one field, and the menu for a new one
+  const [arranged, setArranged] = useState<ArrangedField | null>(null);
+  if (arranged && !fields.some(({ id }) => id === arranged.id)) {
+    setArranged(null);
+  }
+  const [insertPlace, setInsertPlace] = useState(AT_END);
+  const arrangeMenuRef = useRef<HTMLDivElement>(null);
+  const addMenuRef = useRef<HTMLDivElement>(null);
+  const addMenuId = useId();
+  const framesRef = useRef<HTMLDivElement>(null);
+  const isRtl = dir === "rtl";
+  const { draggedId, drop, handlers: dragHandlers } = useFieldDragging({
+    frameRef: framesRef,
+    rows,
+    isRtl,
+    isLocked: isPending,
+    onDrop: (id, anchorId, place) => editing.arrange({ type: "place", id, anchorId, place }),
+  });
 
-    const editors = getEditors();
-    const next = editors[index] ?? editors.at(-1) ?? addButtonRef.current;
-    next?.focus({ preventScroll: true });
-    setAnnouncement(`Removed ${name}.`);
+  const handleArrange = useCallback((field: ArrangedField | null) => {
+    if (field) {
+      flushSync(() => setArranged(field));
+      arrangeMenuRef.current?.showPopover({ source: field.source });
+    } else {
+      arrangeMenuRef.current?.hidePopover();
+    }
   }, []);
   const handleChoose = useCallback((field: StoredField) => {
     setOpenDialog({ type: field.type === "link" ? "link" : "picture", field });
   }, [setOpenDialog]);
 
+  // Inside of something hidden the new field is hidden too
+  const isHiddenPlace = insertPlace.point.at === "cursor" && isHiddenField(insertPlace.point.halves[0]);
+
   function addField(type: string, fieldValues?: JsonObject) {
-    const field = createField(type, fieldValues);
-    dispatch({ type: "add", field });
-    setNewFieldId(field.id);
+    editing.add(createField(type, { ...fieldValues, ...(isHiddenPlace && { hidden: true }) }), insertPlace.point);
+  }
+
+  function openAddMenu(point: InsertPoint) {
+    if (arranged) {
+      setInsertPlace({ point, anchorName: arranged.anchorName });
+      addMenuRef.current?.showPopover({ source: arranged.source });
+    }
   }
 
   function handleAdd(type: string, label?: string) {
@@ -179,15 +220,13 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
     } else {
       addField(type, label ? { label } : undefined);
     }
-    // A divider has nothing to write in, so the focus stays on the button
-    setAnnouncement(type === "divider" ? "Added divider." : "");
   }
 
   function handleLinkChoice(lore: LinkedLore) {
     const link = { target: { kind: "lore", id: lore.id }, label: lore.title };
     setNewLinks((links) => [...links, lore]);
     if (openDialog?.field) {
-      handleFieldChange(openDialog.field.id, link);
+      editing.change(openDialog.field.id, link);
     } else {
       addField("link", link);
     }
@@ -195,7 +234,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
 
   function handlePictureChoice(url: string, alt: string) {
     if (openDialog?.field) {
-      handleFieldChange(openDialog.field.id, { url, alt });
+      editing.change(openDialog.field.id, { url, alt });
     } else {
       changeCover(url, false);
     }
@@ -229,7 +268,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
     if (next) {
       next.focus();
     } else {
-      addField("text");
+      editing.add(createField("text"), AT_END.point);
     }
   }
 
@@ -282,6 +321,9 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
       return;
     }
 
+    // Closing gives the focus back. Nothing can be arranged while it's saving.
+    arrangeMenuRef.current?.hidePopover();
+    addMenuRef.current?.hidePopover();
     save(changes, base);
   }
 
@@ -305,7 +347,9 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
   const willBePublic = values.is_public && project.is_public;
 
   let note = "";
-  if (coverStatus === "failed") {
+  if (isUndoStopped) {
+    note = "Undo stops here, because the next step would take away words you wrote since.";
+  } else if (coverStatus === "failed") {
     note = "The link to the cover doesn't open a picture.";
   } else if (isMoving && otherFolders.error) {
     note = "The folders of this project couldn't be loaded. The entry will be Unfiled there.";
@@ -351,7 +395,14 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
           projectSlot,
         )}
 
-      <form ref={formRef} className="lore-details lore-editor" noValidate aria-label="Entry" onSubmit={handleSubmit}>
+      <form
+        ref={formRef}
+        className="lore-details lore-editor"
+        noValidate
+        aria-label="Entry"
+        onInput={(event) => event.target instanceof HTMLTextAreaElement && editing.markTyped()}
+        onSubmit={handleSubmit}
+      >
         <div className="lore-bar">
           <div className="lore-top">
             <div className="lore-facts">
@@ -505,61 +556,112 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
           {minutes > 0 && <span>{minutes} min read</span>}
         </div>
 
-        <div className="lore-body lore-fields" dir={dir}>
-          {rows.map((row) => (
-            <div
-              key={row[0].id}
-              className={`lore-row ${row.every((field) => field.type === "detail") ? "is-details" : ""}`}
-              style={{ "--columns": `repeat(${row.length}, minmax(0, 1fr))` } as CSSProperties}
-            >
-              {row.map((field) => (
-                <FieldEditor
-                  key={field.id}
-                  field={field}
-                  isLocked={isPending}
-                  shouldFocus={field.id === newFieldId}
-                  linkedLore={linkedLoreById}
-                  onChange={handleFieldChange}
-                  onRemove={handleRemove}
-                  onChoose={handleChoose}
+        <div ref={framesRef} className={`field-frame ${draggedId ? "is-dragging" : ""}`} {...dragHandlers}>
+          <div className="lore-body lore-fields" dir={dir}>
+            {rows.map((row) => {
+              const { style, flow, isText, isDetails } = getRowLayout(row.map(readFieldLayout));
+              const shares = getShares(row);
+
+              return (
+                <div
+                  key={row[0].id}
+                  className={`lore-row ${isText ? "is-text" : ""} ${isDetails ? "is-details" : ""}`}
+                  data-flow={flow}
+                  style={style}
                 >
-                  {field.type === "tags" && (
-                    <TagsEditor
-                      value={values.tagsText}
-                      error={getShownError("tagsText")}
+                  {row.map((field, index) => (
+                    <FieldEditor
+                      key={`${field.id} ${versions[field.id] ?? 0}`}
+                      field={field}
+                      share={shares[index]}
+                      isRtl={isRtl}
+                      isMenuOpen={field.id === arranged?.id}
+                      isDragged={field.id === draggedId}
                       isLocked={isPending}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                    />
-                  )}
-                </FieldEditor>
-              ))}
-            </div>
-          ))}
+                      shouldFocus={field.id === newFieldId}
+                      linkedLore={linkedLoreById}
+                      onChange={editing.change}
+                      onRemove={editing.remove}
+                      onArrange={handleArrange}
+                      onResize={editing.resize}
+                      onChoose={handleChoose}
+                    >
+                      {field.type === "tags" && (
+                        <TagsEditor
+                          value={values.tagsText}
+                          error={getShownError("tagsText")}
+                          isLocked={isPending}
+                          onChange={handleChange}
+                          onBlur={handleBlur}
+                        />
+                      )}
+                    </FieldEditor>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+          {!isPending && !draggedId && (
+            <InsertButton
+              frameRef={framesRef}
+              rows={rows}
+              menuId={addMenuId}
+              anchorName={IN_GAP}
+              onPress={(point) => setInsertPlace({ point, anchorName: IN_GAP })}
+            />
+          )}
+          {drop && <FieldDropMark drop={drop} rows={rows} />}
         </div>
         {rows.length === 0 && (
-          <button type="button" className="lore-begin" onClick={() => addField("text")}>
+          <button type="button" className="lore-begin" onClick={() => editing.add(createField("text"), AT_END.point)}>
             Start writing…
           </button>
         )}
 
-        {/* The key: the same words are said again for another field */}
         <p role="status" className="sr-only">
-          <span key={fields.length}>{announcement}</span>
+          <span key={announcement.count}>{announcement.text}</span>
         </p>
         <div className="lore-add-row">
-          <AddFieldMenu
-            buttonRef={addButtonRef}
-            category={values.category}
-            usedDetails={fields.map((field) => readText(field.label))}
-            hasTags={hasTags}
-            isLocked={isPending}
-            onAdd={handleAdd}
-          />
+          <button
+            ref={addButtonRef}
+            type="button"
+            className="lore-add"
+            style={{ anchorName: AT_END.anchorName }}
+            popoverTarget={addMenuId}
+            disabled={isPending}
+            onClick={() => setInsertPlace(AT_END)}
+          >
+            <Icon name="plus" size={17} />
+            Add field
+          </button>
           <span>
             {words.toLocaleString("en-US")} {words === 1 ? "word" : "words"}
           </span>
         </div>
+
+        <AddFieldMenu
+          ref={addMenuRef}
+          id={addMenuId}
+          anchorName={insertPlace.anchorName}
+          category={values.category}
+          usedDetails={fields.map((field) => readText(field.label))}
+          // Tags belong to the whole entry, so hidden ones don't begin in the middle of a text
+          canAddTags={!hasTags && !isHiddenPlace}
+          onAdd={handleAdd}
+        />
+        {arranged && (
+          <FieldMenu
+            key={arranged.id}
+            ref={arrangeMenuRef}
+            rows={rows}
+            {...arranged}
+            isRtl={isRtl}
+            onArrange={editing.arrange}
+            onResize={editing.resize}
+            onInsert={openAddMenu}
+            onClosed={() => setArranged((current) => (current?.id === arranged.id ? null : current))}
+          />
+        )}
       </form>
 
       {/* Outside the form, because they have forms of their own */}

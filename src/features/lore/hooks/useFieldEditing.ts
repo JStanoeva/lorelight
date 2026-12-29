@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { flushSync } from "react-dom";
+import { isShortcut } from "../../../shared/utils/isShortcut.ts";
+import { arrangeFields, changeFields, isUndoBlocked, startHistory } from "../utils/fieldHistory.ts";
+import type { FieldMove, FieldResize, WordSource } from "../utils/fieldHistory.ts";
+import { describePlace, getFieldName } from "../utils/fieldName.ts";
+import type { JsonObject } from "../utils/readJson.ts";
+import type { InsertPoint } from "../utils/arrangeFields.ts";
+import type { StoredField, StoredRow } from "../utils/storedFields.ts";
+
+interface FieldEditing {
+  openedRows: StoredRow[];
+  // To write in at once, when the entry has no fields yet
+  firstField: StoredField | null;
+  // While it's saving
+  isLocked: boolean;
+  formRef: RefObject<HTMLFormElement | null>;
+  addButtonRef: RefObject<HTMLButtonElement | null>;
+}
+
+// The fields of an entry while it's written: what's in them, where they stand, and the way back
+// with Ctrl+Z
+export function useFieldEditing({ openedRows, firstField, isLocked, formRef, addButtonRef }: FieldEditing) {
+  const [history, dispatch] = useReducer(changeFields, firstField ? [[firstField]] : openedRows, startHistory);
+  const { rows, versions } = history;
+  // The rows Ctrl+Z stopped at
+  const [stoppedRows, setStoppedRows] = useState<StoredRow[] | null>(null);
+  // The field that takes the focus as soon as it's there
+  const [newFieldId, setNewFieldId] = useState(firstField?.id);
+  // Goes up with every word, also with those that are taken back
+  const wordsRef = useRef(0);
+  // For screen readers. The count: the same words are said again for another field.
+  const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
+
+  const announce = useCallback((text: string) => {
+    setAnnouncement(({ count }) => ({ text, count: count + 1 }));
+  }, []);
+
+  const getEditors = useCallback(
+    () => [...(formRef.current?.querySelectorAll<HTMLElement>(".field-editor") ?? [])],
+    [formRef],
+  );
+
+  // A field that changes its row is drawn anew, so its dots have to be looked up again
+  function focusGrip(id: string | undefined) {
+    const editor = getEditors().find((item) => item.dataset.id === id);
+    editor?.querySelector<HTMLElement>(".field-grip")?.focus({ preventScroll: true });
+    editor?.scrollIntoView({ block: "nearest" });
+    return Boolean(editor);
+  }
+
+  // useCallback: a field is only drawn again when it has changed itself
+  const change = useCallback((id: string, changes: JsonObject, source: WordSource = "typed") => {
+    wordsRef.current += 1;
+    dispatch({ type: "change", id, changes, source });
+  }, []);
+  const resize = useCallback((action: FieldResize) => dispatch(action), []);
+
+  function add(field: StoredField, point: InsertPoint) {
+    dispatch({ type: "insert", field, point });
+    setNewFieldId(field.id);
+    announce(`Added ${getFieldName(field)}.`);
+  }
+
+  // Duplicate, move, align: the field keeps the focus on its dots, wherever it went. `label`: of the
+  // choice in the menu.
+  function arrange(action: FieldMove, label = "") {
+    const arranged = arrangeFields(rows, action);
+    const id = action.type === "duplicate" ? action.copyId : action.id;
+    const field = arranged.flat().find((item) => item.id === id);
+    if (arranged === rows || !field) {
+      return;
+    }
+
+    flushSync(() => {
+      setNewFieldId(undefined);
+      dispatch(action);
+    });
+    focusGrip(id);
+    const name = getFieldName(field);
+    if (action.type === "align" || action.type === "picture") {
+      announce(`${label}: ${name}.`);
+    } else {
+      announce(`${action.type === "duplicate" ? "Copied" : "Moved"} ${name}. Now in ${describePlace(arranged, id)}.`);
+    }
+  }
+
+  // The field that takes its place gets the focus, so the page stays where it is
+  const remove = useCallback(
+    (id: string, name: string, button: Element) => {
+      const index = getEditors().findIndex((editor) => editor.contains(button));
+      flushSync(() => {
+        setNewFieldId(undefined);
+        dispatch({ type: "remove", id });
+      });
+
+      const editors = getEditors();
+      const next = editors[index] ?? editors.at(-1) ?? addButtonRef.current;
+      next?.focus({ preventScroll: true });
+      announce(`Removed ${name}. You can undo this.`);
+    },
+    [getEditors, announce, addButtonRef],
+  );
+
+  function goBack(type: "undo" | "redo") {
+    if (type === "undo" && isUndoBlocked(history)) {
+      setStoppedRows(rows);
+      return;
+    }
+
+    const focused = document.activeElement?.closest<HTMLElement>(".field-editor");
+    const index = focused ? getEditors().indexOf(focused) : -1;
+    const knownIds = new Set(rows.flat().map((field) => field.id));
+    flushSync(() => {
+      setNewFieldId(undefined);
+      dispatch({ type });
+    });
+
+    // A field that's back gets the focus. If the focused one is gone, the field in its place does.
+    const editors = getEditors();
+    const returned = editors.find((editor) => !knownIds.has(editor.dataset.id ?? ""));
+    if (returned || (focused && !focused.isConnected)) {
+      const same = editors.find((editor) => editor.dataset.id === focused?.dataset.id);
+      const next = returned ?? same ?? editors[index] ?? editors.at(-1);
+      if (!focusGrip(next?.dataset.id)) addButtonRef.current?.focus({ preventScroll: true });
+    }
+    announce(type === "undo" ? "Undone." : "Done again.");
+  }
+
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const isUndo = isShortcut(event, "z");
+    const isRedo = isShortcut(event, "y") || isShortcut(event, "z", true);
+    const target = event.target as Element;
+    const isHere = target === document.body || formRef.current?.contains(target);
+    const steps = isUndo ? history.past : history.future;
+    if (!(isUndo || isRedo) || !isHere || steps.length === 0 || isLocked || event.isComposing) {
+      return;
+    }
+
+    const step = isUndo ? "undo" : "redo";
+    if (history.hasTyped && target.matches("textarea, [contenteditable='true']")) {
+      // Words are newer than the last move, and the field itself takes those back. When it had
+      // nothing left, it's the move's turn. On a Mac a line of text needs a moment for that.
+      const words = wordsRef.current;
+      setTimeout(() => {
+        if (wordsRef.current === words) goBack(step);
+      }, 50);
+    } else {
+      event.preventDefault();
+      goBack(step);
+    }
+  });
+
+  useEffect(() => {
+    // On its way down, before a text can use the key for its own words
+    const listener = (event: KeyboardEvent) => handleKeyDown(event);
+    document.addEventListener("keydown", listener, { capture: true });
+    return () => document.removeEventListener("keydown", listener, { capture: true });
+  }, []);
+
+  // For the lines outside of the fields, like the title
+  function markTyped() {
+    wordsRef.current += 1;
+    dispatch({ type: "typed" });
+  }
+
+  const isUndoStopped = stoppedRows === rows;
+  return { rows, versions, newFieldId, isUndoStopped, announcement, change, resize, add, arrange, remove, markTyped };
+}

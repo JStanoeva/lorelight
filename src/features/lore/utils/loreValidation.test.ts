@@ -63,6 +63,12 @@ describe("getLengthError", () => {
     expect(getLengthError(makeRows(50000))).toBe("");
     expect(getLengthError(makeRows(50001))).toBe("This entry is too long. It can have up to 50,000 characters.");
   });
+
+  it("allows 300 rows", () => {
+    const rows = Array.from({ length: 301 }, () => [createField("divider")]);
+    expect(getLengthError(rows.slice(1))).toBe("");
+    expect(getLengthError(rows)).toBe("This entry has too many fields. They can fill up to 300 rows.");
+  });
 });
 
 describe("getLoreSaveErrorMessage", () => {

@@ -86,6 +86,18 @@ export const ICONS = {
   },
   spoiler: { path: "M2 12Q12-3 22 12 12 27 2 12z M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0z" },
   divider: { path: "M3 12h5 M16 12h5 M12 9l3 3-3 3-3-3z" },
+  // Arranging the fields of an entry
+  fullWidth: { path: "M3 5h18v14H3z" },
+  pair: { path: "M3 5h18v14H3z M12 5v14" },
+  swap: { path: "M3 8h17l-4-4 M21 16H4l4 4" },
+  wrapLeft: { path: "M3 5h8v8H3z M15 5h6 M15 10h6 M15 15h6 M3 19h18" },
+  wrapRight: { path: "M13 5h8v8h-8z M3 5h6 M3 10h6 M3 15h6 M3 19h18" },
+  alignLeft: { path: "M3 5h18 M3 10h11 M3 15h18 M3 20h12" },
+  alignCenter: { path: "M3 5h18 M7 10h10 M3 15h18 M6 20h12" },
+  alignRight: { path: "M3 5h18 M10 10h11 M3 15h18 M9 20h12" },
+  alignTop: { path: "M3 4h18 M6 8h4v12H6z M14 8h4v6h-4z" },
+  alignMiddle: { path: "M3 12h3 M10 12h4 M18 12h3 M6 4h4v16H6z M14 8h4v8h-4z" },
+  alignBottom: { path: "M3 20h18 M6 4h4v12H6z M14 10h4v6h-4z" },
   tag: { path: "M4 3h7l10 10-8 8L3 11V4z M8 8h.1" },
   wand: { path: "M3 18L13 8l3 3L6 21z M10 11l3 3 M5 3v5 M2.5 5.5h5 M19 3v4 M17 5h4 M19 14v6 M16 17h6" },
 } satisfies Record<string, IconShape>;

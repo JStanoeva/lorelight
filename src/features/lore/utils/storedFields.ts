@@ -13,11 +13,6 @@ export type StoredRow = StoredField[];
 
 type WholeEntry = EntryWords & { whole: { body: Json } | null };
 
-export type FieldAction =
-  | { type: "add"; field: StoredField }
-  | { type: "change"; id: string; changes: JsonObject }
-  | { type: "remove"; id: string };
-
 const TEXT_TYPES = ["text", "highlight", "spoiler"];
 const TEXT_NODES = ["doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "text", "hardBreak"];
 
@@ -75,29 +70,8 @@ export function getStoredTags(entry: WholeEntry, rows: StoredRow[]) {
   return hiddenTags ? readList(hiddenTags.tags).map(readText).filter(Boolean) : entry.tags;
 }
 
-export function changeFields(rows: StoredRow[], action: FieldAction): StoredRow[] {
-  switch (action.type) {
-    case "add": {
-      // Tags at the end stay there
-      const last = rows.at(-1);
-      const end = last?.length === 1 && last[0].type === "tags" ? rows.length - 1 : rows.length;
-      return rows.toSpliced(end, 0, [action.field]);
-    }
-
-    case "change":
-      return rows.map((row) =>
-        row.some((field) => field.id === action.id)
-          ? row.map((field) => (field.id === action.id ? { ...field, ...action.changes } : field))
-          : row,
-      );
-
-    case "remove":
-      return rows.map((row) => row.filter((field) => field.id !== action.id)).filter((row) => row.length > 0);
-  }
-}
-
 // Nothing but empty paragraphs and lists. Anything unknown counts as something.
-function isEmptyContent(node: unknown): boolean {
+export function isEmptyContent(node: unknown): boolean {
   if (node === undefined) return true;
   if (!isObject(node) || !TEXT_NODES.includes(readText(node.type))) return false;
   return isBlank(readText(node.text)) && readList(node.content).every(isEmptyContent);

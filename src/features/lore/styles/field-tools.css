@@ -1,0 +1,421 @@
+/* Arranging the fields of an entry: their dots and ✕, the menu, the + between them, dragging, and
+   the corners of a picture */
+@layer components {
+  .field-frame {
+    position: relative;
+  }
+
+  /* While a field is dragged, it can also be dropped in the margins and past both ends */
+  .field-frame.is-dragging::before {
+    content: "";
+    position: absolute;
+    inset: -3rem -2.125rem -6rem;
+  }
+
+  /* Above the text beside it, whose box reaches under it */
+  .lore-fields .lore-row[data-flow^="beside"] {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* No height, but a box of its own: beside a picture with text around it, it's only as wide as the
+     lines, and the dots and the ✕ stand next to them */
+  .field-tools {
+    position: relative;
+    z-index: 2;
+    display: flow-root;
+    height: 1px;
+    margin-bottom: -1px;
+  }
+
+  /* The transparent edge closes the gap to the field, or they would be gone before a mouse has
+     reached them */
+  .field-grip,
+  .field-remove {
+    --reach: 1.9375rem;
+    position: absolute;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: var(--reach);
+    height: 2.125rem;
+    border: 0 solid transparent;
+    border-radius: 0.375rem;
+    background-clip: padding-box;
+    outline-offset: -2px;
+    color: var(--color-muted);
+  }
+
+  .field-grip {
+    inset-inline-start: calc(-1 * var(--reach));
+    border-inline-end-width: 0.125rem;
+    cursor: grab;
+  }
+
+  .field-remove {
+    inset-inline-end: calc(-1 * var(--reach));
+    border-inline-start-width: 0.125rem;
+  }
+
+  .field-grip:active {
+    cursor: grabbing;
+  }
+
+  .field-grip svg {
+    pointer-events: none;
+  }
+
+  :is(.field-grip, .field-remove):hover,
+  .field-grip[aria-expanded="true"] {
+    background-color: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  .field-editor[data-type="detail"] :is(.field-grip, .field-remove) {
+    top: 0.3125rem;
+  }
+
+  .field-editor:is([data-type="divider"], [data-type="tags"]) :is(.field-grip, .field-remove) {
+    top: -0.3125rem;
+  }
+
+  /* Two of them share the gap between two fields */
+  .field-editor:not(:first-child) .field-grip,
+  .field-editor:not(:last-child) .field-remove {
+    --reach: 1.375rem;
+  }
+
+  .lore-row:has(> :nth-child(3)) .field-editor:not(:first-child) .field-grip,
+  .lore-row:has(> :nth-child(3)) .field-editor:not(:last-child) .field-remove {
+    --reach: 1.25rem;
+  }
+
+  /* So do a picture and the text beside it */
+  @container lore-body (width > 34.375rem) {
+    .lore-row[data-flow="beside-start"] .field-remove,
+    .lore-row[data-flow="beside-start"] + .is-text .field-grip,
+    .lore-row[data-flow="beside-end"] .field-grip,
+    .lore-row[data-flow="beside-end"] + .is-text .field-remove {
+      --reach: 1.5rem;
+    }
+  }
+
+  /* Quiet until their field is used, and then they can be pressed: nobody removes a field with a ✕
+     they don't see. A tap focuses the field, so this works without a mouse too. */
+  .field-editor:not(:hover, :focus-within, :has([aria-expanded="true"])) .field-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The menu of a field */
+
+  .field-menu.is-arranging {
+    --menu-height: 40rem;
+    width: min(15.0625rem, 100vw - 1.5rem);
+  }
+
+  .is-arranging .field-menu-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .is-arranging .field-menu-options button {
+    min-height: 2.375rem;
+    padding-block: 0.5rem;
+  }
+
+  /* Fields stand below each other in a narrow window, so nothing changes there */
+  .field-menu-note {
+    margin: 0.5rem 0.625rem 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  @media (width >= 38rem) {
+    .field-menu-note {
+      display: none;
+    }
+  }
+
+  .field-menu-width {
+    display: flex;
+    align-items: center;
+    gap: 0.5625rem;
+    margin: 0.5rem 0.625rem 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .field-menu-width input {
+    flex: 1;
+    min-width: 0;
+    height: 1.75rem;
+    margin: 0;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .field-menu-width span {
+    width: 3.3em;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .field-menu-choices {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.375rem;
+    padding: 0.125rem 0.375rem 0.4375rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .field-menu-choices button {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 2.25rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    color: var(--color-muted);
+  }
+
+  .field-menu-choices button:is(:hover, [aria-pressed="true"]) {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  /* In forced colours a background says nothing */
+  .field-menu-choices button[aria-pressed="true"] {
+    outline: 1px solid transparent;
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+
+  /* The + between two rows */
+
+  .field-insert {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 50%;
+    background: var(--color-panel);
+    color: var(--color-muted);
+    translate: -50% -50%;
+  }
+
+  .field-insert:is(:hover, :focus-visible) {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .field-insert::before,
+  .field-insert::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 0.375rem);
+    width: min(3.625rem, 8vw);
+    height: 1px;
+    background: var(--color-edge);
+    pointer-events: none;
+  }
+
+  .field-insert::after {
+    right: auto;
+    left: calc(100% + 0.375rem);
+  }
+
+  /* Dragging */
+
+  .field-editor.is-dragged {
+    opacity: 0.42;
+  }
+
+  .field-picture img {
+    cursor: grab;
+  }
+
+  .field-drop {
+    position: absolute;
+    z-index: 2;
+    border-radius: 0.375rem;
+    background: var(--color-wash);
+    outline: 1px solid var(--color-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-accent);
+    pointer-events: none;
+  }
+
+  .field-drop[data-look="line"] {
+    border-radius: 0.25rem;
+    background: var(--color-accent);
+    outline: 0;
+  }
+
+  /* The field under it can still be read */
+  .field-drop[data-look="swap"] {
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    outline-width: 2px;
+  }
+
+  .field-drop:is([data-look="beside"], [data-look="wrap"]) {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .field-drop div {
+    display: grid;
+    place-items: center;
+    overflow: clip;
+    padding: 0.25rem;
+    text-align: center;
+  }
+
+  /* In view also when the field is taller than the window */
+  .field-drop span {
+    position: sticky;
+    inset-block: 5.5rem 1.5rem;
+  }
+
+  .field-drop[data-side="right"] div:first-child:not(:only-child) {
+    order: 1;
+  }
+
+  .field-drop div + div {
+    border-inline: 1px solid transparent;
+    background: var(--color-panel);
+    color: var(--color-muted);
+  }
+
+  /* The corners of a picture */
+
+  .field-corner {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    opacity: 0;
+  }
+
+  .field-corner::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid var(--color-accent);
+    border-radius: 0.1875rem;
+    background: var(--color-panel);
+    box-shadow: 0 1px 3px rgb(32 21 42 / 0.21);
+  }
+
+  .field-picture:is(:hover, :focus-within, :has(.field-percent)) .field-corner {
+    opacity: 1;
+  }
+
+  .field-corner[data-corner^="n"] {
+    top: -0.5rem;
+  }
+
+  .field-corner[data-corner^="s"] {
+    bottom: -0.5rem;
+  }
+
+  .field-corner[data-corner$="e"] {
+    right: -0.5rem;
+  }
+
+  .field-corner[data-corner$="w"] {
+    left: -0.5rem;
+  }
+
+  .field-corner:is([data-corner="se"], [data-corner="nw"]) {
+    cursor: nwse-resize;
+  }
+
+  .field-corner:is([data-corner="ne"], [data-corner="sw"]) {
+    cursor: nesw-resize;
+  }
+
+  .field-picture:has(.field-percent) {
+    outline: 2px solid var(--color-accent);
+  }
+
+  .field-picture:has(.field-percent) .field-picture-button {
+    visibility: hidden;
+  }
+
+  .field-percent {
+    position: absolute;
+    top: 0.625rem;
+    left: 0.625rem;
+    padding: 0.1875rem 0.4375rem;
+    border-radius: 0.3125rem;
+    background: var(--color-ink);
+    font-size: 0.75rem;
+    color: var(--color-page);
+  }
+
+  /* Where fields stand below each other, every one of them has the whole margin, and a picture is
+     as wide as the column */
+  @container lore-body (width <= 34.375rem) {
+    .lore-row .field-editor .field-grip,
+    .lore-row .field-editor .field-remove {
+      --reach: 1.9375rem;
+    }
+
+    .field-corner {
+      display: none;
+    }
+  }
+
+  /* As much room as there is beside the page */
+  @media (width < 51rem) {
+    .lore-row .field-editor .field-grip,
+    .lore-row .field-editor .field-remove {
+      --reach: 1.25rem;
+      width: 1.375rem;
+      border: 0;
+    }
+
+    :is(.field-grip, .field-remove) svg {
+      width: 0.9375rem;
+    }
+  }
+
+  /* Larger where a finger has to hit it */
+  @media (pointer: coarse) {
+    .lore-row .field-editor .field-grip,
+    .lore-row .field-editor .field-remove {
+      min-width: 1.5rem;
+      height: 2.75rem;
+    }
+
+    /* The slider in the menu does the same */
+    .field-corner {
+      display: none;
+    }
+  }
+
+  /* Transparent edges are drawn there, and backgrounds aren't */
+  @media (forced-colors: active) {
+    .field-grip,
+    .field-remove {
+      border-color: Canvas;
+    }
+
+    .field-menu-options svg {
+      color: inherit;
+    }
+
+    .field-drop[data-look="line"] {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+  }
+}
