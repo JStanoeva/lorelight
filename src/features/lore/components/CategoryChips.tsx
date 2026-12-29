@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import type { FocusEvent } from "react";
-import { LORE_CATEGORIES } from "../constants/categories.ts";
+import { ALL_CATEGORIES, LORE_CATEGORIES } from "../constants/categories.ts";
 import CategoryChip from "./CategoryChip.tsx";
 import "../styles/category-chips.css";
 
@@ -33,12 +33,13 @@ interface CategoryChipsProps {
 export default function CategoryChips({ value, onChange, counts, label = "Browse by category" }: CategoryChipsProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const labelId = useId();
-  const categories = counts
-    ? LORE_CATEGORIES.filter((category) => counts[category.value] > 0 || category.value === value)
-    : LORE_CATEGORIES;
+  const categories = ALL_CATEGORIES.filter(
+    (category) =>
+      category.value === value || (counts ? counts[category.value] > 0 : LORE_CATEGORIES.includes(category)),
+  );
   const totalCount = counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : undefined;
 
-  // Shows the pressed chip on phones (e.g. after ?category=event). The focused chip wins: pressing
+  // Shows the pressed chip on phones (e.g. after ?category=magic). The focused chip wins: pressing
   // the pressed chip again presses the far-away "All", but focus stays on the chip.
   useEffect(() => {
     const scroller = scrollerRef.current;

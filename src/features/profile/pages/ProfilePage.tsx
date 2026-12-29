@@ -10,7 +10,7 @@ import ProfileSkeleton from "../components/ProfileSkeleton.tsx";
 import { useProfile } from "../hooks/useProfile.ts";
 import { useRetryFocus } from "../hooks/useRetryFocus.ts";
 import { getStarColor } from "../utils/getStarColor.ts";
-import { getCreatorTitle, getProfileStats, getSpotlightProject } from "../utils/profileStats.ts";
+import { getProfileStats, getSpotlightProject } from "../utils/profileStats.ts";
 import "../styles/profile.css";
 
 export default function ProfilePage() {
@@ -51,7 +51,6 @@ export default function ProfilePage() {
           profile={profile}
           starColor={starColor}
           stats={getProfileStats(collections)}
-          creatorTitle={getCreatorTitle(lore)}
           spotlight={getSpotlightProject(projects)}
           isOwner={isOwner}
           headingRef={headingRef}

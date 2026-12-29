@@ -28,7 +28,6 @@ export default function ProfileSkeleton({ isOwnProfile = false, headingRef }: Pr
               <ProfileAvatar seed={PENDING_SEED} />
             </div>
             <div className="profile-identity">
-              <span className="profile-skeleton-bar profile-skeleton-ribbon" />
               <span className="profile-skeleton-bar profile-skeleton-name" />
               <span className="profile-skeleton-bar profile-skeleton-meta" />
               <span className="profile-skeleton-bar profile-skeleton-line" />

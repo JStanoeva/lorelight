@@ -1,5 +1,5 @@
 import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts";
-import { LORE_CATEGORIES } from "../../lore/constants/categories.ts";
+import { ALL_CATEGORIES } from "../../lore/constants/categories.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 
 interface Point {
@@ -104,7 +104,7 @@ export function buildThreads(entries: CategorizedEntry[], pins: PinPositions | n
 
   const threads: Thread[] = [];
 
-  LORE_CATEGORIES.forEach((category) => {
+  ALL_CATEGORIES.forEach((category) => {
     const points = entries
       .filter((entry) => getCategory(entry.category).value === category.value && pins[entry.id])
       .map((entry) => ({ id: entry.id, x: pins[entry.id].x, y: pins[entry.id].y }));

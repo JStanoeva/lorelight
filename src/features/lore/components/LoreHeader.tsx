@@ -1,6 +1,5 @@
 import type { Ref } from "react";
 import { Link } from "react-router";
-import CoverImage from "../../../shared/components/CoverImage.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import WriterText from "../../../shared/components/WriterText.tsx";
@@ -8,7 +7,7 @@ import { formatDate } from "../../../shared/utils/formatDate.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { LoreDetails } from "../services/loreService.ts";
 import { getCategory } from "../utils/getCategory.ts";
-import LorePlaceholder from "./LorePlaceholder.tsx";
+import LorePicture from "./LorePicture.tsx";
 
 interface LoreHeaderProps {
   headingRef: Ref<HTMLHeadingElement>;
@@ -24,12 +23,7 @@ export default function LoreHeader({ headingRef, entry, folderName }: LoreHeader
   return (
     <header className="lore-hero">
       <div className="lore-hero-picture">
-        {/* alt="" because the title on the banner already names the entry */}
-        <CoverImage
-          src={entry.image_url}
-          alt=""
-          placeholder={<LorePlaceholder seed={entry.id} category={entry.category} />}
-        />
+        <LorePicture entry={entry} sizes="(min-width: 1024px) 60rem, 150vw" />
       </div>
       <div className="lore-hero-shade" aria-hidden="true" />
 

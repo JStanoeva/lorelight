@@ -17,7 +17,6 @@ interface ProfileHeaderProps {
   profile: Profile;
   starColor: StarColor;
   stats: ProfileStatValues;
-  creatorTitle: { title: string } | null;
   spotlight: ProjectSummary | null;
   isOwner: boolean;
   headingRef: Ref<HTMLHeadingElement>;
@@ -27,7 +26,6 @@ export default function ProfileHeader({
   profile,
   starColor,
   stats,
-  creatorTitle,
   spotlight,
   isOwner,
   headingRef,
@@ -45,14 +43,6 @@ export default function ProfileHeader({
         </div>
 
         <div className="profile-identity">
-          {creatorTitle && (
-            <p className="profile-title-ribbon">
-              <StarGlyph className="profile-title-star" />
-              <span className="sr-only">Creator title: </span>
-              {creatorTitle.title}
-            </p>
-          )}
-
           <h1
             ref={headingRef}
             tabIndex={-1}

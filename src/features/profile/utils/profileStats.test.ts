@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  getCreatorTitle,
-  getProfileStats,
-  getRecent,
-  getSpotlightProject,
-  sortByNewest,
-} from "./profileStats.ts";
-
-const publicProject = { is_public: true };
-const privateProject = { is_public: false };
+import { getProfileStats, getRecent, getSpotlightProject, sortByNewest } from "./profileStats.ts";
 
 describe("sortByNewest", () => {
   it("puts the newest item first and leaves the original list as it was", () => {
@@ -64,39 +55,6 @@ describe("getProfileStats", () => {
     });
 
     expect(stats).toEqual({ projects: 2, lore: 3, appreciationsReceived: 7, saves: 1 });
-  });
-});
-
-describe("getCreatorTitle", () => {
-  it("returns null when no entry is public in a public project", () => {
-    expect(getCreatorTitle([])).toBeNull();
-    expect(
-      getCreatorTitle([
-        { id: "a", category: "location", is_public: false, project: publicProject },
-        { id: "b", category: "location", is_public: true, project: privateProject },
-      ]),
-    ).toBeNull();
-  });
-
-  it("names the category with the most public lore, so private lore never counts", () => {
-    const lore = [
-      { id: "a", category: "location", is_public: true, project: publicProject },
-      { id: "b", category: "location", is_public: true, project: publicProject },
-      { id: "c", category: "character", is_public: true, project: publicProject },
-      { id: "d", category: "character", is_public: false, project: publicProject },
-      { id: "e", category: "character", is_public: false, project: publicProject },
-    ];
-
-    expect(getCreatorTitle(lore)).toEqual({ category: "location", title: "Keeper of Locations" });
-  });
-
-  it("breaks a tie with the category of the newest public entry", () => {
-    const lore = [
-      { id: "a", category: "location", is_public: true, project: publicProject, created_at: "2026-10-01" },
-      { id: "b", category: "faction", is_public: true, project: publicProject, created_at: "2026-10-05" },
-    ];
-
-    expect(getCreatorTitle(lore)).toEqual({ category: "faction", title: "Chronicler of Factions" });
   });
 });
 

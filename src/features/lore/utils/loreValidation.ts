@@ -3,7 +3,7 @@ import type { FormErrors } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
-import { LORE_CATEGORIES } from "../constants/categories.ts";
+import { ALL_CATEGORIES } from "../constants/categories.ts";
 import { formatTags, getTagsError, parseTags } from "./tags.ts";
 
 export interface LoreValues {
@@ -85,7 +85,7 @@ export function validateLore(values: LoreValues, projectIds: string[]) {
     errors.title = `The title can be at most ${LORE_TITLE_MAX} characters.`;
   }
 
-  if (!LORE_CATEGORIES.some((category) => category.value === values.category)) {
+  if (!ALL_CATEGORIES.some((category) => category.value === values.category)) {
     errors.category = "Choose a category.";
   }
 

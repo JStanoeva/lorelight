@@ -1,10 +1,9 @@
 import { Link } from "react-router";
-import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import WriterText from "../../../shared/components/WriterText.tsx";
 import { getFirstLetter, getTextAttributes } from "../../../shared/utils/writingSystem.ts";
-import LorePlaceholder from "./LorePlaceholder.tsx";
+import LorePicture from "./LorePicture.tsx";
 import type { ProjectLoreEntry } from "../services/loreService.ts";
 import { getCategory } from "../utils/getCategory.ts";
 import "../../../shared/styles/creator-link.css";
@@ -45,12 +44,7 @@ export default function LoreCard({
   return (
     <article className={isCatalog ? "card-interactive lore-card lore-card-catalog" : "card-interactive lore-card"}>
       <div className="lore-card-picture">
-        {/* alt="" because the title right below already names the entry */}
-        <CoverImage
-          src={entry.image_url}
-          alt=""
-          placeholder={<LorePlaceholder seed={entry.id} category={entry.category} />}
-        />
+        <LorePicture entry={entry} sizes="(min-width: 640px) 25rem, 100vw" />
       </div>
 
       <div className={`lore-card-body ${category.starClassName}`}>

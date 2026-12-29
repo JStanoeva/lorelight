@@ -85,22 +85,40 @@ export const CATEGORY_DETAILS: Record<string, CategoryDetails> = {
       "a key without a door",
     ],
   },
-  creature: {
+  flora: {
+    description:
+      "Everything that grows: forests, crops, healing herbs and flowers with a will of their own.",
+    examples: [
+      "a lily that opens for the moon",
+      "bread made from cave moss",
+      "a tree that remembers names",
+    ],
+  },
+  fauna: {
     description:
       "Beasts, spirits and beings that walk, swim or fly through your world.",
     examples: [
-      "moth-winged foxes",
+      "a whale that swims through clouds",
       "a river spirit owed a favor",
       "the leviathans of the deep trench",
     ],
   },
-  event: {
+  economy: {
     description:
-      "Single moments that change the course of a world: battles, discoveries, disasters and coronations.",
+      "What people trade and what it costs them: coins, harbours, guilds and long roads.",
     examples: [
-      "the night the stars went out",
-      "the Siege of Highwater",
-      "a wedding that started a war",
+      "salt used as money",
+      "a market with no thieves",
+      "the last caravan of the year",
+    ],
+  },
+  magic: {
+    description:
+      "How the impossible works in your world: its sources, its limits and its price.",
+    examples: [
+      "spells paid for in memories",
+      "a school that moves at night",
+      "runes that only children can read",
     ],
   },
   other: {

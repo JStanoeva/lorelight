@@ -1,4 +1,4 @@
-import { LORE_CATEGORIES } from "../constants/categories.ts";
+import { ALL_CATEGORIES } from "../constants/categories.ts";
 import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.ts";
 import type { LoreSort } from "../constants/sortOptions.ts";
 
@@ -12,7 +12,7 @@ export interface CatalogFilters {
 // An unknown category (e.g. from an old or edited link) means "all": "".
 export function getCategoryFilter(searchParams: URLSearchParams) {
   const category = (searchParams.get("category") ?? "").toLowerCase();
-  return LORE_CATEGORIES.some((item) => item.value === category) ? category : "";
+  return ALL_CATEGORIES.some((item) => item.value === category) ? category : "";
 }
 
 export function getCatalogFilters(searchParams: URLSearchParams): CatalogFilters {

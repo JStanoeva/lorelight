@@ -12,7 +12,7 @@ import { useForm } from "../../../shared/hooks/useForm.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters } from "../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
-import { LORE_CATEGORIES } from "../constants/categories.ts";
+import { ALL_CATEGORIES, LORE_CATEGORIES } from "../constants/categories.ts";
 import {
   FOLDER_GONE_MESSAGE,
   LORE_DESCRIPTION_MAX,
@@ -44,6 +44,10 @@ export default function LoreForm({
   onSubmit,
 }: LoreFormProps) {
   const projectIds = projects.map((project) => project.id);
+  // An entry with an old category name can keep it
+  const categories = ALL_CATEGORIES.filter(
+    (category) => LORE_CATEGORIES.includes(category) || category.value === initialValues.category,
+  );
   const { values, getShownError, handleChange, handleBlur, setValue, validateBeforeSubmit } = useForm(
     initialValues,
     (currentValues) => validateLore(currentValues, projectIds),
@@ -234,7 +238,7 @@ export default function LoreForm({
         error={getShownError("category")}
       >
         <option value="">Choose a category</option>
-        {LORE_CATEGORIES.map((category) => (
+        {categories.map((category) => (
           <option key={category.value} value={category.value}>
             {category.label}
           </option>
@@ -271,7 +275,7 @@ export default function LoreForm({
         onChange={handleChange}
         onBlur={handleBlur}
         error={getShownError("image_url")}
-        hint="A link to an image, starting with https://. Without one, your entry gets a generated image."
+        hint="A link to an image, starting with https://. Without one, your entry shows its category's painting."
         autoComplete="off"
         spellCheck={false}
       />

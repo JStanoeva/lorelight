@@ -1,86 +1,125 @@
 export interface LoreCategory {
   value: string;
   label: string;
+  // The file name of its drawing in public/covers
+  picture: string;
   badgeClassName: string;
   starClassName: string;
 }
+
+const HISTORY: LoreCategory = {
+  value: "history",
+  label: "History",
+  picture: "lore/history",
+  badgeClassName: "bg-category-history/10 text-category-history ring-category-history/30",
+  starClassName: "text-category-history",
+};
+
+const FAUNA: LoreCategory = {
+  value: "fauna",
+  label: "Fauna",
+  picture: "lore/fauna",
+  badgeClassName: "bg-category-fauna/10 text-category-fauna ring-category-fauna/30",
+  starClassName: "text-category-fauna",
+};
 
 // Also what getCategory falls back to for an unknown category
 export const OTHER_CATEGORY: LoreCategory = {
   value: "other",
   label: "Other",
-  badgeClassName: "bg-slate-500/15 text-slate-200 ring-slate-400/30",
-  starClassName: "text-slate-300",
+  picture: "lore/other",
+  badgeClassName: "bg-category-other/10 text-category-other ring-category-other/30",
+  starClassName: "text-category-other",
 };
 
-// Mirrors the lore_entries_category_valid check in supabase/migrations/001_tables.sql, same order.
-// Class names are written out in full so Tailwind's scanner can find them.
+// The ones a writer can choose. Class names are written out in full so Tailwind's scanner can
+// find them; the colours are in index.css.
 export const LORE_CATEGORIES: LoreCategory[] = [
   {
     value: "character",
     label: "Character",
-    badgeClassName: "bg-rose-500/15 text-rose-200 ring-rose-400/30",
-    starClassName: "text-rose-300",
+    picture: "lore/character",
+    badgeClassName: "bg-category-character/10 text-category-character ring-category-character/30",
+    starClassName: "text-category-character",
   },
   {
     value: "location",
     label: "Location",
-    badgeClassName: "bg-teal-500/15 text-teal-200 ring-teal-400/30",
-    starClassName: "text-teal-300",
+    picture: "lore/location",
+    badgeClassName: "bg-category-location/10 text-category-location ring-category-location/30",
+    starClassName: "text-category-location",
   },
   {
     value: "faction",
     label: "Faction",
-    badgeClassName: "bg-violet-500/15 text-violet-200 ring-violet-400/30",
-    starClassName: "text-violet-300",
+    picture: "lore/faction",
+    badgeClassName: "bg-category-faction/10 text-category-faction ring-category-faction/30",
+    starClassName: "text-category-faction",
   },
-  {
-    value: "history",
-    label: "History",
-    badgeClassName: "bg-amber-500/15 text-amber-200 ring-amber-400/30",
-    starClassName: "text-amber-300",
-  },
+  HISTORY,
   {
     value: "religion",
     label: "Religion",
-    badgeClassName: "bg-yellow-500/15 text-yellow-200 ring-yellow-400/30",
-    starClassName: "text-yellow-300",
+    picture: "lore/religion",
+    badgeClassName: "bg-category-religion/10 text-category-religion ring-category-religion/30",
+    starClassName: "text-category-religion",
   },
   {
     value: "politics",
     label: "Politics",
-    badgeClassName: "bg-red-500/15 text-red-200 ring-red-400/30",
-    starClassName: "text-red-300",
+    picture: "lore/politics",
+    badgeClassName: "bg-category-politics/10 text-category-politics ring-category-politics/30",
+    starClassName: "text-category-politics",
   },
   {
     value: "culture",
     label: "Culture",
-    badgeClassName: "bg-orange-500/15 text-orange-200 ring-orange-400/30",
-    starClassName: "text-orange-300",
+    picture: "lore/culture",
+    badgeClassName: "bg-category-culture/10 text-category-culture ring-category-culture/30",
+    starClassName: "text-category-culture",
   },
   {
     value: "technology",
     label: "Technology",
-    badgeClassName: "bg-cyan-500/15 text-cyan-200 ring-cyan-400/30",
-    starClassName: "text-cyan-300",
+    picture: "lore/technology",
+    badgeClassName: "bg-category-technology/10 text-category-technology ring-category-technology/30",
+    starClassName: "text-category-technology",
   },
   {
     value: "artifact",
     label: "Artifact",
-    badgeClassName: "bg-fuchsia-500/15 text-fuchsia-200 ring-fuchsia-400/30",
-    starClassName: "text-fuchsia-300",
+    picture: "lore/artifact",
+    badgeClassName: "bg-category-artifact/10 text-category-artifact ring-category-artifact/30",
+    starClassName: "text-category-artifact",
   },
   {
-    value: "creature",
-    label: "Creature",
-    badgeClassName: "bg-emerald-500/15 text-emerald-200 ring-emerald-400/30",
-    starClassName: "text-emerald-300",
+    value: "flora",
+    label: "Flora",
+    picture: "lore/flora",
+    badgeClassName: "bg-category-flora/10 text-category-flora ring-category-flora/30",
+    starClassName: "text-category-flora",
+  },
+  FAUNA,
+  {
+    value: "economy",
+    label: "Economy",
+    picture: "lore/economy",
+    badgeClassName: "bg-category-economy/10 text-category-economy ring-category-economy/30",
+    starClassName: "text-category-economy",
   },
   {
-    value: "event",
-    label: "Event",
-    badgeClassName: "bg-sky-500/15 text-sky-200 ring-sky-400/30",
-    starClassName: "text-sky-300",
+    value: "magic",
+    label: "Magic",
+    picture: "lore/magic",
+    badgeClassName: "bg-category-magic/10 text-category-magic ring-category-magic/30",
+    starClassName: "text-category-magic",
   },
   OTHER_CATEGORY,
+];
+
+// Entries saved under a name from before keep it until their writer picks another
+export const ALL_CATEGORIES: LoreCategory[] = [
+  ...LORE_CATEGORIES,
+  { ...FAUNA, value: "creature", label: "Creature" },
+  { ...HISTORY, value: "event", label: "Event" },
 ];

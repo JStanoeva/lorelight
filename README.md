@@ -30,7 +30,7 @@ Every world begins as a **Project**. Name it, choose its format (a novel, a tabl
 
 ## ✦ II · Write Its Lore
 
-Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of twelve categories, each with its own colour and emblem. Tag it, link a picture (or let its category's emblem stand in), and file it in a folder.
+Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Tag it, link a picture (or let its category's painting stand in), and file it in a folder.
 
 ## ✦ III · Share It When It's Ready
 
@@ -46,7 +46,7 @@ Appreciate the entries you love and pin them to your **Constellation**, a board 
 
 ## ✦ VI · Meet the Creators
 
-Every creator has a profile: a framed avatar, a star colour of their choosing, a title earned from the lore they write most, and tabs for everything they've shared.
+Every creator has a profile: a framed avatar, a star colour of their choosing, and tabs for everything they've shared.
 
 ## ✦ A Glimpse Inside
 
@@ -61,7 +61,7 @@ Every creator has a profile: a framed avatar, a star colour of their choosing, a
   </tr>
   <tr>
     <td><img src="docs/screenshots/constellation.webp" alt="My Constellation, a pin board of saved lore joined by threads of stardust"><br><sub><b>My Constellation</b> · saved lore, joined by category</sub></td>
-    <td><img src="docs/screenshots/profile.webp" alt="A creator profile with a framed avatar, a creator title and stats"><br><sub><b>Creator Profile</b> · title, stats and star colour</sub></td>
+    <td><img src="docs/screenshots/profile.webp" alt="A creator profile with a framed avatar and stats"><br><sub><b>Creator Profile</b> · avatar, stats and star colour</sub></td>
   </tr>
 </table>
 

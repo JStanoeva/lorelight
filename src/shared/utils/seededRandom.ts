@@ -26,7 +26,3 @@ export function createRandom(seedNumber: number): Random {
 export function pick<Item>(random: Random, items: Item[]) {
   return items[Math.floor(random() * items.length)];
 }
-
-export function chance(random: Random, probability: number) {
-  return random() < probability;
-}

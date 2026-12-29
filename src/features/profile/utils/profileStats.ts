@@ -1,6 +1,3 @@
-import { getCategory } from "../../lore/utils/getCategory.ts";
-import { isEffectivelyPublic } from "../../lore/utils/visibility.ts";
-import { CREATOR_TITLES } from "../constants/creatorTitles.ts";
 import { RECENT_COUNT } from "../constants/profileTabs.ts";
 import type { DateField } from "../constants/profileTabs.ts";
 
@@ -9,12 +6,6 @@ type DateText = string | null | undefined;
 // Each list has its own date column (see dateField in PROFILE_TABS), so all of them are optional
 interface DatedItem extends Partial<Record<DateField, DateText>> {
   id: string;
-}
-
-interface CategorizedLore extends DatedItem {
-  category: string;
-  is_public: boolean;
-  project: { is_public: boolean } | null;
 }
 
 interface StatLists {
@@ -57,29 +48,6 @@ export function getProfileStats({ projects, lore, constellation }: StatLists) {
     appreciationsReceived: lore.reduce((sum, entry) => sum + (entry.appreciation_count ?? 0), 0),
     saves: constellation.length,
   };
-}
-
-// Only PUBLIC lore counts, even for the owner, so everyone sees the same title. A tie goes to the
-// category of the newest tied entry.
-export function getCreatorTitle(lore: CategorizedLore[]) {
-  const publicLore = lore.filter(isEffectivelyPublic);
-
-  if (publicLore.length === 0) {
-    return null;
-  }
-
-  const counts: Record<string, number> = {};
-  for (const entry of publicLore) {
-    counts[entry.category] = (counts[entry.category] ?? 0) + 1;
-  }
-
-  const topCount = Math.max(...Object.values(counts));
-  const tiedEntries = publicLore.filter((entry) => counts[entry.category] === topCount);
-  const newestTied = sortByNewest(tiedEntries, "created_at")[0];
-  // getCategory turns an unknown value into "other", so there is always a title
-  const category = getCategory(newestTied.category).value;
-
-  return { category, title: CREATOR_TITLES[category] };
 }
 
 // "Currently worldbuilding": the most recently updated PUBLIC project, also for the owner

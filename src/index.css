@@ -22,6 +22,23 @@
   --color-danger: #a5303c;
   --color-success: #2f6b4f;
 
+  /* One for each lore category; dark mode mixes them with white */
+  --category-white: 0%;
+  --color-category-character: color-mix(in srgb, #865071, #fff var(--category-white));
+  --color-category-location: color-mix(in srgb, #346b62, #fff var(--category-white));
+  --color-category-faction: color-mix(in srgb, #6e5c92, #fff var(--category-white));
+  --color-category-history: color-mix(in srgb, #925741, #fff var(--category-white));
+  --color-category-religion: color-mix(in srgb, #4d6590, #fff var(--category-white));
+  --color-category-politics: color-mix(in srgb, #945c42, #fff var(--category-white));
+  --color-category-culture: color-mix(in srgb, #8a5a2e, #fff var(--category-white));
+  --color-category-technology: color-mix(in srgb, #42648e, #fff var(--category-white));
+  --color-category-artifact: color-mix(in srgb, #835331, #fff var(--category-white));
+  --color-category-flora: color-mix(in srgb, #44723d, #fff var(--category-white));
+  --color-category-fauna: color-mix(in srgb, #75548e, #fff var(--category-white));
+  --color-category-economy: color-mix(in srgb, #876021, #fff var(--category-white));
+  --color-category-magic: color-mix(in srgb, #864b79, #fff var(--category-white));
+  --color-category-other: color-mix(in srgb, #665298, #fff var(--category-white));
+
   --shadow-card: 0 2px 4px rgb(58 32 37 / 0.02), 0 6px 16px rgb(44 23 37 / 0.024);
   --shadow-dialog: 0 15px 65px rgb(20 11 37 / 0.17);
 
@@ -101,6 +118,7 @@
     --color-heart: #ffacc3;
     --color-danger: #ffb0b0;
     --color-success: #8fd9b6;
+    --category-white: 55%;
     --shadow-card: 0 3px 14px rgb(4 3 11 / 0.13);
     color-scheme: dark;
   }

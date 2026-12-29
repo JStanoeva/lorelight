@@ -153,37 +153,6 @@
     white-space: nowrap;
   }
 
-  /* The words are parchment tinted toward the star colour (all six are light, so the text stays
-     above 5:1 on the ribbon) */
-  .profile-title-ribbon {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4375rem;
-    max-width: 100%;
-    margin: 0;
-    padding: 0.3125rem 1.25rem 0.3125rem 0.625rem;
-    border-left: 2px solid var(--star);
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--star) 24%, transparent),
-      color-mix(in srgb, var(--star) 7%, transparent)
-    );
-    clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    line-height: 1.3;
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--star) 40%, var(--color-parchment-100));
-  }
-
-  .profile-title-star {
-    flex: none;
-    width: 0.5625rem;
-    height: 0.8125rem;
-    color: var(--star);
-  }
-
   /* It takes focus after Try again (tabIndex -1); the radius rounds its focus ring */
   .profile-name {
     margin: 0;
@@ -763,12 +732,6 @@
     height: 0.875rem;
     border-radius: 999px;
     background: rgb(95 108 168 / 0.22);
-  }
-
-  .profile-skeleton-ribbon {
-    width: 10rem;
-    height: 1.375rem;
-    border-radius: 0.25rem;
   }
 
   .profile-skeleton-name {

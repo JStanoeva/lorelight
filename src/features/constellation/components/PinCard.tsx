@@ -1,12 +1,11 @@
 import { useRef, useState, useTransition } from "react";
 import type { Ref } from "react";
 import { Link } from "react-router";
-import CoverImage from "../../../shared/components/CoverImage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import StarGlyph from "../../../shared/components/StarGlyph.tsx";
 import { formatDate } from "../../../shared/utils/formatDate.ts";
 import { getFirstLetter, getTextAttributes } from "../../../shared/utils/writingSystem.ts";
-import LorePlaceholder from "../../lore/components/LorePlaceholder.tsx";
+import LorePicture from "../../lore/components/LorePicture.tsx";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import type { SavedEntry } from "../services/constellationService.ts";
 import { getConstellationErrorMessage } from "../utils/constellationErrors.ts";
@@ -71,12 +70,7 @@ export default function PinCard({ entry, isOwner, isHighlighted, linkRef, onRemo
 
       <div className="card-interactive pin-card-paper">
         <div className="pin-card-picture">
-          {/* alt="" because the title right below already names the entry */}
-          <CoverImage
-            src={entry.image_url}
-            alt=""
-            placeholder={<LorePlaceholder seed={entry.id} category={entry.category} />}
-          />
+          <LorePicture entry={entry} sizes="20rem" />
           {/* aria-hidden: the status line below announces it */}
           {isPending && (
             <span className="pin-card-stamp" aria-hidden="true">

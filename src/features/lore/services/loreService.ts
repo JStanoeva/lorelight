@@ -1,6 +1,6 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
-import { LORE_CATEGORIES } from "../constants/categories.ts";
+import { ALL_CATEGORIES } from "../constants/categories.ts";
 import { DEFAULT_SORT } from "../constants/sortOptions.ts";
 import { LORE_COLUMNS, withAppreciationCount } from "../utils/loreRows.ts";
 import type { CatalogFilters } from "../utils/catalogFilters.ts";
@@ -31,7 +31,7 @@ async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit
     .eq("is_public", true)
     .eq("project.is_public", true);
 
-  if (LORE_CATEGORIES.some((item) => item.value === category)) {
+  if (ALL_CATEGORIES.some((item) => item.value === category)) {
     query = query.eq("category", category);
   }
 
