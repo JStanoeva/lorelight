@@ -20,6 +20,19 @@ interface TextEditorProps {
   onChange: (content: JSONContent) => void;
 }
 
+// ProseMirror scrolls to the cursor by itself and doesn't know the page's scroll-padding, so after an
+// Enter the cursor could hide behind the row with Save
+const cursorRoom = {
+  get top() {
+    return parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  },
+  get bottom() {
+    return parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+  },
+  left: 0,
+  right: 0,
+};
+
 // A formatted text that's written right where it's read
 export default function TextEditor(props: TextEditorProps) {
   const { content, spacing, linkedLore } = props;
@@ -45,6 +58,8 @@ function WritableText({ label, placeholder, content, isLocked, shouldFocus, onCh
     autofocus: shouldFocus && "end",
     editorProps: {
       attributes: { class: "rich-text", role: "textbox", "aria-multiline": "true", "aria-label": label },
+      scrollThreshold: cursorRoom,
+      scrollMargin: cursorRoom,
     },
   }));
   const editor = useEditor({ ...firstOptions, onUpdate: (event) => onChange(event.editor.getJSON()) });

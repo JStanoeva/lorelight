@@ -1,7 +1,59 @@
 /* An entry while it's written. What it looks like otherwise is in lore-details.css and lore-body.css. */
 @layer components {
+  /* Save and what it has to say */
+  .lore-bar {
+    position: relative;
+    z-index: 3;
+    margin-block: -0.4375rem;
+    padding-block: 0.4375rem;
+  }
+
+  /* As wide as the fields with their ✕, and a little higher: between two pixels a line of the words
+     showed above it */
+  .lore-bar::before {
+    content: "";
+    position: absolute;
+    inset: -0.25rem -2.125rem 0;
+    z-index: -1;
+    background: var(--color-page);
+  }
+
+  /* It stays in view while a long entry scrolls, and the keyboard's focus and the cursor stop below
+     it. A very low window needs all of its height for the words. */
+  @media (height >= 30rem) {
+    .lore-bar {
+      position: sticky;
+      top: 0;
+    }
+
+    :root:has(.lore-bar) {
+      scroll-padding-block: 5.25rem 2.5rem;
+    }
+  }
+
+  /* In Focus there's no room beside the Focus button, so it stands below */
+  @media (width < 68.8125rem) and (height >= 30rem) {
+    .ws.is-focused .lore-bar {
+      top: 3.875rem;
+    }
+
+    .ws.is-focused .lore-editor:first-child > .lore-bar::before {
+      top: -3.875rem;
+    }
+
+    :root:has(.ws.is-focused .lore-bar) {
+      scroll-padding-top: 9.125rem;
+    }
+  }
+
+  @media (height >= 30rem) {
+    :root:has(.lore-editor .lore-bar .alert-error) {
+      scroll-padding-top: 15rem;
+    }
+  }
+
   .lore-note {
-    margin-bottom: 0.9375rem;
+    margin-bottom: 0.3125rem;
     font-size: 0.875rem;
     color: var(--color-accent);
   }
@@ -10,8 +62,8 @@
     margin: 0;
   }
 
-  .lore-editor > :is(.alert-error, div:has(> .alert-error)) {
-    margin-block: 0.625rem 1rem;
+  .lore-bar > :is(.alert-error, div:has(> .alert-error)) {
+    margin-block: 0.625rem 0.375rem;
   }
 
   /* The arrows of the choices keep them apart */
@@ -449,6 +501,14 @@
   }
 
   @media (width < 42.5625rem) {
+    .lore-bar {
+      margin-bottom: -0.1875rem;
+    }
+
+    .lore-bar > .lore-top {
+      margin-bottom: 0;
+    }
+
     .lore-picture-tools {
       right: 0.5625rem;
       bottom: 0.5625rem;
@@ -461,6 +521,10 @@
 
   /* As much room as there is beside the page */
   @media (width < 51rem) {
+    .lore-bar::before {
+      inset-inline: -1.25rem;
+    }
+
     .lore-fields {
       margin-inline: -1.25rem;
       padding-inline: 1.25rem;

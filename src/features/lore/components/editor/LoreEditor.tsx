@@ -352,82 +352,84 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
         )}
 
       <form ref={formRef} className="lore-details lore-editor" noValidate aria-label="Entry" onSubmit={handleSubmit}>
-        <div className="lore-top">
-          <div className="lore-facts">
-            <span>
-              <InlineChoice
-                label="Category"
-                name="category"
-                value={values.category}
-                options={LORE_CATEGORIES}
-                disabled={isPending}
-                onChange={handleChange}
-              >
-                <CategoryLabel value={values.category} />
-              </InlineChoice>
-            </span>
-            <span>
-              <InlineChoice
-                label="Visibility"
-                value={values.is_public ? "public" : "private"}
-                options={VISIBILITY_OPTIONS}
-                disabled={isPending}
-                onChange={(event) => setValue("is_public", event.target.value === "public")}
-              >
-                <VisibilityFlag visibility={values.is_public ? "public" : "private"} />
-              </InlineChoice>
-            </span>
-            {characters > LORE_CHARACTERS_MAX * 0.9 && (
-              <span className={characters > LORE_CHARACTERS_MAX ? "text-danger" : undefined}>
-                {characters.toLocaleString("en-US")} / {LORE_CHARACTERS_MAX.toLocaleString("en-US")} characters
-              </span>
-            )}
-          </div>
-          <div className="lore-tools">
-            {!hasPicture && (
-              <div className="lore-cover-tools">
-                <button
-                  ref={coverButtonRef}
-                  type="button"
-                  aria-haspopup="dialog"
+        <div className="lore-bar">
+          <div className="lore-top">
+            <div className="lore-facts">
+              <span>
+                <InlineChoice
+                  label="Category"
+                  name="category"
+                  value={values.category}
+                  options={LORE_CATEGORIES}
                   disabled={isPending}
-                  onClick={() => setOpenDialog({ type: "picture", field: null })}
+                  onChange={handleChange}
                 >
-                  <Icon name="photo" size={17} />
-                  Add cover
-                </button>
-                {restoreButton}
-              </div>
-            )}
-            <EditButtons isPending={isPending} onCancel={showEntry} />
-          </div>
-        </div>
-
-        {/* Always rendered, so screen readers notice when its text changes */}
-        <p role="status" className="lore-note">
-          {note}
-        </p>
-        {problem && (
-          <div>
-            <ErrorMessage message={problem} />
-          </div>
-        )}
-        {newerEntry && (
-          <div role="alert" className="alert-error">
-            <p>
-              This entry was changed somewhere else while you were writing, maybe in another tab. Nothing has been
-              saved over it, and your words are still here.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-              <button type="button" className="btn btn-ghost" onClick={handleSaveMine}>
-                Save mine instead
-              </button>
-              <Link to={`/lore/${entry.id}`} target="_blank">
-                Show the other version
-              </Link>
+                  <CategoryLabel value={values.category} />
+                </InlineChoice>
+              </span>
+              <span>
+                <InlineChoice
+                  label="Visibility"
+                  value={values.is_public ? "public" : "private"}
+                  options={VISIBILITY_OPTIONS}
+                  disabled={isPending}
+                  onChange={(event) => setValue("is_public", event.target.value === "public")}
+                >
+                  <VisibilityFlag visibility={values.is_public ? "public" : "private"} />
+                </InlineChoice>
+              </span>
+              {characters > LORE_CHARACTERS_MAX * 0.9 && (
+                <span className={characters > LORE_CHARACTERS_MAX ? "text-danger" : undefined}>
+                  {characters.toLocaleString("en-US")} / {LORE_CHARACTERS_MAX.toLocaleString("en-US")} characters
+                </span>
+              )}
+            </div>
+            <div className="lore-tools">
+              {!hasPicture && (
+                <div className="lore-cover-tools">
+                  <button
+                    ref={coverButtonRef}
+                    type="button"
+                    aria-haspopup="dialog"
+                    disabled={isPending}
+                    onClick={() => setOpenDialog({ type: "picture", field: null })}
+                  >
+                    <Icon name="photo" size={17} />
+                    Add cover
+                  </button>
+                  {restoreButton}
+                </div>
+              )}
+              <EditButtons isPending={isPending} onCancel={showEntry} />
             </div>
           </div>
-        )}
+
+          {/* Always rendered, so screen readers notice when its text changes */}
+          <p role="status" className="lore-note">
+            {note}
+          </p>
+          {problem && (
+            <div>
+              <ErrorMessage message={problem} />
+            </div>
+          )}
+          {newerEntry && (
+            <div role="alert" className="alert-error">
+              <p>
+                This entry was changed somewhere else while you were writing, maybe in another tab. Nothing has been
+                saved over it, and your words are still here.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <button type="button" className="btn btn-ghost" onClick={handleSaveMine}>
+                  Save mine instead
+                </button>
+                <Link to={`/lore/${entry.id}`} target="_blank">
+                  Show the other version
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
 
         {hasPicture && (
           <EntryPicture entry={{ ...values, image_url: values.image_url || null }}>
