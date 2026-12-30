@@ -84,6 +84,7 @@ export const ICONS = {
   quote: {
     path: "M10 6H5a2 2 0 0 0-2 2v5h5q0 4-5 5 M10 6v7q0 5-7 7 M21 6h-5a2 2 0 0 0-2 2v5h5q0 4-5 5 M21 6v7q0 5-7 7",
   },
+  table: { path: "M3 4h18v16H3z M3 9h18 M3 14.5h18 M11 4v16" },
   spoiler: { path: "M2 12Q12-3 22 12 12 27 2 12z M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0z" },
   divider: { path: "M3 12h5 M16 12h5 M12 9l3 3-3 3-3-3z" },
   // Arranging the fields of an entry

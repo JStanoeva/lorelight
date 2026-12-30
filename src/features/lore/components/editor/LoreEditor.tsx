@@ -15,18 +15,19 @@ import InlineText from "../../../../shared/components/InlineText.tsx";
 import { useForm } from "../../../../shared/hooks/useForm.ts";
 import { useImageCheck } from "../../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../../shared/hooks/useSaveShortcut.ts";
+import { cleanText } from "../../../../shared/utils/cleanText.ts";
 import { isComposing } from "../../../../shared/utils/isComposing.ts";
 import { countCharacters } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
 import { LORE_CATEGORIES } from "../../constants/categories.ts";
 import { useFieldDragging } from "../../hooks/useFieldDragging.ts";
 import { useFieldEditing } from "../../hooks/useFieldEditing.ts";
+import { useLoreNames } from "../../hooks/useLoreNames.ts";
 import { useLoreSaving } from "../../hooks/useLoreSaving.ts";
 import type { LinkedLore, LoreDetails, ProjectLoreEntry } from "../../services/loreService.ts";
 import { getShares } from "../../utils/arrangeFields.ts";
 import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import { getBodyWords } from "../../utils/bodyWords.ts";
-import { getLinkedLoreById } from "../../utils/linkedLore.ts";
 import { readFieldLayout } from "../../utils/loreBody.ts";
 import { getFollowedValues, getLoreChanges, toLoreFormValues } from "../../utils/loreChanges.ts";
 import { getLengthError, LORE_CHARACTERS_MAX, LORE_TITLE_MAX, validateLore } from "../../utils/loreValidation.ts";
@@ -37,6 +38,7 @@ import type { JsonObject } from "../../utils/readJson.ts";
 import { getRowLayout } from "../../utils/rowLayout.ts";
 import { createField, getStoredRows, isHiddenField } from "../../utils/storedFields.ts";
 import type { StoredField } from "../../utils/storedFields.ts";
+import { createTableContent } from "../../utils/tableEditor.ts";
 import { createTextEditors } from "../../utils/textEditors.ts";
 import { isEffectivelyPublic } from "../../utils/visibility.ts";
 import CategoryLabel from "../CategoryLabel.tsx";
@@ -58,6 +60,8 @@ import "../../styles/lore-body.css";
 import "../../styles/lore-editor.css";
 import "../../styles/field-tools.css";
 import "../../styles/format-toolbar.css";
+import "../../styles/mentions.css";
+import "../../styles/table-editor.css";
 
 const VISIBILITY_OPTIONS = [
   { value: "private", label: "Private" },
@@ -81,13 +85,15 @@ interface LoreEditorProps {
   linkedLore: LinkedLore[];
   // Of the entry's project. Null when they couldn't be loaded.
   projectFolders: LoreFolder[] | null;
+  projectEntries: ProjectLoreEntry[];
   // The place of the project's name in the breadcrumbs
   projectSlot: HTMLElement | null;
   onSaved: (entry: ProjectLoreEntry) => Promise<void>;
 }
 
 // The page of an entry while its owner writes: the same picture and words, now editable
-export default function LoreEditor({ entry, linkedLore, projectFolders, projectSlot, onSaved }: LoreEditorProps) {
+export default function LoreEditor(props: LoreEditorProps) {
+  const { entry, linkedLore, projectFolders, projectEntries, projectSlot, onSaved } = props;
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
   // The words are saved over this version, whatever happens to the entry in the meantime
@@ -123,9 +129,6 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
   const [openDialog, setOpenDialog] = useState<OpenDialog | null>(null);
   // To another site, from words of a text
   const [webLink, setWebLink] = useState<EditedLink | null>(null);
-  // Entries linked to since the page was loaded
-  const [newLinks, setNewLinks] = useState<LinkedLore[]>([]);
-  const linkedLoreById = useMemo(() => getLinkedLoreById([...linkedLore, ...newLinks], false), [linkedLore, newLinks]);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const coverButtonRef = useRef<HTMLButtonElement>(null);
   useSaveShortcut(formRef);
@@ -144,9 +147,20 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
   // Until the list has arrived, the entry's own project is the only choice
   const projectChoices = projects.some(({ id }) => id === entry.project_id) ? projects : [entry.project];
   const project = projectChoices.find(({ id }) => id === values.project_id) ?? entry.project;
+  const wasPublic = isEffectivelyPublic(entry);
+  const willBePublic = values.is_public && project.is_public;
 
   // Counting a long text takes a moment, so it waits until there's nothing to draw for the writer
   const countedRows = useDeferredValue(rows);
+  const { names, addLinks } = useLoreNames({
+    entry,
+    openedRows,
+    rows: countedRows,
+    linkedLore,
+    project,
+    projectEntries,
+    keepsNames: wasPublic && willBePublic,
+  });
   const { text, words, characters, minutes } = useMemo(() => {
     const bodyWords = getBodyWords({ rows: countedRows });
     return {
@@ -229,14 +243,17 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
       // The words come back, so hidden ones have to stay hidden
       const openedTags = openedRows.flat().find((field) => field.type === "tags");
       addField("tags", openedTags && isHiddenField(openedTags) ? { hidden: true } : undefined);
+    } else if (type === "table") {
+      addField("table", { content: createTableContent() });
     } else {
       addField(type, label ? { label } : undefined);
     }
   }
 
   function handleLinkChoice(lore: LinkedLore) {
-    const link = { target: { kind: "lore", id: lore.id }, label: lore.title };
-    setNewLinks((links) => [...links, lore]);
+    // Visitors go on reading the name this page already has for a private entry
+    const link = { target: { kind: "lore", id: lore.id }, label: names.placedNames.get(lore.id) || lore.title };
+    addLinks([lore]);
     if (openDialog?.field) {
       editing.change(openDialog.field.id, link);
     } else {
@@ -302,11 +319,21 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
     showEntry();
   }
 
-  function getChanges() {
-    return getLoreChanges({ ...values, folder_id: folderId }, rows, { entry, openedEntry, openedRows });
+  // `base`: the version these words are written over. Another tab may have published it meanwhile,
+  // and what isn't changed here stays that way.
+  function getChanges(base: LoreDetails) {
+    const isPublic = values.is_public === entry.is_public ? base.is_public : values.is_public;
+    const staysPublic = isEffectivelyPublic({ is_public: isPublic, project: isMoving ? project : base.project });
+    // The entry can mention itself
+    const itself = { id: entry.id, title: cleanText(values.title), category: values.category, is_public: isPublic, project };
+    const versions = { entry, openedEntry, openedRows };
+    return getLoreChanges({ ...values, folder_id: folderId }, rows, versions, {
+      linkedLore: new Map(names.linkedLore).set(entry.id, itself),
+      wasPublic: wasPublic || isEffectivelyPublic(base),
+      willBePublic: willBePublic || staysPublic,
+    });
   }
 
-  // `base`: the version these words are written over
   function trySave(form: HTMLFormElement, base: LoreDetails) {
     if (isPending) {
       return;
@@ -332,8 +359,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
       return;
     }
 
-    const changes = getChanges();
-    if (Object.keys(changes).length === 0) {
+    if (Object.keys(getChanges(base)).length === 0) {
       showEntry();
       return;
     }
@@ -341,7 +367,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
     // Closing gives the focus back. Nothing can be arranged while it's saving.
     arrangeMenuRef.current?.hidePopover();
     addMenuRef.current?.hidePopover();
-    save(changes, base);
+    save(getChanges, base);
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -360,8 +386,6 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
 
   const coverStatus = useImageCheck(values.image_url || null);
   const hasPicture = !values.hides_cover || (values.image_url !== "" && coverStatus !== "failed");
-  const wasPublic = isEffectivelyPublic(entry);
-  const willBePublic = values.is_public && project.is_public;
 
   let note = "";
   if (isUndoStopped) {
@@ -598,8 +622,9 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
                       isLocked={isPending}
                       shouldFocus={field.id === newFieldId}
                       isUnderDivider={row.length === 1 && rows[rowIndex - 1]?.at(-1)?.type === "divider"}
-                      linkedLore={linkedLoreById}
+                      names={names}
                       onChange={editing.change}
+                      onReplace={editing.replace}
                       onRemove={editing.remove}
                       onArrange={handleArrange}
                       onResize={editing.adjust}

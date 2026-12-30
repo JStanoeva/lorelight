@@ -44,12 +44,15 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
   );
 
   // A field that changes its row is drawn anew, so its dots have to be looked up again
-  function focusGrip(id: string | undefined) {
-    const editor = getEditors().find((item) => item.dataset.id === id);
-    editor?.querySelector<HTMLElement>(".field-grip")?.focus({ preventScroll: true });
-    editor?.scrollIntoView({ block: "nearest" });
-    return Boolean(editor);
-  }
+  const focusGrip = useCallback(
+    (id: string | undefined) => {
+      const editor = getEditors().find((item) => item.dataset.id === id);
+      editor?.querySelector<HTMLElement>(".field-grip")?.focus({ preventScroll: true });
+      editor?.scrollIntoView({ block: "nearest" });
+      return Boolean(editor);
+    },
+    [getEditors],
+  );
 
   // useCallback: a field is only drawn again when it has changed itself
   const change = useCallback((id: string, changes: JsonObject, source: WordSource = "typed") => {
@@ -69,6 +72,18 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
       announce(`Added ${getFieldName(field)}.`);
     },
     [announce],
+  );
+
+  const replace = useCallback(
+    (id: string, field: StoredField, label: string) => {
+      flushSync(() => {
+        setNewFieldId(undefined);
+        dispatch({ type: "replace", id, field });
+      });
+      focusGrip(field.id);
+      announce(`${label}: ${getFieldName(field)}.`);
+    },
+    [focusGrip, announce],
   );
 
   function getArrangedId(action: FieldMove) {
@@ -131,7 +146,7 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
 
     // Whoever writes goes on writing: in the text that's back, or in the same one in another row
     const isWriting = active?.matches("[contenteditable='true']") ?? false;
-    const newText = newFields.findLast((field) => WITH_RICH_TEXT.includes(field.type));
+    const newText = newFields.findLast((field) => [...WITH_RICH_TEXT, "table"].includes(field.type));
     const writtenId = isWriting ? (newText?.id ?? (newFields.length === 0 ? focused?.dataset.id : undefined)) : undefined;
     flushSync(() => {
       setNewFieldId(writtenId);
@@ -195,5 +210,5 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
   }
 
   const isUndoStopped = stoppedRows === rows;
-  return { rows, versions, newFieldId, isUndoStopped, announcement, change, adjust, add, arrange, remove, markTyped };
+  return { rows, versions, newFieldId, isUndoStopped, announcement, change, adjust, add, replace, arrange, remove, markTyped };
 }

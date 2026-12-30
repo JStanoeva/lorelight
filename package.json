@@ -17,6 +17,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tiptap/extension-table": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",

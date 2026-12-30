@@ -26,6 +26,8 @@ export const LORE_CHARACTERS_MAX = 50000;
 const ROWS_MAX = 300;
 
 const TOO_LONG_MESSAGE = "This entry is too long. It can have up to 50,000 characters.";
+const TOO_LARGE_MESSAGE =
+  "This entry is too large to save. Usually that's a very big table. Please make it smaller, or divide it between two entries.";
 const PROJECT_GONE_MESSAGE = "The chosen project no longer exists. Choose another project and try again.";
 
 export function getLoreSaveErrorMessage(error: unknown) {
@@ -47,6 +49,10 @@ export function getLoreSaveErrorMessage(error: unknown) {
   }
   if (saveError?.details === "lore_entries_description_length") {
     return TOO_LONG_MESSAGE;
+  }
+  // Many tiny cells can need more room than their letters
+  if (saveError?.details === "lore_entries_body_shape") {
+    return TOO_LARGE_MESSAGE;
   }
   return getErrorMessage(error);
 }

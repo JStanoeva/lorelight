@@ -13,6 +13,7 @@ export const FIELD_KINDS: FieldKind[] = [
   { type: "detail", label: "Detail", icon: "detail" },
   { type: "link", label: "Link to entry", icon: "link" },
   { type: "quote", label: "Quote", icon: "quote" },
+  { type: "table", label: "Table", icon: "table" },
   { type: "highlight", label: "Highlight", icon: "flare" },
   { type: "spoiler", label: "Spoiler", icon: "spoiler" },
   { type: "divider", label: "Divider", icon: "divider" },

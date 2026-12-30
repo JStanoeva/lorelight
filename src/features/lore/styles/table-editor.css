@@ -1,0 +1,86 @@
+/* A table while it's written, and what stands under it. How it looks otherwise is in lore-body.css. */
+@layer components {
+  .rich-text.lore-table {
+    font: inherit;
+  }
+
+  .text-editor .lore-table table {
+    min-width: calc(var(--columns) * var(--smallest-column));
+  }
+
+  .text-editor .lore-table :is(th, td) {
+    cursor: text;
+  }
+
+  .text-editor .lore-table :is(th, td):hover {
+    background: color-mix(in srgb, var(--color-wash) 50%, transparent);
+  }
+
+  /* The cell with the cursor, also while a menu of the table is open */
+  .text-editor:focus-within .lore-table .is-current {
+    background: var(--color-wash);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+
+  .text-editor .lore-table .selectedCell {
+    background: color-mix(in srgb, var(--color-accent) 22%, var(--color-page));
+  }
+
+  /* Several selected cells show it themselves */
+  .ProseMirror-hideselection ::selection {
+    background: transparent;
+  }
+
+  .table-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+    margin-block: 0.25rem -0.4375rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .table-tools > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding-inline: 0.375rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+  }
+
+  .table-tools > button:last-of-type {
+    margin-inline-start: auto;
+  }
+
+  .table-tools > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  /* Like the dots and the ✕ */
+  .field-editor:not(:hover, :focus-within, :has([aria-expanded="true"])) .table-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (pointer: coarse) {
+    .table-tools > button {
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+      padding-inline: 0.5625rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .text-editor:focus-within .lore-table .is-current,
+    .text-editor .lore-table .selectedCell {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}

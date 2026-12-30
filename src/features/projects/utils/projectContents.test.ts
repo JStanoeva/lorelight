@@ -204,4 +204,10 @@ describe("a saved order", () => {
 
     expect(after.entries.map((entry) => entry.title)).toEqual(["Iria", "The Ferryman", "Old Tam", "The Winter With a Name"]);
   });
+
+  it("leaves the list when it has moved to another project", () => {
+    const after = withSavedEntry(data, makeEntry("winter", "The Winter", { project_id: "p2" }));
+
+    expect(after.entries.map((entry) => entry.title)).toEqual(["Iria", "The Ferryman", "Old Tam"]);
+  });
 });

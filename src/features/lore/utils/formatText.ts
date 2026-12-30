@@ -1,6 +1,6 @@
 import type { Node, ResolvedPos } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
-import type { Editor, Range } from "@tiptap/react";
+import type { Command, Editor, Range } from "@tiptap/react";
 import { readTone } from "./fieldStyle.ts";
 import type { Tone } from "./fieldStyle.ts";
 import { readText } from "./readJson.ts";
@@ -27,6 +27,11 @@ function getLines(doc: Node, { from, to }: Range) {
   return lines;
 }
 
+// Several cells of a table can be selected, and each of them is a range
+function getSelectedLines({ doc, selection }: Pick<Transaction, "doc" | "selection">) {
+  return selection.ranges.flatMap(({ $from, $to }) => getLines(doc, { from: $from.pos, to: $to.pos }));
+}
+
 function getList(line: ResolvedPos) {
   const depths = Array.from({ length: line.depth }, (_, index) => line.depth - index);
   return depths.map((depth) => line.node(depth).type.name).find((name) => LIST_TYPES.includes(name));
@@ -51,11 +56,11 @@ export interface TextLook {
 
 export function getTextLook(editor: Editor): TextLook {
   const { doc, selection } = editor.state;
-  const [line] = getLines(doc, selection);
+  const [line] = getSelectedLines(editor.state);
 
   return {
-    from: selection.from,
-    to: selection.to,
+    from: Math.min(...selection.ranges.map(({ $from }) => $from.pos)),
+    to: Math.max(...selection.ranges.map(({ $to }) => $to.pos)),
     hasWords: !selection.empty && doc.textContent !== "",
     isBold: editor.isActive("bold"),
     isItalic: editor.isActive("italic"),
@@ -101,8 +106,8 @@ export function setLineSize(editor: Editor, size: LineSize) {
     .run();
 }
 
-function alignLines(tr: Transaction, align: LineAlign, range: Range) {
-  for (const line of getLines(tr.doc, range)) {
+function alignLines(tr: Transaction, align: LineAlign, lines: ResolvedPos[]) {
+  for (const line of lines) {
     tr.setNodeAttribute(line.before(), "textAlign", align === "auto" ? null : align);
   }
   return tr;
@@ -110,14 +115,14 @@ function alignLines(tr: Transaction, align: LineAlign, range: Range) {
 
 export function setLineAlign(editor: Editor, align: LineAlign) {
   editor.commands.command(({ tr }) => {
-    alignLines(tr, align, tr.selection);
+    alignLines(tr, align, getSelectedLines(tr));
     return true;
   });
 }
 
 // The text without the alignments of single lines. Null when none has one.
 export function getUnalignedText({ doc, tr }: EditorState) {
-  return getCommonLook(doc).align === "auto" ? null : alignLines(tr, "auto", { from: 0, to: doc.content.size }).doc;
+  return getCommonLook(doc).align === "auto" ? null : alignLines(tr, "auto", getLines(doc, { from: 0, to: doc.content.size })).doc;
 }
 
 export function setTone(editor: Editor, tone: Tone | null) {
@@ -137,15 +142,18 @@ export function setLink(editor: Editor, address: string | null) {
   const { selection } = editor.state;
   const link = editor.chain().extendMarkRange("link");
   // Selected as before. Otherwise the whole link is, and the next letter would replace it.
-  const { from, to } = selection;
+  const selectAsBefore: Command = ({ tr }) => {
+    tr.setSelection(selection.map(tr.doc, tr.mapping));
+    return true;
+  };
 
   if (!address) {
-    link.unsetLink().setTextSelection({ from, to }).run();
+    link.unsetLink().command(selectAsBefore).run();
   } else if (selection.empty && !editor.isActive("link")) {
     const marks = [{ type: "link", attrs: { href: address } }];
     editor.commands.insertContent({ type: "text", text: address.replace(/^mailto:/i, ""), marks });
   } else {
-    link.setLink({ href: address }).setTextSelection({ from, to }).run();
+    link.setLink({ href: address }).command(selectAsBefore).run();
   }
 }
 

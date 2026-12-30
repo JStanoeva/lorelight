@@ -12,10 +12,12 @@ interface SaveResult {
   newer?: LoreDetails;
 }
 
-// `base`: the version these changes were written over
-async function send(changes: LorePayload, base: LoreDetails): Promise<SaveResult> {
+// What there is to save over this version of the entry
+type GetChanges = (base: LoreDetails) => LorePayload;
+
+async function send(getChanges: GetChanges, base: LoreDetails): Promise<SaveResult> {
   try {
-    return { saved: await loreService.updateLore(base.id, withNewVersion(changes, base.updated_at)) };
+    return { saved: await loreService.updateLore(base.id, withNewVersion(getChanges(base), base.updated_at)) };
   } catch (error) {
     if (!isNewerVersionError(error)) {
       throw error;
@@ -26,8 +28,8 @@ async function send(changes: LorePayload, base: LoreDetails): Promise<SaveResult
       return latest ? { newer: latest } : { saved: null };
     }
 
-    // Only its name, folder or project changed, so the new words still fit
-    return { saved: await loreService.updateLore(base.id, withNewVersion(changes, latest.updated_at)) };
+    // Only something around the words changed, so the new ones still fit. But others may read them now.
+    return { saved: await loreService.updateLore(base.id, withNewVersion(getChanges(latest), latest.updated_at)) };
   }
 }
 
@@ -37,13 +39,13 @@ export function useLoreSaving(onSaved: (entry: ProjectLoreEntry) => Promise<void
   const [problem, setProblem] = useState("");
   const [newerEntry, setNewerEntry] = useState<LoreDetails | null>(null);
 
-  async function save(changes: LorePayload, base: LoreDetails) {
+  async function save(getChanges: GetChanges, base: LoreDetails) {
     setIsPending(true);
     setProblem("");
     setNewerEntry(null);
 
     try {
-      const { saved, newer } = await send(changes, base);
+      const { saved, newer } = await send(getChanges, base);
       if (newer) {
         setNewerEntry(newer);
       } else if (saved) {

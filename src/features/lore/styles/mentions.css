@@ -1,0 +1,89 @@
+/* Mentions of other entries while a text is written, and the list they're chosen from */
+@layer components {
+  /* On the reading page it's a link */
+  .text-editor .lore-mention {
+    text-decoration-line: underline;
+    color: var(--color-accent);
+  }
+
+  .text-editor span[data-tone] .lore-mention {
+    color: inherit;
+  }
+
+  /* An editor puts this behind a mention at the end of a line, for the cursor */
+  .text-editor img.ProseMirror-separator {
+    display: inline;
+    width: 0;
+    height: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  .mention-menu {
+    position: fixed;
+    inset: auto;
+    width: min(18.4375rem, 100% - 0.875rem);
+    max-height: 16.25rem;
+    margin: 0;
+    padding: 0.3125rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6875rem;
+    background: var(--color-panel);
+    box-shadow: 0 6px 24px rgb(33 18 38 / 0.13);
+    font-size: 0.875rem;
+    color: var(--color-text);
+  }
+
+  .mention-menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.625rem 0.6875rem;
+    border-radius: 0.375rem;
+    text-align: start;
+  }
+
+  .mention-menu button:hover {
+    background: var(--color-hover);
+  }
+
+  .mention-menu button[aria-selected="true"] {
+    background: var(--color-wash);
+    outline: 1px solid transparent;
+    color: var(--color-accent);
+  }
+
+  .mention-menu button > span:not(.sr-only) {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mention-menu svg {
+    color: var(--color-muted);
+  }
+
+  .older-names {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .older-names button {
+    min-height: 1.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: var(--color-accent);
+  }
+
+  @media (pointer: coarse) {
+    .mention-menu button,
+    .older-names button {
+      min-height: 2.75rem;
+    }
+  }
+}

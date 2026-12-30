@@ -13,6 +13,11 @@ function makeLink(changes: Partial<LinkedLore> = {}): LinkedLore {
   };
 }
 
+// As the list of a project has it
+function makeEntry(id: string, title: string, changes = {}) {
+  return { id, title, category: "location", is_public: true, project_id: "river", ...changes };
+}
+
 const privateLink = makeLink({ id: "letter", is_public: false });
 const hiddenLink = makeLink({ id: "bell", project: { id: "tower", title: "The Tower", is_public: false } });
 
@@ -32,12 +37,20 @@ describe("getLinkedLoreById", () => {
 
 describe("withCurrentNames", () => {
   it("follows a renamed entry and a renamed project", () => {
-    const [renamed, elsewhere] = withCurrentNames([makeLink(), hiddenLink], { id: "river", title: "The Sea" }, [
-      { id: "bridge", title: "New Bridge" },
-    ]);
+    const project = { id: "river", title: "The Sea", is_public: true };
+    const [renamed, elsewhere] = withCurrentNames([makeLink(), hiddenLink], project, [makeEntry("bridge", "New Bridge")]);
 
     expect(renamed).toMatchObject({ title: "New Bridge", project: { title: "The Sea" } });
     expect(elsewhere).toEqual(hiddenLink);
+  });
+
+  it("never brings a new name without its visibility", () => {
+    const { project } = makeLink();
+    const madePrivate = makeEntry("bridge", "Where he fell", { is_public: false });
+    const moved = makeEntry("bridge", "Where he fell", { project_id: "tower" });
+
+    expect(withCurrentNames([makeLink()], project, [madePrivate])[0]).toMatchObject({ title: "Where he fell", is_public: false });
+    expect(withCurrentNames([makeLink()], project, [moved])[0]).toEqual(makeLink());
   });
 
   it("keeps the loaded names while the project isn't there", () => {

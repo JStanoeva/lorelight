@@ -83,7 +83,7 @@ export function drawSpacing(editor: Editor, spacing: TextSpacing) {
   editor.view.dispatch(editor.state.tr.setMeta(SPACING, spacing));
 }
 
-const TextLines = Extension.create({
+export const TextLines = Extension.create({
   name: "textLines",
   addProseMirrorPlugins() {
     const key = new PluginKey<ReturnType<typeof getDecorations>>("textLines");
@@ -126,9 +126,12 @@ const WALKING_KEYS = ["Tab", "Escape", "Shift", "Control", "Alt", "Meta"];
 
 // Tab moves a list item only while somebody writes in the text. Whoever walks through the page with
 // it, or has pressed Escape, goes on to the next field.
-const TabLeaves = Extension.create({
+export const TabLeaves = Extension.create({
   name: "tabLeaves",
+  // In a table Tab goes through the cells also for those who come with it
+  addOptions: () => ({ isUsedAtOnce: false }),
   addProseMirrorPlugins() {
+    const { isUsedAtOnce } = this.options;
     let isWriting = false;
 
     function setWriting(value: boolean) {
@@ -140,7 +143,7 @@ const TabLeaves = Extension.create({
       new Plugin({
         props: {
           handleDOMEvents: {
-            focus: () => setWriting(false),
+            focus: () => setWriting(isUsedAtOnce),
             mouseup: () => setWriting(true),
             keydown: (_view, event) => {
               if (!WALKING_KEYS.includes(event.key)) return setWriting(true);
@@ -157,7 +160,7 @@ const TabLeaves = Extension.create({
 
 // Enter on a button of the toolbar or in a dialog gives the focus back to the text. While that key is
 // still held down, it doesn't replace the selected words.
-const EnterBegins = Extension.create({
+export const EnterBegins = Extension.create({
   name: "enterBegins",
   addProseMirrorPlugins() {
     let hasBegun = false;
@@ -184,11 +187,10 @@ const EnterBegins = Extension.create({
 });
 
 const TOOLS = [TextLines, ListDepthLimit, TabLeaves, EnterBegins];
-export const TEXT_EXTENSIONS = [...getTextFormats(true), ...TOOLS];
-// Highlights and spoilers have no headings of their own
-export const NOTE_EXTENSIONS = [...getTextFormats(false), ...TOOLS];
+export const TEXT_EXTENSIONS = [...getTextFormats("text"), ...TOOLS];
+export const NOTE_EXTENSIONS = [...getTextFormats("note"), ...TOOLS];
 
-const schema = getSchema(TEXT_EXTENSIONS);
+const textSchema = getSchema(TEXT_EXTENSIONS);
 
 // Whether everything in the stored value is still there after the editor has read it
 function isKept(stored: unknown, read: unknown): boolean {
@@ -211,7 +213,7 @@ function isKept(stored: unknown, read: unknown): boolean {
 
 // Tiptap opens a text with something it doesn't know as an empty one, or leaves it out, and saving
 // would lose it
-export function canEditText(content: unknown) {
+export function canEditText(content: unknown, schema = textSchema) {
   if (content === undefined) {
     return true;
   }
@@ -225,9 +227,12 @@ export function canEditText(content: unknown) {
   }
 }
 
+// Most cells aren't merged
+const isUsual = (key: string, value: unknown) => value === null || (["colspan", "rowspan"].includes(key) && value === 1);
+
 // The text as it's stored. Tiptap writes down what a paragraph or a link doesn't have, too.
 export function toContent({ type, attrs, content, ...node }: JSONContent): JSONContent {
-  const known = Object.entries(attrs ?? {}).filter(([, value]) => value !== null);
+  const known = Object.entries(attrs ?? {}).filter(([key, value]) => !isUsual(key, value));
   const marks = node.marks?.map((mark) => toContent(mark));
 
   return {

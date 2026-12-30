@@ -33,10 +33,10 @@ describe("canEditText", () => {
   });
 
   it("is false for anything it would lose", () => {
-    const mention = { type: "mention", attrs: { id: "7d0a", label: "Iria" } };
+    const timeline = { type: "timeline", attrs: { id: "7d0a", label: "The siege" } };
     const colour = { type: "text", text: "red", marks: [{ type: "ink", attrs: { tone: "rose" } }] };
 
-    expect(canEditText({ type: "doc", content: [{ type: "paragraph", content: [mention] }] })).toBe(false);
+    expect(canEditText({ type: "doc", content: [{ type: "paragraph", content: [timeline] }] })).toBe(false);
     expect(canEditText({ type: "doc", content: [{ type: "paragraph", content: [colour] }] })).toBe(false);
     expect(canEditText({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "" }] }] })).toBe(false);
     expect(canEditText({ type: "doc", content: [{ ...paragraph, attrs: { indent: 2 } }] })).toBe(false);

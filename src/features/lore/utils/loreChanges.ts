@@ -1,7 +1,9 @@
 import type { TablesUpdate } from "../../../lib/database.types.ts";
 import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import type { LoreDetails } from "../services/loreService.ts";
+import type { LinkedLoreById } from "./linkedLore.ts";
 import type { LoreValues } from "./loreValidation.ts";
+import { placeNames } from "./placeNames.ts";
 import { isObject } from "./readJson.ts";
 import { getStoredTags, isHiddenField, toSavedBody, toSavedRows } from "./storedFields.ts";
 import type { StoredRow } from "./storedFields.ts";
@@ -53,12 +55,21 @@ interface LoreVersion {
   openedRows: StoredRow[];
 }
 
+// Which names of other entries get saved
+export interface NameRule {
+  linkedLore: LinkedLoreById;
+  // Whether others can read this entry, until now and from now on
+  wasPublic: boolean;
+  willBePublic: boolean;
+}
+
 // Only what the writer changed. So saving never takes back what was changed somewhere else, and an
 // entry from before there were fields stays as it is until somebody writes in it.
 export function getLoreChanges(
   values: LoreValues,
   rows: StoredRow[],
   { entry, openedEntry, openedRows }: LoreVersion,
+  { linkedLore, wasPublic, willBePublic }: NameRule,
 ): LorePayload {
   const changes: LorePayload = {};
 
@@ -84,15 +95,19 @@ export function getLoreChanges(
   const publicTags = tagsField && isHiddenField(tagsField) ? [] : tags;
   if (JSON.stringify(publicTags) !== JSON.stringify(entry.tags)) changes.tags = publicTags;
 
-  const savedRows = toSavedRows(rows, tags);
-  const openedSavedRows = toSavedRows(openedRows, getStoredTags(openedEntry, openedRows));
+  const openedWords = JSON.stringify(toSavedRows(openedRows, getStoredTags(openedEntry, openedRows)));
+  const isWritten = (newRows: StoredRow[]) => JSON.stringify(toSavedRows(newRows, tags)) !== openedWords;
+  // As long as others read this entry, a private one that's mentioned here keeps the name they know
+  const namedRows = placeNames(rows, linkedLore, !wasPublic || !willBePublic);
   if (
     // With them, because only a body is refused when there's a newer version
     changes.tags ||
     values.hides_cover !== openedEntry.hides_cover ||
-    JSON.stringify(savedRows) !== JSON.stringify(openedSavedRows)
+    isWritten(rows) ||
+    // A new name alone is no reason to save, except when readers are about to see it
+    (willBePublic && !wasPublic && isWritten(namedRows))
   ) {
-    changes.body = toSavedBody(openedEntry, savedRows, values.hides_cover);
+    changes.body = toSavedBody(openedEntry, toSavedRows(namedRows, tags), values.hides_cover);
   }
 
   return changes;

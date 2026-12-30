@@ -13,8 +13,10 @@ export type StoredRow = StoredField[];
 
 type WholeEntry = EntryWords & { whole: { body: Json } | null };
 
-const TEXT_TYPES = ["text", "highlight", "spoiler"];
-const TEXT_NODES = ["doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "text", "hardBreak"];
+const TEXT_TYPES = ["text", "highlight", "spoiler", "table"];
+const LIST_NODES = ["bulletList", "orderedList", "listItem"];
+const TABLE_NODES = ["table", "tableRow", "tableHeader", "tableCell"];
+const TEXT_NODES = ["doc", "paragraph", "heading", ...LIST_NODES, ...TABLE_NODES, "text", "hardBreak"];
 
 export function createField(type: string, values: JsonObject = {}): StoredField {
   return { ...values, id: crypto.randomUUID(), type };
@@ -70,7 +72,8 @@ export function getStoredTags(entry: WholeEntry, rows: StoredRow[]) {
   return hiddenTags ? readList(hiddenTags.tags).map(readText).filter(Boolean) : entry.tags;
 }
 
-// Nothing but empty paragraphs and lists. Anything unknown counts as something.
+// Nothing but empty paragraphs, lists and cells. Anything unknown counts as something, and so does a
+// mention.
 export function isEmptyContent(node: unknown): boolean {
   if (node === undefined) return true;
   if (!isObject(node) || !TEXT_NODES.includes(readText(node.type))) return false;
@@ -83,6 +86,7 @@ function isEmptyField(field: StoredField, tags: string[]) {
   switch (field.type) {
     case "text":
     case "highlight":
+    case "table":
       return isEmptyContent(field.content);
     case "spoiler":
       return isEmptyContent(field.content) && isWithout("label");
@@ -115,6 +119,9 @@ function cleanContent(node: unknown): unknown {
   if (typeof node.text === "string") {
     const marks = Array.isArray(node.marks) && { marks: node.marks.map(cleanMark) };
     return { ...node, ...marks, text: toStorableText(node.text) };
+  }
+  if (node.type === "mention" && isObject(node.attrs)) {
+    return { ...node, attrs: { ...node.attrs, label: cleanText(readText(node.attrs.label)) } };
   }
   if (!Array.isArray(node.content)) return node;
 

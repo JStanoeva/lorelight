@@ -24,7 +24,7 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
   const { user } = useAuth();
   const { entryState, projectState, retryFocus, projectSlot } = useOutletContext<WorkspaceContext>();
   const { entry, linkedLore, linksError, isLoading, error, updateData: updateEntry } = entryState;
-  const { project, folders, isLoading: isProjectLoading, error: projectError } = projectState;
+  const { project, folders, entries, isLoading: isProjectLoading, error: projectError } = projectState;
   const { headingRef, retry } = retryFocus;
   const editLinkRef = useRef<HTMLAnchorElement>(null);
   const wasEditing = useRef(isEditing);
@@ -149,6 +149,7 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
               entry={entry}
               linkedLore={linkedLore}
               projectFolders={project ? folders : null}
+              projectEntries={entries}
               projectSlot={projectSlot ?? null}
               onSaved={handleSaved}
             />

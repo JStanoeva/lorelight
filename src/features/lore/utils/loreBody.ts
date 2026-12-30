@@ -64,7 +64,7 @@ export function withHiddenFields<Entry extends EntryWords & WithHiddenFields>(en
   return entry.whole ? { ...entry, body: entry.whole.body } : entry;
 }
 
-function readTable(doc: unknown): TableCell[][] {
+export function readTable(doc: unknown): TableCell[][] {
   const [table] = isObject(doc) ? readList(doc.content) : [];
   if (!isObject(table) || table.type !== "table") return [];
 

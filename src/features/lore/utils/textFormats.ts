@@ -3,14 +3,21 @@ import type { Attributes } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { readTone } from "./fieldStyle.ts";
 import { canBecomeLink } from "./linkAddress.ts";
+import { MentionNode } from "./mentionNode.ts";
 import { readHeadingSize, readTextAlign } from "./richText.ts";
 
 // What a text can look like. renderHTML: how it's drawn while somebody writes. parseHTML: what a
 // pasted text has to look like to become it.
 
-// Highlights and spoilers have none of their own, but they keep those they came with
+// Notes: highlights and spoilers. They have no headings of their own, but keep those they came with.
+type TextKind = "text" | "note" | "table";
 const HAS_HEADINGS = { levels: [1, 2, 3] as (1 | 2 | 3)[] };
 const HAS_NO_HEADINGS = { levels: [] };
+
+// Lists and paragraphs in a cell are read by themselves
+function isPlainCell(cell: HTMLElement) {
+  return Boolean(cell.textContent?.trim()) && !cell.querySelector("p, div, ul, ol, table, h1, h2, h3, h4, h5, h6");
+}
 
 const LoreKit = StarterKit.extend({
   addExtensions() {
@@ -33,6 +40,13 @@ const LoreKit = StarterKit.extend({
             return sizes.map((level, index) => ({ tag: `h${index + 1}`, attrs: { level } }));
           },
           renderHTML: ({ node, HTMLAttributes }) => [`h${readHeadingSize(node.attrs.level) + 1}`, HTMLAttributes, 0],
+        });
+      }
+
+      // In a text, each cell of a pasted table becomes a line. Its words would run into the next ones.
+      if (extension instanceof Node && extension.name === "paragraph") {
+        return extension.extend({
+          parseHTML: () => [{ tag: "p" }, { tag: "td, th", priority: 10, getAttrs: (cell) => (isPlainCell(cell) ? null : false) }],
         });
       }
 
@@ -81,27 +95,41 @@ const InkColor = Mark.create({
 // Of a single paragraph or heading. Without it, a line begins where its writing system does.
 const TextAlignment = Extension.create({
   name: "textAlignment",
-  addGlobalAttributes: () => [
-    {
-      types: ["paragraph", "heading"],
-      attributes: {
-        textAlign: {
-          default: null,
-          parseHTML: ({ dataset }: HTMLElement) => readTextAlign(dataset.textAlign),
-          renderHTML: ({ textAlign }: { textAlign?: unknown }) => (textAlign ? { "data-text-align": textAlign } : {}),
+  addOptions: () => ({ types: ["paragraph"] }),
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          textAlign: {
+            default: null,
+            parseHTML: ({ dataset }: HTMLElement) => readTextAlign(dataset.textAlign),
+            renderHTML: ({ textAlign }: { textAlign?: unknown }) => (textAlign ? { "data-text-align": textAlign } : {}),
+          },
         },
       },
-    },
-  ],
+    ];
+  },
 });
 
-export function getTextFormats(hasHeadings: boolean) {
+// In the cells of a table there are only lines
+const NO_BLOCKS = {
+  document: false,
+  gapcursor: false,
+  heading: false,
+  bulletList: false,
+  orderedList: false,
+  listItem: false,
+  listKeymap: false,
+} as const;
+
+export function getTextFormats(kind: TextKind) {
   return [
     LoreKit.configure({
       blockquote: false,
       code: false,
       codeBlock: false,
-      heading: hasHeadings ? HAS_HEADINGS : HAS_NO_HEADINGS,
+      heading: kind === "text" ? HAS_HEADINGS : HAS_NO_HEADINGS,
       horizontalRule: false,
       trailingNode: false,
       link: {
@@ -112,8 +140,10 @@ export function getTextFormats(hasHeadings: boolean) {
         isAllowedUri: canBecomeLink,
         shouldAutoLink: canBecomeLink,
       },
+      ...(kind === "table" && NO_BLOCKS),
     }),
     InkColor,
-    TextAlignment,
+    TextAlignment.configure({ types: kind === "table" ? ["paragraph"] : ["paragraph", "heading"] }),
+    MentionNode,
   ];
 }

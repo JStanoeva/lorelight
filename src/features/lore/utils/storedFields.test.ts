@@ -9,6 +9,11 @@ function makeText(...lines: string[]) {
   };
 }
 
+const makeTable = (words: string) => {
+  const cell = { type: "tableCell", content: makeText(words).content };
+  return { type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [cell] }] }] };
+};
+
 // One of every kind, also the ones that can't be written on the page yet, and one from the future
 const everyKind = [
   [{ id: "a", type: "text", content: makeText("The bell rings."), spacing: { line: "wide" }, textAlign: "center" }],
@@ -21,7 +26,7 @@ const everyKind = [
   [{ id: "f", type: "spoiler", label: "Who rings it", content: makeText("Nobody.") }],
   [{ id: "g", type: "quote", value: "It counts us.", credit: "The keeper", tone: "rose" }],
   [{ id: "h", type: "image", url: "https://example.com/bell.png", alt: "A bell", caption: "", width: 45, side: "end" }],
-  [{ id: "i", type: "table", content: { type: "doc", content: [{ type: "table", content: [] }] } }],
+  [{ id: "i", type: "table", content: makeTable("Iria") }],
   [{ id: "j", type: "link", target: { kind: "lore", id: "7d0a" }, label: "The keeper" }],
   [{ id: "k", type: "divider", mark: "flare" }],
   [{ id: "l", type: "timeline", events: [{ year: 1, label: "" }], label: "Later" }],

@@ -114,10 +114,14 @@ export function withSavedFolder(data: ProjectData, savedFolder: LoreFolder): Pro
   };
 }
 
+// In another project it isn't one of these entries any more
 export function withSavedEntry(data: ProjectData, savedEntry: ProjectLoreEntry): ProjectData {
   return {
     ...data,
-    entries: data.entries.map((entry) => (entry.id === savedEntry.id ? savedEntry : entry)),
+    entries: data.entries.flatMap((entry) => {
+      if (entry.id !== savedEntry.id) return entry;
+      return savedEntry.project_id === entry.project_id ? savedEntry : [];
+    }),
   };
 }
 

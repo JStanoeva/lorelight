@@ -7,12 +7,13 @@ import { countCharacters, isHttpUrl } from "../../../../shared/utils/validators.
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
 import { divideField } from "../../utils/arrangeFields.ts";
 import type { InsertPoint } from "../../utils/arrangeFields.ts";
+import type { LoreNames } from "../../hooks/useLoreNames.ts";
 import type { FieldResize, WordSource } from "../../utils/fieldHistory.ts";
 import { getFieldName } from "../../utils/fieldName.ts";
 import { getFieldSymbol, getFieldTone } from "../../utils/fieldStyle.ts";
-import type { LinkedLoreById } from "../../utils/linkedLore.ts";
 import { readField, readFieldLayout } from "../../utils/loreBody.ts";
 import { LORE_CHARACTERS_MAX } from "../../utils/loreValidation.ts";
+import { getOlderNames, placeNames } from "../../utils/placeNames.ts";
 import { isObject, readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
 import { readLoreId } from "../../utils/richText.ts";
@@ -25,7 +26,9 @@ import LoreLink from "../body/LoreLink.tsx";
 import OnlyMeLabel from "../body/OnlyMeLabel.tsx";
 import FieldGrip from "./FieldGrip.tsx";
 import FieldPicture from "./FieldPicture.tsx";
+import OlderNames from "./OlderNames.tsx";
 import type { PictureSize } from "./PictureCorners.tsx";
+import TableEditor from "./TableEditor.tsx";
 import TextEditor from "./TextEditor.tsx";
 import type { TextTools } from "./TextEditor.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
@@ -63,8 +66,10 @@ interface FieldEditorProps {
   isLocked: boolean;
   shouldFocus: boolean;
   isUnderDivider: boolean;
-  linkedLore: LinkedLoreById;
+  names: LoreNames;
   onChange: (id: string, changes: JsonObject, source?: WordSource) => void;
+  // With other words, chosen with a button below them
+  onReplace: (id: string, field: StoredField, label: string) => void;
   onRemove: (id: string, name: string, button: Element) => void;
   // Opens its menu. null closes it.
   onArrange: (arranged: ArrangedField | null) => void;
@@ -81,13 +86,19 @@ interface FieldEditorProps {
 // One field while it's written: the shape it has on the reading page, with its dots and a ✕ beside
 // it. memo: writing in one field doesn't draw the others again.
 export default memo(function FieldEditor(props: FieldEditorProps) {
-  const { field, isMenuOpen, isDragged, isLocked, shouldFocus, onRemove, onArrange, children } = props;
+  const { field, isMenuOpen, isDragged, isLocked, shouldFocus, names, onRemove, onArrange, onReplace, children } = props;
   const toolsRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<TextTools>(null);
   const anchorName = `--field-${useId()}`;
   const name = getFieldName(field);
   const { rowAlign, textAlign } = readFieldLayout(field);
+  const olderNames = names.keepsNames && !isHiddenField(field) ? getOlderNames(field, names.linkedLore) : [];
+
+  function takeNewNames() {
+    const [[renamed]] = placeNames([[field]], names.linkedLore, true);
+    onReplace(field.id, { ...renamed, id: crypto.randomUUID() }, "Use the new name");
+  }
 
   function handleToggle(source: HTMLElement) {
     onArrange(isMenuOpen ? null : { id: field.id, anchorName, source, text: textRef.current });
@@ -148,12 +159,13 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
       </div>
       {isHiddenField(field) && <OnlyMeLabel />}
       <div ref={contentRef}>{children || renderContent(props, textRef)}</div>
+      {olderNames.length > 0 && <OlderNames names={olderNames} isLocked={isLocked} onReplace={takeNewNames} />}
     </div>
   );
 });
 
 function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
-  const { field, editors, share, isRtl, isLocked, shouldFocus, isUnderDivider, linkedLore } = props;
+  const { field, editors, share, isRtl, isLocked, shouldFocus, isUnderDivider, names } = props;
   const { onChange, onChoose, onResize, onEditLink, onInsert } = props;
 
   // One line of a field, written straight into its JSON
@@ -193,7 +205,7 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
         isLocked={isLocked}
         shouldFocus={shouldFocus && canFocus}
         isUnderDivider={isUnderDivider}
-        linkedLore={linkedLore}
+        names={names}
         toolsRef={textRef}
         onChange={(content, source) => onChange(field.id, { content }, source)}
         onDivide={(parts) => {
@@ -274,7 +286,7 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
           <LoreLink
             loreId={readLoreId(target.kind, target.id)}
             label={readText(field.label)}
-            linkedLore={linkedLore}
+            linkedLore={names.linkedLore}
             isStill
           />
           <button
@@ -290,11 +302,26 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
       );
     }
 
+    case "table":
+      return (
+        <TableEditor
+          id={field.id}
+          editors={editors}
+          content={field.content}
+          names={names}
+          isRtl={isRtl}
+          isLocked={isLocked}
+          shouldFocus={shouldFocus}
+          onChange={(content, source) => onChange(field.id, { content }, source)}
+          onEditLink={onEditLink}
+        />
+      );
+
     // A divider has nothing to write. Other kinds are shown and kept as they are.
     default: {
       const shownField = readField(field, []);
       return shownField ? (
-        <LoreFieldView field={{ ...shownField, isHidden: false }} linkedLore={linkedLore} />
+        <LoreFieldView field={{ ...shownField, isHidden: false }} linkedLore={names.linkedLore} />
       ) : (
         <p className="lore-link-name">This field can&apos;t be edited here. It stays as it is.</p>
       );

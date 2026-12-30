@@ -84,6 +84,7 @@ describe("getLoreSaveErrorMessage", () => {
       "The chosen folder no longer exists. Choose another one, or Unfiled.",
     );
     expect(getLoreSaveErrorMessage(lengthError)).toBe("This entry is too long. It can have up to 50,000 characters.");
+    expect(getLoreSaveErrorMessage({ code: "23514", details: "lore_entries_body_shape" })).toContain("too large to save");
   });
 });
 

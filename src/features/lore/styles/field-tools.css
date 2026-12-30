@@ -171,6 +171,20 @@
     margin-inline-start: auto;
   }
 
+  /* Low enough for the usual side, where it doesn't cover the table over its button */
+  .field-menu.is-short {
+    --menu-height: 11rem;
+  }
+
+  @supports (position-area: block-end) {
+    .field-menu.is-short {
+      max-height: min(var(--menu-height), 90dvh);
+      position-area: block-end span-inline-start;
+      position-try-order: normal;
+      position-try-fallbacks: flip-block, --at-the-bottom;
+    }
+  }
+
   /* Beside the field, or else under or over all of it, so colours and spacing can be seen while
      they're tried out. A field that fills a small window leaves only the lower edge. */
   .field-menu.is-beside {

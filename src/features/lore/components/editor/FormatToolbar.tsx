@@ -7,6 +7,7 @@ import { ALIGN_CHOICES, SIZE_CHOICES, TONE_CHOICES } from "../../constants/textC
 import { clearFormats, setLineAlign, setLineSize, setTone } from "../../utils/formatText.ts";
 import type { TextLook } from "../../utils/formatText.ts";
 import { getToolbarPlace } from "../../utils/toolbarPlace.ts";
+import { followWindow, measureWindow } from "../../utils/windowView.ts";
 import ChoiceRow from "./ChoiceRow.tsx";
 
 type RowName = "size" | "tone" | "align";
@@ -17,6 +18,7 @@ interface FormatToolbarProps {
   // Of the selected words
   look: TextLook;
   hasHeadings: boolean;
+  hasLists: boolean;
   onEditLink: () => void;
 }
 
@@ -31,20 +33,8 @@ function measureWords({ view }: Editor, { from, to }: TextLook) {
   return { top: Math.min(start.top, end.top), bottom: Math.max(start.bottom, end.bottom), left, right };
 }
 
-// The part of the window that isn't covered by the row with Save or a phone's keyboard
-function measureWindow() {
-  const { offsetTop = 0, height = window.innerHeight } = window.visualViewport ?? {};
-  const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  return {
-    top: Math.max(offsetTop, covered),
-    bottom: offsetTop + height,
-    left: 0,
-    right: document.documentElement.clientWidth,
-  };
-}
-
 // Appears above the words that are selected in a text
-export default function FormatToolbar({ ref, editor, look, hasHeadings, onEditLink }: FormatToolbarProps) {
+export default function FormatToolbar({ ref, editor, look, hasHeadings, hasLists, onEditLink }: FormatToolbarProps) {
   const [openRow, setOpenRow] = useState<RowName | null>(null);
   const { commands } = editor;
 
@@ -71,14 +61,7 @@ export default function FormatToolbar({ ref, editor, look, hasHeadings, onEditLi
     if (!toolbar.matches(":popover-open")) {
       toolbar.showPopover();
     }
-    const update = () => place(toolbar);
-    update();
-
-    const views = [window, window.visualViewport].filter((view) => view !== null);
-    views.forEach((view) => ["scroll", "resize"].forEach((name) => view.addEventListener(name, update)));
-    return () => {
-      views.forEach((view) => ["scroll", "resize"].forEach((name) => view.removeEventListener(name, update)));
-    };
+    return followWindow(() => place(toolbar));
   }, [ref, editor, look, openRow]);
 
   // Whenever it goes, the text has the focus again
@@ -160,8 +143,8 @@ export default function FormatToolbar({ ref, editor, look, hasHeadings, onEditLi
         {renderButton("Italic", look.isItalic, <i>I</i>, () => commands.toggleItalic())}
         {renderButton("Underline", look.isUnderlined, <u>U</u>, () => commands.toggleUnderline())}
         {renderButton("Strikethrough", look.isStruck, <s>S</s>, () => commands.toggleStrike())}
-        {renderButton("Bulleted list", look.list === "bulletList", <Icon name="list" size={17} />, () => commands.toggleBulletList())}
-        {renderButton("Numbered list", look.list === "orderedList", <Icon name="numbers" size={17} />, () => commands.toggleOrderedList())}
+        {hasLists && renderButton("Bulleted list", look.list === "bulletList", <Icon name="list" size={17} />, () => commands.toggleBulletList())}
+        {hasLists && renderButton("Numbered list", look.list === "orderedList", <Icon name="numbers" size={17} />, () => commands.toggleOrderedList())}
         {renderButton("Link", look.link !== "", <Icon name="link" size={17} />, onEditLink)}
         {renderButton("Clear formatting", undefined, <Icon name="clear" size={17} />, () => clearFormats(editor))}
         {renderRowButton("align", "Text alignment", <Icon name="alignLeft" size={17} />)}

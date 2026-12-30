@@ -13,7 +13,8 @@ export function getFieldKind(field: StoredField) {
 function getFirstLine(node: unknown): string {
   if (!isObject(node)) return "";
 
-  let line = readText(node.text).trim();
+  const attrs = isObject(node.attrs) ? node.attrs : {};
+  let line = readText(node.type === "mention" ? attrs.label : node.text).trim();
   for (const child of readList(node.content)) {
     if (line) break;
     line = getFirstLine(child);
