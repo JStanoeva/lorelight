@@ -7,6 +7,7 @@ describe("getFieldName", () => {
   it("is the kind and the name of a detail or a link", () => {
     expect(getFieldName({ id: "1", type: "detail", label: "Age", value: "41" })).toBe("detail Age");
     expect(getFieldName({ id: "1", type: "detail", label: "" })).toBe("detail");
+    expect(getFieldName({ id: "1", type: "date", label: "Born", value: "4 September 476" })).toBe("date Born");
     expect(getFieldName({ id: "1", type: "link", label: "The old bridge of the long name" })).toBe(
       "link to entry The old bridge of the long name",
     );

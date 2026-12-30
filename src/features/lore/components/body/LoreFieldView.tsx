@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Icon from "../../../../shared/components/Icon.tsx";
 import WriterText from "../../../../shared/components/WriterText.tsx";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
+import { HiddenFieldContext } from "../../context/HiddenFieldContext.ts";
 import type { LinkedLoreById } from "../../utils/linkedLore.ts";
 import type { LoreField } from "../../utils/loreBody.ts";
 import FieldSymbol from "./FieldSymbol.tsx";
@@ -26,7 +27,7 @@ export default function LoreFieldView({ field, linkedLore }: LoreFieldViewProps)
       data-text-align={field.textAlign}
     >
       {field.isHidden && <OnlyMeLabel />}
-      {renderField(field, linkedLore)}
+      <HiddenFieldContext value={field.isHidden}>{renderField(field, linkedLore)}</HiddenFieldContext>
     </div>
   );
 }
@@ -77,7 +78,9 @@ function renderField(field: LoreField, linkedLore: LinkedLoreById): ReactNode {
           </dt>
           <dd>
             {field.dateTime ? (
-              <time dateTime={field.dateTime}>{field.value}</time>
+              <time dateTime={field.dateTime} dir="auto">
+                {field.value}
+              </time>
             ) : (
               <WriterText text={field.value} />
             )}

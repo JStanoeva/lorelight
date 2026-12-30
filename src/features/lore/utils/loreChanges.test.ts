@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { Json } from "../../../lib/database.types.ts";
 import type { LoreDetails } from "../services/loreService.ts";
+import { withKeys } from "./arrangeFields.ts";
 import { getFollowedValues, getLoreChanges, hasSameWords, toLoreFormValues, withNewVersion } from "./loreChanges.ts";
 import type { NameRule } from "./loreChanges.ts";
 import { createField, getStoredRows } from "./storedFields.ts";
+import type { StoredRow } from "./storedFields.ts";
 
 const entry: LoreDetails = {
   id: "bell",
@@ -98,6 +101,43 @@ describe("getLoreChanges", () => {
   });
 });
 
+describe("Only me", () => {
+  const rows = [[createField("detail", { label: "Age", value: "41" }), createField("text", { content: "secret" })], [createField("tags")]];
+  const toBody = (bodyRows: StoredRow[]) => ({ version: 1, rows: bodyRows }) as Exclude<Json, null>;
+  const opened = { ...entry, body: toBody(rows) };
+  const openedVersions = { entry: opened, openedEntry: opened, openedRows: rows };
+  const setHidden = (id: string, hidden?: boolean) =>
+    rows.map((row) => row.map((field) => (field.id === id ? withKeys(field, { hidden }) : field)));
+
+  it("changes only the mark of its field", () => {
+    const [[age, text], [tags]] = rows;
+    const changes = getChanges(values, setHidden(text.id, true), openedVersions);
+
+    expect(changes).toEqual({
+      body: { version: 1, rows: [[age, { ...text, hidden: true }], [tags]], whole: entry.updated_at },
+    });
+  });
+
+  it("takes hidden tags out of the open list, and puts them back", () => {
+    const [, [tags]] = rows;
+    const hiddenRows = setHidden(tags.id, true);
+    const changes = getChanges(values, hiddenRows, openedVersions);
+    expect(changes.tags).toEqual([]);
+    expect(changes.body).toMatchObject({ rows: [rows[0], [{ ...tags, hidden: true, tags: ["bells"] }]] });
+
+    const hidden = { ...entry, tags: [], body: toBody([rows[0]]), whole: { body: changes.body! } };
+    const storedRows = getStoredRows(hidden);
+    const hiddenValues = toLoreFormValues(hidden, storedRows);
+    const hiddenVersions = { entry: hidden, openedEntry: hidden, openedRows: storedRows };
+    expect(getChanges(hiddenValues, storedRows, hiddenVersions)).toEqual({});
+
+    const shownRows = storedRows.map((row) => row.map((field) => withKeys(field, { hidden: undefined })));
+    const shown = getChanges(hiddenValues, shownRows, hiddenVersions);
+    expect(shown.tags).toEqual(["bells"]);
+    expect(JSON.stringify(shown.body)).not.toContain("bells");
+  });
+});
+
 describe("the names of other entries", () => {
   const id = "11111111-1111-4111-8111-111111111111";
   const project = { id: "p1", title: "The Long Road", is_public: true };
@@ -133,7 +173,11 @@ describe("getFollowedValues", () => {
 
   it("takes over what was changed somewhere else", () => {
     expect(getFollowedValues(values, values, values)).toEqual({});
-    expect(getFollowedValues(values, values, now)).toEqual({ category: "artifact", tagsText: "old", is_public: true });
+    expect(getFollowedValues(values, values, now)).toEqual({ category: "artifact", is_public: true });
+  });
+
+  it("leaves the tags to the words, whose newer version has to be seen first", () => {
+    expect(getFollowedValues(values, values, { ...values, tagsText: "" })).toEqual({});
   });
 
   it("keeps what the writer has changed here, except for a name that was changed after it", () => {

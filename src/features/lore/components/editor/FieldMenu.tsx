@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import Icon from "../../../../shared/components/Icon.tsx";
 import type { IconName } from "../../../../shared/constants/icons.ts";
 import { WITH_TEXT_ALIGN } from "../../constants/fieldKinds.ts";
+import { VALUE_CHOICES } from "../../constants/textChoices.ts";
 import { getShares, getSmallestShare, ROW_MAX, splitField } from "../../utils/arrangeFields.ts";
 import type { FieldStep, InsertPoint } from "../../utils/arrangeFields.ts";
 import type { FieldMove, FieldResize, FieldStyle } from "../../utils/fieldHistory.ts";
@@ -11,8 +12,10 @@ import { getFieldName } from "../../utils/fieldName.ts";
 import type { LineSize } from "../../utils/formatText.ts";
 import { readFieldLayout } from "../../utils/loreBody.ts";
 import { PICTURE_WIDTH_MIN } from "../../utils/rowLayout.ts";
+import { isHiddenField } from "../../utils/storedFields.ts";
 import type { StoredField, StoredRow } from "../../utils/storedFields.ts";
 import { getTextSpacing } from "../../utils/textSpacing.ts";
+import { VALUE_TYPES, withValueType } from "../../utils/valueType.ts";
 import ChoiceRow from "./ChoiceRow.tsx";
 import FieldLooks from "./FieldLooks.tsx";
 import FieldPopover from "./FieldPopover.tsx";
@@ -40,6 +43,8 @@ interface FieldMenuProps {
   onArrange: (action: FieldMove, label: string) => void;
   // The menu stays open
   onAdjust: (action: FieldResize | FieldStyle) => void;
+  // Hides it from readers, or shows it again
+  onHide: (field: StoredField) => void;
   onInsert: (point: InsertPoint) => void;
   onClosed: () => void;
 }
@@ -55,6 +60,7 @@ export default function FieldMenu({
   text,
   onArrange,
   onAdjust,
+  onHide,
   onInsert,
   onClosed,
 }: FieldMenuProps) {
@@ -62,6 +68,8 @@ export default function FieldMenu({
   const [gesture] = useState(() => crypto.randomUUID());
   const [isBetweenWords] = useState(() => Boolean(text?.split()));
   const [isSpacingOpen, setIsSpacingOpen] = useState(false);
+  // The kind of value its own one doesn't fit
+  const [refusedType, setRefusedType] = useState("");
   const spacingButtonRef = useRef<HTMLButtonElement>(null);
   const firstSliderRef = useRef<HTMLInputElement>(null);
 
@@ -81,6 +89,7 @@ export default function FieldMenu({
   const hasWidth = !isAlone || isPicture;
   const smallest = isAlone ? PICTURE_WIDTH_MIN : getSmallestShare(row.length);
   const largest = isAlone ? 100 : 100 - smallest * (row.length - 1);
+  const isHidden = isHiddenField(field);
   const layout = readFieldLayout(field);
   const width = Math.round(isAlone ? (layout.width ?? 100) : getShares(row)[column]);
   const [left, right] = isRtl ? (["end", "start"] as const) : (["start", "end"] as const);
@@ -156,6 +165,19 @@ export default function FieldMenu({
     onArrange({ type: "replace", id, field: newField }, label);
   }
 
+  function chooseValueType(type: string) {
+    const changed = type === field.type ? field : withValueType(field, type);
+    setRefusedType(changed ? "" : type);
+    if (changed && changed !== field) {
+      replace(changed, VALUE_CHOICES.find(({ value }) => value === type)?.label ?? "");
+    }
+  }
+
+  function toggleHidden() {
+    ref.current?.hidePopover();
+    onHide(field);
+  }
+
   // Closed first, because the text takes the focus
   function chooseSize(size: LineSize) {
     ref.current?.hidePopover();
@@ -225,6 +247,12 @@ export default function FieldMenu({
           onChooseSize={chooseSize}
           onOpenSpacing={() => showSpacing(true)}
         />
+        {VALUE_TYPES.includes(field.type) && (
+          <ChoiceRow label="Value type" choices={VALUE_CHOICES} chosen={field.type} onChoose={chooseValueType} />
+        )}
+        <p role="status" className="field-menu-problem">
+          {refusedType && `Its value isn't a ${refusedType}. Clear it first.`}
+        </p>
         {hasWidth && <p className="field-menu-note">On wider screens</p>}
         {hasWidth && (
           <label className="field-menu-width">
@@ -248,6 +276,16 @@ export default function FieldMenu({
         {isAlone && isPicture && renderChoices("Alignment", picturePlaces)}
 
         <div className="field-menu-options">
+          <button
+            type="button"
+            aria-pressed={isHidden}
+            title={isHidden ? "Show this field to readers" : "Hide this field from readers"}
+            onClick={toggleHidden}
+          >
+            <Icon name="lock" />
+            Only me
+            {isHidden && <Icon name="check" size={16} />}
+          </button>
           {items.map((item) => (
             <button key={item.label} type="button" onClick={() => choose(item)}>
               <Icon name={item.icon} />

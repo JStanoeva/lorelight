@@ -10,17 +10,19 @@ import {
   replaceField,
   resizeField,
   styleField,
+  withKeys,
 } from "./arrangeFields.ts";
 import type { Destination, FieldStep, InsertPoint, PictureSpot, RowAlign } from "./arrangeFields.ts";
+import { isObject } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
-import { isEmptyContent } from "./storedFields.ts";
+import { isEmptyContent, isHiddenField } from "./storedFields.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 
 const STEPS_MAX = 50;
 
 // The keys that say where a field stands and how it looks. All others are its words.
 const LOOK_KEYS = ["tone", "mark", "textAlign", "spacing"] as const;
-const LAYOUT_KEYS: string[] = ["cell", "width", "side", "place", ...LOOK_KEYS];
+const LAYOUT_KEYS: string[] = ["cell", "width", "side", "place", "hidden", ...LOOK_KEYS];
 // What somebody types. All other keys are chosen.
 const TYPED_KEYS = ["content", "label", "value", "credit", "caption"];
 
@@ -32,6 +34,8 @@ interface HistoryStep {
   hasTyped: boolean;
   // The fields that came with the step, as they were then
   added: StoredField[];
+  // The words of the entry's tags back then
+  tagsText: string;
 }
 
 export interface FieldHistory {
@@ -46,8 +50,13 @@ export interface FieldHistory {
   // Fields whose words were taken back, as they were before. When such a field is drawn anew, its
   // text has forgotten them.
   undone: Record<string, StoredField>;
-  // Goes up when those words return, because the editor of a text reads them only once
+  // Goes up when a field has to be drawn anew, because the editor of a text reads its words only once
   versions: Record<string, number>;
+  // The field that a copy, a half or one with another value was made from. They can hold the same
+  // words, so whoever hides one hides them all in the steps before and after.
+  origins: Record<string, string>;
+  // Tags are written outside of their field
+  tagsText: string;
 }
 
 export interface FieldResize {
@@ -78,6 +87,15 @@ export type FieldMove =
   // brings the other one back as it was.
   | { type: "replace"; id: string; field: StoredField };
 
+// Who reads a field. Like Private and Public it's not a step for Ctrl+Z, which could show readers a
+// field its writer has hidden.
+export type Audience =
+  | { type: "hide"; id: string }
+  // Hidden in another tab: these fields, and here whatever was made from them
+  | { type: "hideAll"; fields: StoredField[] }
+  // Its links can have other names now
+  | { type: "show"; field: StoredField };
+
 export type Arrangement =
   | FieldMove
   | FieldResize
@@ -89,12 +107,23 @@ export type FieldAction =
   | Arrangement
   // Words, a picture's address, a link
   | { type: "change"; id: string; changes: JsonObject; source?: WordSource }
-  // Something was written outside of the fields, like the title
-  | { type: "typed" }
+  | Audience
+  // Something was written outside of the fields, like the title or the tags
+  | { type: "typed"; tagsText?: string }
   | { type: "undo" | "redo" };
 
 export function startHistory(rows: StoredRow[]): FieldHistory {
-  return { rows, past: [], future: [], hasTyped: false, gesture: null, undone: {}, versions: {} };
+  return {
+    rows,
+    past: [],
+    future: [],
+    hasTyped: false,
+    gesture: null,
+    undone: {},
+    versions: {},
+    origins: {},
+    tagsText: "",
+  };
 }
 
 export function arrangeFields(rows: StoredRow[], action: Arrangement): StoredRow[] {
@@ -139,19 +168,72 @@ function restoreRows(rows: StoredRow[], current: StoredRow[]) {
   );
 }
 
+function isWithoutWords(value: unknown) {
+  return typeof value === "string" ? isBlank(value) : isEmptyContent(value);
+}
+
+// Going back or forward never changes who reads a field that's still there
+function keepReaders(rows: StoredRow[], current: StoredRow[]) {
+  const currentFields = new Map(current.flat().map((field) => [field.id, field]));
+
+  return rows.map((row) =>
+    row.map((field) => {
+      const isHidden = isHiddenField(currentFields.get(field.id) ?? field);
+      return isHidden === isHiddenField(field) ? field : withKeys(field, { hidden: isHidden || undefined });
+    }),
+  );
+}
+
+// An entry has only one list of tags, whichever field shows it
+function getOrigin(origins: Record<string, string>, { id, type }: StoredField) {
+  return type === "tags" ? "tags" : (origins[id] ?? id);
+}
+
+// What a step brought along was made from the field it's about, except a field that was just added
+function getOrigins({ rows, origins }: FieldHistory, action: Arrangement, added: StoredField[]) {
+  const isInsert = action.type === "insert";
+  const sourceId = isInsert ? action.point.at === "cursor" && action.point.id : action.id;
+  const source = rows.flat().find(({ id }) => id === sourceId);
+  if (!source) return origins;
+
+  const made = added.filter(({ id }) => !isInsert || id !== action.field.id);
+  return { ...origins, ...Object.fromEntries(made.map(({ id }) => [id, getOrigin(origins, source)])) };
+}
+
+function hideOrigins(rows: StoredRow[], hidden: Set<string>, origins: Record<string, string>) {
+  return rows.map((row) =>
+    row.map((field) =>
+      hidden.has(getOrigin(origins, field)) && !isHiddenField(field) ? withKeys(field, { hidden: true }) : field,
+    ),
+  );
+}
+
+// `isEverywhere`: on the page too, not only in the steps that can bring the words back
+function hideWords(state: FieldHistory, fields: StoredField[], isEverywhere: boolean): FieldHistory {
+  const { rows, past, future, origins } = state;
+  const hidden = new Set(fields.map((field) => getOrigin(origins, field)));
+  const hideInStep = (step: HistoryStep) => ({ ...step, rows: hideOrigins(step.rows, hidden, origins) });
+
+  return {
+    ...state,
+    rows: isEverywhere ? hideOrigins(rows, hidden, origins) : rows,
+    past: past.map(hideInStep),
+    future: future.map(hideInStep),
+    gesture: null,
+  };
+}
+
 function hasNewWords(field: StoredField, first: StoredField) {
-  return TYPED_KEYS.some((key) => {
-    const words = field[key];
-    const isEmpty = typeof words === "string" ? isBlank(words) : isEmptyContent(words);
-    return !isEmpty && JSON.stringify(words) !== JSON.stringify(first[key]);
-  });
+  return TYPED_KEYS.some((key) => !isWithoutWords(field[key]) && JSON.stringify(field[key]) !== JSON.stringify(first[key]));
 }
 
 // Whether going back would take away a field that was written in since it came
-export function isUndoBlocked({ rows, past }: FieldHistory) {
+export function isUndoBlocked({ rows, past, tagsText }: FieldHistory) {
   const fields = rows.flat();
-  return (past.at(-1)?.added ?? []).some((first) => {
+  const step = past.at(-1);
+  return (step?.added ?? []).some((first) => {
     const field = fields.find(({ id }) => id === first.id);
+    if (field?.type === "tags") return !isBlank(tagsText) && tagsText !== step?.tagsText;
     // The name of a link is chosen with its entry
     return field && field.type !== "link" && hasNewWords(field, first);
   });
@@ -175,8 +257,32 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
   const { rows, past, future, hasTyped, undone, versions } = state;
 
   switch (action.type) {
-    case "typed":
-      return hasTyped ? state : { ...state, hasTyped: true, gesture: null };
+    case "typed": {
+      const { tagsText = state.tagsText } = action;
+      return hasTyped && tagsText === state.tagsText ? state : { ...state, tagsText, hasTyped: true, gesture: null };
+    }
+
+    case "hide": {
+      const field = rows.flat().find(({ id }) => id === action.id);
+      return field ? hideWords({ ...state, rows: styleField(rows, field.id, { hidden: true }) }, [field], false) : state;
+    }
+
+    case "hideAll":
+      return hideWords(state, action.fields, true);
+
+    // Its text begins anew, with a new object. Otherwise its own Ctrl+Z could bring back words that
+    // were taken out while nobody else could read them.
+    case "show": {
+      const { id, content } = action.field;
+      const field = isObject(content) ? { ...action.field, content: { ...content } } : action.field;
+      return {
+        ...state,
+        rows: replaceField(rows, id, field),
+        gesture: null,
+        undone: {},
+        versions: { ...versions, [id]: (versions[id] ?? 0) + 1 },
+      };
+    }
 
     case "change":
       return changeWords(state, action.id, action.changes, action.source ?? "typed");
@@ -190,10 +296,11 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
 
       const rest = from.slice(0, -1);
       const allWords = restoreRows(rows, [Object.values(undone)]);
-      const saved = [...to, { rows: allWords, hasTyped, added: step.added }];
+      const saved = [...to, { ...step, rows: allWords, hasTyped }];
       const returned = Object.keys(isUndo ? {} : undone).map((id) => [id, (versions[id] ?? 0) + 1]);
       return {
-        rows: restoreRows(step.rows, isUndo ? rows : allWords),
+        ...state,
+        rows: keepReaders(restoreRows(step.rows, isUndo ? rows : allWords), rows),
         past: isUndo ? rest : saved,
         future: isUndo ? saved : rest,
         hasTyped: step.hasTyped,
@@ -212,13 +319,14 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
       const knownIds = new Set(rows.flat().map(({ id }) => id));
       const added = arranged.flat().filter(({ id }) => !knownIds.has(id));
       return {
+        ...state,
         rows: arranged,
-        past: [...past, { rows, hasTyped, added }].slice(-STEPS_MAX),
+        past: [...past, { rows, hasTyped, added, tagsText: state.tagsText }].slice(-STEPS_MAX),
         future: [],
         hasTyped: false,
         gesture,
         undone: {},
-        versions,
+        origins: getOrigins(state, action, added),
       };
     }
   }

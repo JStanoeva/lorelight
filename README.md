@@ -30,11 +30,11 @@ Every world begins as a **Project**. Name it, choose its format (a novel, a tabl
 
 ## ✦ II · Write Its Lore
 
-Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Write it right on the page, out of whatever pieces it needs: text, details, quotes, tables, pictures by link, highlights, spoilers, dividers, and links to your other entries. Set the pieces side by side, and select any words to turn them into a heading, a link, or one of eight ink colours. Type an @ in the middle of a sentence, and the name you choose leads to its own page. Tag it, give it a cover (or let its category's painting stand in), and file it in a folder. A title is all it needs to be saved, so you can sketch a whole world first and fill it in later.
+Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Write it right on the page, out of whatever pieces it needs: text, details, numbers, dates, quotes, tables, pictures by link, highlights, spoilers, dividers, and links to your other entries. Set the pieces side by side, and select any words to turn them into a heading, a link, or one of eight ink colours. Type an @ in the middle of a sentence, and the name you choose leads to its own page. Tag it, give it a cover (or let its category's painting stand in), and file it in a folder. A title is all it needs to be saved, so you can sketch a whole world first and fill it in later.
 
 ## ✦ III · Share It When It's Ready
 
-Nothing leaves your desk until you say so. New worlds and entries start private, and an entry steps into the light only when both the entry and its Project are public. If it goes private again, it quietly leaves every Constellation.
+Nothing leaves your desk until you say so. New worlds and entries start private, and an entry steps into the light only when both the entry and its Project are public. Some things can stay yours even then: mark any piece of an entry as **Only me**, and readers never learn it was there. If an entry goes private again, it quietly leaves every Constellation.
 
 ## ✦ IV · Wander the Catalog
 
@@ -200,6 +200,7 @@ Services contain no React code, and pages contain no Supabase code.
 | `projects`            | Collections of lore owned by a user, each with a format and an optional genre                       |
 | `lore_folders`        | Optional folders that organize the lore inside one project (up to three levels)                     |
 | `lore_entries`        | Main content; every entry belongs to exactly one project, and optionally to one of its folders      |
+| `lore_full_bodies`    | The whole text of entries with hidden fields, which only their writer can read                      |
 | `appreciations`       | One row per user per appreciated entry                                                              |
 | `constellation_saves` | One row per user per saved entry                                                                    |
 
@@ -211,6 +212,7 @@ The database enforces the rules itself (Row Level Security policies, column priv
 
 - A Lore Entry is public only when both the entry and its Project are public. Owners can also read their own private rows.
 - Only the owner can create, change or delete their lore, Projects and folders, and users can change only their own profile. Lore can only go into the author's own Projects, and only into a folder of its own Project.
+- Hidden fields never leave the database for anyone but their writer: when an entry is saved, a trigger keeps the whole text in a table of its own, and the entry that others can read, search and list holds only the rest.
 - Other users see a folder only while it, or a folder inside it, holds public lore.
 - Users can add appreciations and saves only for public lore, and can add or remove only their own.
 - Saved lore that becomes private is removed from every Constellation automatically.

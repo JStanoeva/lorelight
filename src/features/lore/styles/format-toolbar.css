@@ -78,7 +78,7 @@
   }
 
   /* The headings show their own size a little */
-  .choice-row button:not(:has(svg, span)):not(:first-child) {
+  .choice-row[aria-label="Text style"] button:not(:first-child) {
     font-family: var(--font-display);
     font-size: 1.1875rem;
     font-weight: 700;

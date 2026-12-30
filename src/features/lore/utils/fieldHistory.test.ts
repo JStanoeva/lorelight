@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { splitField } from "./arrangeFields.ts";
+import { splitField, withKeys } from "./arrangeFields.ts";
 import { changeFields, isUndoBlocked, startHistory } from "./fieldHistory.ts";
 import type { FieldAction, FieldHistory, WordSource } from "./fieldHistory.ts";
+import { isHiddenField } from "./storedFields.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 
 const text = (id: string, content = `words of ${id}`): StoredField => ({ id, type: "text", content });
@@ -76,6 +77,17 @@ describe("changeFields", () => {
     expect(isUndoBlocked(run(split, write("a", "x")))).toBe(false);
     expect(isUndoBlocked(run(split, write(halves[1].id, "of a and more")))).toBe(true);
     expect(isUndoBlocked(run(split, write(halves[0].id, "")))).toBe(false);
+  });
+
+  it("stops before it takes away the field of new tags", () => {
+    const added = run(start(), { type: "insert", field: { id: "t", type: "tags" }, point: { at: "end" } });
+    const typed = run(added, { type: "typed", tagsText: "river" });
+    expect(isUndoBlocked(typed)).toBe(true);
+    expect(isUndoBlocked(run(typed, { type: "typed" }))).toBe(true);
+    expect(isUndoBlocked(run(typed, { type: "typed", tagsText: "" }))).toBe(false);
+    // They were there before their field came back
+    const back = run(typed, { type: "remove", id: "t" }, { type: "insert", field: { id: "t2", type: "tags" }, point: { at: "end" } });
+    expect(isUndoBlocked(back)).toBe(false);
   });
 
   it("doesn't stop for a picture or a link that was chosen since", () => {
@@ -189,5 +201,158 @@ describe("changeFields", () => {
 
     const moves = Array.from({ length: 60 }, (_, index): FieldAction => ({ type: "move", id: "a", step: index % 2 ? "up" : "down" }));
     expect(run(start(), ...moves).past).toHaveLength(50);
+  });
+});
+
+describe("hidden fields", () => {
+  const find = ({ rows }: FieldHistory, id: string) => rows.flat().find((field) => field.id === id);
+  const hide = (state: FieldHistory, id: string) => changeFields(state, { type: "hide", id });
+  const showAgain = (state: FieldHistory, id: string) =>
+    changeFields(state, { type: "show", field: withKeys(find(state, id)!, { hidden: undefined }) });
+  const isHidden = (state: FieldHistory, id: string) => isHiddenField(find(state, id)!);
+
+  it("stay hidden when an older step is taken back", () => {
+    const moved = run(start(), { type: "move", id: "c", step: "up" });
+    const undone = run(hide(moved, "a"), write("a", "secret"), undo);
+    expect(show(undone.rows)).toEqual(["a", "b", "c"]);
+    expect(isHidden(undone, "a")).toBe(true);
+    expect(isHidden(run(undone, redo), "a")).toBe(true);
+  });
+
+  it("stay shown when an older step is taken back", () => {
+    const state = hide(start(), "a");
+    const undone = run(showAgain(run(state, { type: "move", id: "c", step: "up" }), "a"), undo);
+    expect(isHidden(undone, "a")).toBe(false);
+    expect("hidden" in find(undone, "a")!).toBe(false);
+  });
+
+  it("come back hidden after they were removed", () => {
+    expect(isHidden(run(hide(start(), "a"), { type: "remove", id: "a" }, undo), "a")).toBe(true);
+  });
+
+  it("hide the field that comes back in their place", () => {
+    const halves = splitField(text("b", "first second"), ["first", "second"]);
+    const divided = run(start(), { type: "insert", field: text("new", ""), point: { at: "cursor", id: "b", halves } });
+    expect(isHidden(run(hide(divided, halves[1].id), undo), "b")).toBe(true);
+    // Its words can be gone by then
+    expect(isHidden(run(hide(divided, halves[1].id), write(halves[1].id, ""), undo), "b")).toBe(true);
+    // Hiding the new field between them says nothing about the words around it
+    expect(isHidden(run(hide(divided, "new"), undo), "b")).toBe(false);
+
+    const replaced = run(start(), { type: "replace", id: "b", field: text("b2") });
+    expect(isHidden(run(hide(replaced, "b2"), undo), "b")).toBe(true);
+    expect(isHidden(run(hide(run(replaced, undo), "b"), redo), "b2")).toBe(true);
+  });
+
+  it("hide what was made from the same field, whichever of them is hidden", () => {
+    const duplicate: FieldAction = { type: "duplicate", id: "a", copyId: "a2" };
+    const copied = run(start(), duplicate);
+    expect(isHidden(run(hide(run(copied, undo), "a"), redo), "a2")).toBe(true);
+    expect(isHidden(run(hide(run(copied, { type: "remove", id: "a" }), "a2"), undo), "a")).toBe(true);
+    // Both can be seen, so the other one is up to its writer
+    expect(isHidden(hide(copied, "a"), "a2")).toBe(false);
+
+    // A date that was taken away leaves an empty field
+    const date = { id: "d", type: "date", value: "4 September 476" };
+    const cleared = run(startHistory([[date]]), { type: "replace", id: "d", field: { id: "d2", type: "date" } });
+    expect(isHidden(run(hide(cleared, "d2"), undo), "d")).toBe(true);
+  });
+
+  it("hide the tags wherever they come back, because an entry has them only once", () => {
+    const tags = (id: string): StoredField => ({ id, type: "tags" });
+    const add = (id: string): FieldAction => ({ type: "insert", field: tags(id), point: { at: "end" } });
+    const added = run(startHistory([[text("a")], [tags("t1")]]), { type: "remove", id: "t1" }, add("t2"));
+    expect(isHidden(run(hide(added, "t2"), undo, undo), "t1")).toBe(true);
+    expect(isHidden(run(hide(run(added, undo, undo), "t1"), redo, redo), "t2")).toBe(true);
+  });
+
+  it("take over what was hidden in another tab, with everything made from it here", () => {
+    const state = run(start(), { type: "duplicate", id: "a", copyId: "a2" }, { type: "remove", id: "b" });
+    const hidden = changeFields(state, { type: "hideAll", fields: [text("a"), text("b"), text("unknown")] });
+    expect(["a", "a2", "c"].map((id) => isHidden(hidden, id))).toEqual([true, true, false]);
+    expect(find(hidden, "c")).toBe(find(state, "c"));
+    expect(isHidden(run(hidden, undo), "b")).toBe(true);
+  });
+
+  it("come back with Ctrl+Y exactly as they were, unless something was hidden meanwhile", () => {
+    const halves = splitField(find(start(), "b")!, ["one", "two"]);
+    const divided = changeFields(start(), { type: "insert", field: text("new", ""), point: { at: "cursor", id: "b", halves } });
+    const goneBack = run(hide(divided, halves[0].id), undo);
+    const getHidden = (state: FieldHistory) => state.rows.flat().filter(isHiddenField).map(({ id }) => id);
+
+    expect(getHidden(goneBack)).toEqual(["b"]);
+    expect(getHidden(run(goneBack, redo))).toEqual([halves[0].id]);
+    expect(getHidden(run(goneBack, redo, undo, redo))).toEqual([halves[0].id]);
+    expect(getHidden(run(hide(showAgain(goneBack, "b"), "b"), redo))).toEqual(halves.map(({ id }) => id));
+  });
+
+  it("forget what was taken out of them as soon as they're shown", () => {
+    const content = { type: "doc" };
+    const state = hide(startHistory([[{ id: "a", type: "text", content }]]), "a");
+    expect(state.versions).toEqual({});
+
+    const shown = showAgain(run(state, { type: "change", id: "a", changes: { content }, source: "undo" }), "a");
+    expect(shown.versions).toEqual({ a: 1 });
+    expect(shown.undone).toEqual({});
+    // With the same object, its editor would come back with all it can still take back
+    expect(find(shown, "a")?.content).toEqual(content);
+    expect(find(shown, "a")?.content).not.toBe(content);
+  });
+
+  // Whatever is done, in any order: hidden words can only be read again after a field that has them
+  // was shown
+  it("never show themselves", () => {
+    let seed = 7;
+    const random = (count: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % count;
+    };
+
+    for (let round = 0; round < 400; round += 1) {
+      let state = start();
+      let count = 0;
+      const secrets = new Set<string>();
+      const readOpenWords = () =>
+        state.rows.flat().filter((item) => !isHiddenField(item)).flatMap(({ content }) => String(content).split(" "));
+      const getWordsOf = (id: string) => String(find(state, id)?.content ?? "").split(" ").filter(Boolean);
+      state.rows.flat().forEach(({ id }) => {
+        state = changeFields(state, write(id, `${id}1 ${id}2`));
+      });
+
+      for (let step = 0; step < 40; step += 1) {
+        const fields = state.rows.flat();
+        const field = fields[random(fields.length || 1)];
+        const kind = random(12);
+        count += 1;
+
+        if (!field || kind < 3) state = changeFields(state, kind === 0 ? redo : undo);
+        else if (kind === 3) {
+          state = hide(state, field.id);
+          // An open copy next to it is still there to read, also with a word that Ctrl+Y gives back to it
+          const takenBack = Object.values(state.undone).flatMap(({ content }) => String(content).split(" "));
+          const open = [...readOpenWords(), ...takenBack];
+          getWordsOf(field.id).filter((word) => !open.includes(word)).forEach((word) => secrets.add(word));
+        } else if (kind === 4) {
+          state = showAgain(state, field.id);
+          getWordsOf(field.id).forEach((word) => secrets.delete(word));
+        } else if (kind === 5) {
+          state = changeFields(state, write(field.id, [...getWordsOf(field.id), `w${count}`].join(" ")));
+          if (isHiddenField(field)) secrets.add(`w${count}`);
+        } else if (kind === 6) {
+          const words = getWordsOf(field.id).slice(0, -1).join(" ");
+          state = changeFields(state, write(field.id, words, random(2) ? "undo" : "typed"));
+        } else if (kind === 7) {
+          const words = getWordsOf(field.id);
+          const halves = splitField(field, [words.slice(0, 1).join(" "), words.slice(1).join(" ")]);
+          state = changeFields(state, { type: "insert", field: text(`n${count}`, ""), point: { at: "cursor", id: field.id, halves } });
+        } else if (kind === 8) {
+          state = changeFields(state, { type: "replace", id: field.id, field: { ...field, id: `r${count}` } });
+        } else if (kind === 9) state = changeFields(state, { type: "remove", id: field.id });
+        else if (kind === 10) state = changeFields(state, { type: "duplicate", id: field.id, copyId: `c${count}` });
+        else state = changeFields(state, { type: "move", id: field.id, step: "up" });
+
+        expect(readOpenWords().filter((word) => secrets.has(word))).toEqual([]);
+      }
+    }
   });
 });

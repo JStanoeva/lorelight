@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { isShortcut } from "../../../shared/utils/isShortcut.ts";
 import { WITH_RICH_TEXT } from "../constants/fieldKinds.ts";
 import { arrangeFields, changeFields, isUndoBlocked, startHistory } from "../utils/fieldHistory.ts";
-import type { FieldMove, FieldResize, FieldStyle, WordSource } from "../utils/fieldHistory.ts";
+import type { Audience, FieldMove, FieldResize, FieldStyle, WordSource } from "../utils/fieldHistory.ts";
 import { describePlace, getFieldName } from "../utils/fieldName.ts";
 import type { JsonObject } from "../utils/readJson.ts";
 import type { InsertPoint } from "../utils/arrangeFields.ts";
@@ -43,11 +43,12 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
     [formRef],
   );
 
-  // A field that changes its row is drawn anew, so its dots have to be looked up again
+  // A field that changes its row is drawn anew, so its dots have to be looked up again.
+  // `selector`: what gets the focus when it isn't the dots.
   const focusGrip = useCallback(
-    (id: string | undefined) => {
+    (id: string | undefined, selector = ".field-grip") => {
       const editor = getEditors().find((item) => item.dataset.id === id);
-      editor?.querySelector<HTMLElement>(".field-grip")?.focus({ preventScroll: true });
+      editor?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
       editor?.scrollIntoView({ block: "nearest" });
       return Boolean(editor);
     },
@@ -80,11 +81,24 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
         setNewFieldId(undefined);
         dispatch({ type: "replace", id, field });
       });
-      focusGrip(field.id);
+      focusGrip(field.id, field.type === "date" ? ".field-date" : undefined);
       announce(`${label}: ${getFieldName(field)}.`);
     },
     [focusGrip, announce],
   );
+
+  function setAudience(action: Audience, field: StoredField) {
+    flushSync(() => {
+      setNewFieldId(undefined);
+      dispatch(action);
+    });
+    focusGrip(field.id);
+    announce(`Only me is ${action.type === "hide" ? "on" : "off"}: ${getFieldName(field)}.`);
+  }
+
+  function hideAll(hiddenFields: StoredField[]) {
+    dispatch({ type: "hideAll", fields: hiddenFields });
+  }
 
   function getArrangedId(action: FieldMove) {
     if (action.type === "duplicate") return action.copyId;
@@ -172,9 +186,9 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
     const target = event.target as Element;
     const isHere = target === document.body || formRef.current?.contains(target);
     const steps = isUndo ? history.past : history.future;
-    // Above a text, whose words it would have to take back
-    const isInToolbar = target.closest(".format-toolbar") !== null;
-    if (!(isUndo || isRedo) || !isHere || isInToolbar || isLocked || event.isComposing) {
+    // Above a text, whose words it would have to take back. A year in a calendar isn't one of them.
+    const isElsewhere = target.closest(".format-toolbar, .calendar-year") !== null;
+    if (!(isUndo || isRedo) || !isHere || isElsewhere || isLocked || event.isComposing) {
       return;
     }
 
@@ -204,11 +218,27 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
   }, []);
 
   // For the lines outside of the fields, like the title
-  function markTyped() {
+  // `tagsText`: when it was written in the tags
+  function markTyped(tagsText?: string) {
     wordsRef.current += 1;
-    dispatch({ type: "typed" });
+    dispatch({ type: "typed", tagsText });
   }
 
   const isUndoStopped = stoppedRows === rows;
-  return { rows, versions, newFieldId, isUndoStopped, announcement, change, adjust, add, replace, arrange, remove, markTyped };
+  return {
+    rows,
+    versions,
+    newFieldId,
+    isUndoStopped,
+    announcement,
+    change,
+    adjust,
+    add,
+    replace,
+    setAudience,
+    hideAll,
+    arrange,
+    remove,
+    markTyped,
+  };
 }

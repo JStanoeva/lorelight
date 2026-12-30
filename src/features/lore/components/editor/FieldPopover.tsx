@@ -14,7 +14,8 @@ export default function FieldPopover({ anchorName, className = "", onClosed, ...
     if (event.newState === "open") {
       // The page stays where it is, and a menu that scrolls begins at its top again
       menu.scrollTop = 0;
-      menu.querySelector<HTMLElement>("button, input")?.focus({ preventScroll: true });
+      const first = menu.querySelector<HTMLElement>("[tabindex='0']") ?? menu.querySelector<HTMLElement>("button, input");
+      first?.focus({ preventScroll: true });
     } else {
       onClosed?.();
     }
@@ -41,6 +42,9 @@ export default function FieldPopover({ anchorName, className = "", onClosed, ...
     <div
       popover="auto"
       role="group"
+      // A click between its buttons stays in it. Otherwise the field around it takes the focus, and
+      // in Safari with every button too.
+      tabIndex={-1}
       // Its own words are English, whatever the entry around it is written in
       dir="ltr"
       className={`field-menu ${className}`}

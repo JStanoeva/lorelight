@@ -1,0 +1,217 @@
+/* A date while it's written, and the calendar it's chosen from */
+@layer components {
+  .field-date {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: calc(100% + 0.75rem);
+    margin: -0.25rem -0.375rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: 0.375rem;
+    text-align: inherit;
+  }
+
+  .field-date svg {
+    flex-shrink: 0;
+    color: var(--color-muted);
+  }
+
+  .field-date.is-empty {
+    color: var(--color-muted);
+  }
+
+  .field-date:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--color-wash);
+  }
+
+  .field-date:is(:hover, :focus-visible, [aria-expanded="true"]) svg {
+    color: var(--color-accent);
+  }
+
+  .field-menu.is-calendar {
+    --menu-height: 24rem;
+    width: min(17.75rem, 100vw - 1.5rem);
+    padding: 0.625rem;
+  }
+
+  .calendar {
+    container-type: inline-size;
+  }
+
+  .calendar button {
+    outline-offset: -2px;
+  }
+
+  .calendar-top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(1.75rem, 2rem)) minmax(max-content, 1fr) repeat(2, minmax(1.75rem, 2rem));
+    align-items: center;
+    margin-bottom: 0.375rem;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .calendar-top button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.25rem;
+    border-radius: 0.375rem;
+  }
+
+  .calendar-top > button svg + svg {
+    margin-inline-start: -0.6875rem;
+  }
+
+  .calendar-top div button {
+    gap: 0.25rem;
+  }
+
+  .calendar-top svg {
+    flex-shrink: 0;
+    color: var(--color-muted);
+  }
+
+  .calendar table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .calendar th {
+    height: 1.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .calendar td {
+    height: 2.25rem;
+    padding: 0;
+  }
+
+  .calendar td button {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* As high as six weeks of days, so nothing jumps between the views */
+  .calendar [role="group"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 0.25rem;
+    height: 15.25rem;
+  }
+
+  .calendar[data-view="years"] [role="group"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: 3rem;
+    align-content: center;
+    height: 12rem;
+  }
+
+  /* Where the arrow keys stand, and the year that's typed below */
+  .calendar [role="group"] button[tabindex="0"],
+  .calendar [aria-current="date"] {
+    box-shadow: inset 0 0 0 1px var(--color-control);
+  }
+
+  .calendar [role="group"] button {
+    border-radius: 0.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calendar-year {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    height: 3.25rem;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .calendar-year input {
+    width: 4.5rem;
+    min-height: 2.25rem;
+    border: 1px solid var(--color-control);
+    border-radius: 0.375rem;
+    background: var(--color-page);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--color-ink);
+  }
+
+  .calendar-year input::placeholder {
+    color: var(--color-muted);
+  }
+
+  .calendar button:is(:hover, :focus-visible) {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  .calendar button[aria-pressed="true"] {
+    background: var(--color-accent);
+    font-weight: 600;
+    color: var(--color-page);
+  }
+
+  .calendar-clear {
+    display: block;
+    min-height: 2.25rem;
+    margin: 0.375rem auto 0;
+    padding-inline: 0.75rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+    color: var(--color-accent);
+  }
+
+  .calendar-clear:hover {
+    background: var(--color-wash);
+  }
+
+  /* Below 16px an iPhone zooms in */
+  @supports (-webkit-touch-callout: none) {
+    .calendar-year input {
+      font-size: 1rem;
+    }
+  }
+
+  /* With very large letters the month stands above its arrows */
+  @container (width < 14rem) {
+    .calendar-top {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .calendar-top div {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+
+    .calendar[data-view="years"] [role="group"] {
+      font-size: 0.75rem;
+    }
+
+    .calendar-year {
+      gap: 0.375rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .calendar [role="group"] button[tabindex="0"],
+    .calendar [aria-current="date"] {
+      border: 1px solid;
+    }
+
+    .calendar button[aria-pressed="true"] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

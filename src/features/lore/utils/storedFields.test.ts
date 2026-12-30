@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createField, getStoredRows, getStoredTags, toSavedBody, toSavedRows } from "./storedFields.ts";
-import type { StoredRow } from "./storedFields.ts";
+import { createField, getNewlyHidden, getStoredRows, getStoredTags, toSavedBody, toSavedRows } from "./storedFields.ts";
+import type { StoredField, StoredRow } from "./storedFields.ts";
 
 function makeText(...lines: string[]) {
   return {
@@ -116,6 +116,8 @@ describe("toSavedRows", () => {
     expect(save("spoiler", { label: " ", content: blankText })).toEqual([]);
     expect(save("quote", { value: "" })).toEqual([]);
     expect(save("detail")).toEqual([]);
+    expect(save("number")).toEqual([]);
+    expect(save("date", { value: "" })).toEqual([]);
     expect(save("image", { caption: "" })).toEqual([]);
     expect(save("tags")).toEqual([]);
   });
@@ -149,6 +151,16 @@ describe("toSavedRows", () => {
     expect(save("mailto:bell@example.com")).toEqual(linkTo("mailto:bell@example.com"));
   });
 
+  it("writes the words of a date anew, and never touches one from a calendar it doesn't know", () => {
+    const date = { calendar: "gregorian", year: 476, month: 9, day: 4 };
+    expect(save("date", { date })[0][0]).toMatchObject({ value: "4 September 476", date });
+    expect(save("date", { date, value: "Sept 4" })[0][0]).toMatchObject({ value: "4 September 476", date });
+
+    const other = { calendar: "thaw", day: 3 };
+    expect(save("date", { date: other })[0][0]).toMatchObject({ date: other });
+    expect(save("date", { date: other, value: "3rd of Thaw" })[0][0]).toMatchObject({ value: "3rd of Thaw", date: other });
+  });
+
   it("writes hidden tags into their field, and public ones never", () => {
     expect(save("tags", { hidden: true }, ["bells"])[0][0]).toMatchObject({ hidden: true, tags: ["bells"] });
     expect(save("tags", { tags: ["old"] }, ["bells"])[0][0]).not.toHaveProperty("tags");
@@ -159,5 +171,27 @@ describe("toSavedBody", () => {
   it("adds and removes the mark of a cover that was taken away", () => {
     expect(toSavedBody(makeEntry({ rows: [] }), [], true)).toMatchObject({ cover: "none" });
     expect(toSavedBody(makeEntry({ rows: [], cover: "none" }), [], false)).not.toHaveProperty("cover");
+  });
+});
+
+describe("getNewlyHidden", () => {
+  const detail = (id: string, hidden?: unknown): StoredField => ({ id, type: "detail", value: id, ...(hidden !== undefined && { hidden }) });
+  const getIds = (before: StoredField[], now: StoredField[]) => getNewlyHidden([before], [now]).map(({ id }) => id);
+
+  it("finds what was open before and is hidden now", () => {
+    expect(getIds([detail("a"), detail("b", true), detail("c")], [detail("a", true), detail("b", true), detail("c")])).toEqual(["a"]);
+    expect(getIds([detail("a", true)], [detail("a")])).toEqual([]);
+    expect(getIds([detail("a"), detail("b")], [detail("a")])).toEqual([]);
+  });
+
+  it("counts what's gone when there's a hidden one nobody knows", () => {
+    expect(getIds([detail("a"), detail("b")], [detail("a1"), detail("a2", true), detail("b")])).toEqual(["a"]);
+    expect(getIds([detail("a"), detail("b")], [detail("a1"), detail("b")])).toEqual([]);
+  });
+
+  it("knows the tags by their kind", () => {
+    const tags = (id: string, hidden?: boolean): StoredField => ({ id, type: "tags", ...(hidden && { hidden }) });
+    expect(getIds([tags("t"), detail("a")], [tags("t2", true)])).toEqual(["t"]);
+    expect(getIds([tags("t"), detail("a")], [tags("t2")])).toEqual([]);
   });
 });

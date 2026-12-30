@@ -13,6 +13,12 @@ export interface Choice<Value> {
   symbol?: SymbolName;
 }
 
+export const VALUE_CHOICES: Choice<string>[] = [
+  { value: "detail", label: "Text", text: "Text" },
+  { value: "number", label: "Number", text: "Number" },
+  { value: "date", label: "Date", text: "Date" },
+];
+
 export const SIZE_CHOICES: Choice<LineSize>[] = [
   { value: 0, label: "Regular text", text: "Text" },
   { value: 1, label: "Heading 1", text: "H1" },

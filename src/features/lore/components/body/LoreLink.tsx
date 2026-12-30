@@ -1,8 +1,10 @@
+import { useContext } from "react";
 import { Link } from "react-router";
 import Icon from "../../../../shared/components/Icon.tsx";
 import WriterText from "../../../../shared/components/WriterText.tsx";
 import { isBlank } from "../../../../shared/utils/cleanText.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
+import { HiddenFieldContext } from "../../context/HiddenFieldContext.ts";
 import { getEntryTitle } from "../../utils/entryTitle.ts";
 import { getCategory } from "../../utils/getCategory.ts";
 import { getVisitorsNameNote } from "../../utils/linkedLore.ts";
@@ -19,6 +21,7 @@ interface LoreLinkProps {
 
 // A link to another entry, on a line of its own. For a reader who may not open it, only its name.
 export default function LoreLink({ loreId, label, linkedLore, isStill = false }: LoreLinkProps) {
+  const isOnlyMe = useContext(HiddenFieldContext);
   const lore = loreId ? linkedLore.get(loreId) : undefined;
 
   if (!lore) {
@@ -44,7 +47,7 @@ export default function LoreLink({ loreId, label, linkedLore, isStill = false }:
       {!isStill && <Icon name="arrowRight" size={17} className="lore-link-arrow" />}
     </>
   );
-  const note = getVisitorsNameNote(lore, label);
+  const note = isOnlyMe ? undefined : getVisitorsNameNote(lore, label);
 
   return isStill ? (
     <p className="lore-link" title={note}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LinkedLore } from "../services/loreService.ts";
-import { getNamedIds, getOlderNames, getPlacedNames, placeNames } from "./placeNames.ts";
+import { getNamedIds, getOlderNames, getPlacedNames, placeNames, withNamesForReaders } from "./placeNames.ts";
 
 const IRIA = "11111111-1111-4111-8111-111111111111";
 const BRIDGE = "22222222-2222-4222-8222-222222222222";
@@ -76,6 +76,29 @@ describe("getPlacedNames", () => {
   it("leaves out what only the writer sees", () => {
     const rows = [[{ ...makeLink("a", IRIA, "Iria the traitor"), hidden: true }], [makeLink("b", IRIA, "Iria")]];
     expect(getPlacedNames(rows).get(IRIA)).toBe("Iria");
+  });
+});
+
+describe("withNamesForReaders", () => {
+  const field = makeText("a", mention(IRIA, "Iria the quiet"), mention(LOST, "Somebody"));
+
+  it("takes the names that readers already know from this page", () => {
+    const shown = withNamesForReaders(field, { linkedLore, placedNames: new Map([[IRIA, "Iria"]]) });
+    expect([...getPlacedNames([[shown]])]).toEqual([
+      [LOST, "Somebody"],
+      [IRIA, "Iria"],
+    ]);
+  });
+
+  it("otherwise takes what its writer reads, never an older name nobody has seen", () => {
+    const shown = withNamesForReaders(field, { linkedLore, placedNames: new Map() });
+    expect(getPlacedNames([[shown]]).get(IRIA)).toBe("Iria the traitor");
+    expect(withNamesForReaders(makeLink("b", IRIA, "Iria"), { linkedLore, placedNames: new Map() }).label).toBe("Iria the traitor");
+  });
+
+  it("gives back the same field when no name changes", () => {
+    const same = makeText("a", mention(IRIA, "Iria the traitor"));
+    expect(withNamesForReaders(same, { linkedLore, placedNames: new Map() })).toBe(same);
   });
 });
 

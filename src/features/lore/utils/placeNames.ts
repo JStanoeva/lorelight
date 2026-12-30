@@ -1,5 +1,6 @@
 import { isBlank } from "../../../shared/utils/cleanText.ts";
 import type { LinkedLoreById } from "./linkedLore.ts";
+import type { MentionNames } from "./mentionNode.ts";
 import { isObject, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
 import { readLoreId } from "./richText.ts";
@@ -53,6 +54,15 @@ export function placeNames(rows: StoredRow[], linkedLore: LinkedLoreById, takesA
   return rows.map((row) => {
     const fields = row.map((field) => renameField(field, rename));
     return fields.some((field, index) => field !== row[index]) ? fields : row;
+  });
+}
+
+// A field that readers get from now on, like a link that's just been added: with the names they
+// already know from this page, and otherwise with those its writer reads
+export function withNamesForReaders<Field extends JsonObject>(field: Field, { linkedLore, placedNames }: MentionNames) {
+  return renameField(field, (loreId, name) => {
+    const lore = linkedLore.get(loreId);
+    return placedNames.get(loreId) || (lore && !isBlank(lore.title) ? lore.title : name);
   });
 }
 

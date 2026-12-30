@@ -25,19 +25,21 @@ import { useFieldEditing } from "../../hooks/useFieldEditing.ts";
 import { useLoreNames } from "../../hooks/useLoreNames.ts";
 import { useLoreSaving } from "../../hooks/useLoreSaving.ts";
 import type { LinkedLore, LoreDetails, ProjectLoreEntry } from "../../services/loreService.ts";
-import { getShares } from "../../utils/arrangeFields.ts";
+import { getShares, withKeys } from "../../utils/arrangeFields.ts";
 import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import { getBodyWords } from "../../utils/bodyWords.ts";
 import { readFieldLayout } from "../../utils/loreBody.ts";
 import { getFollowedValues, getLoreChanges, toLoreFormValues } from "../../utils/loreChanges.ts";
 import { getLengthError, LORE_CHARACTERS_MAX, LORE_TITLE_MAX, validateLore } from "../../utils/loreValidation.ts";
 import type { LoreValues } from "../../utils/loreValidation.ts";
+import { withNamesForReaders } from "../../utils/placeNames.ts";
 import { countWords, getReadingMinutes } from "../../utils/readingMinutes.ts";
 import { readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
 import { getRowLayout } from "../../utils/rowLayout.ts";
-import { createField, getStoredRows, isHiddenField } from "../../utils/storedFields.ts";
+import { createField, getNewlyHidden, getStoredRows, isHiddenField } from "../../utils/storedFields.ts";
 import type { StoredField } from "../../utils/storedFields.ts";
+import { formatStoryDate, readStoryDate } from "../../utils/storyDate.ts";
 import { createTableContent } from "../../utils/tableEditor.ts";
 import { createTextEditors } from "../../utils/textEditors.ts";
 import { isEffectivelyPublic } from "../../utils/visibility.ts";
@@ -59,6 +61,7 @@ import "../../styles/lore-details.css";
 import "../../styles/lore-body.css";
 import "../../styles/lore-editor.css";
 import "../../styles/field-tools.css";
+import "../../styles/calendar.css";
 import "../../styles/format-toolbar.css";
 import "../../styles/mentions.css";
 import "../../styles/table-editor.css";
@@ -110,7 +113,7 @@ export default function LoreEditor(props: LoreEditorProps) {
 
   const formRef = useRef<HTMLFormElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const { isPending, problem, newerEntry, setProblem, save } = useLoreSaving(handleSaved);
+  const { isPending, problem, newerEntry, setProblem, save } = useLoreSaving({ onSaved: handleSaved, onNewer: handleNewer });
   const { rows, versions, newFieldId, isUndoStopped, announcement, ...editing } = useFieldEditing({
     openedRows,
     firstField,
@@ -119,7 +122,14 @@ export default function LoreEditor(props: LoreEditorProps) {
     addButtonRef,
   });
   const fields = rows.flat();
-  const hasTags = fields.some((field) => field.type === "tags");
+  const lastDate = fields.flatMap(({ type, date }) => (type === "date" && readStoryDate(date)) || []).at(-1);
+  const tagsField = fields.find((field) => field.type === "tags");
+  const hasTags = tagsField !== undefined;
+  // Removed tags keep their words, so hidden ones have to come back hidden
+  const [hidesTags, setHidesTags] = useState(false);
+  if (tagsField && isHiddenField(tagsField) !== hidesTags) {
+    setHidesTags(!hidesTags);
+  }
   const { values, getShownError, handleChange, handleBlur, setValue, setValues, validateBeforeSubmit } = useForm<LoreValues>(
     toLoreFormValues(entry, openedRows),
     // Removed tags are kept, in case their field comes back, but they can't hold up a save
@@ -240,13 +250,20 @@ export default function LoreEditor(props: LoreEditorProps) {
     if (type === "link") {
       setOpenDialog({ type: "link", field: null });
     } else if (type === "tags") {
-      // The words come back, so hidden ones have to stay hidden
-      const openedTags = openedRows.flat().find((field) => field.type === "tags");
-      addField("tags", openedTags && isHiddenField(openedTags) ? { hidden: true } : undefined);
+      addField("tags", hidesTags ? { hidden: true } : undefined);
     } else if (type === "table") {
       addField("table", { content: createTableContent() });
     } else {
       addField(type, label ? { label } : undefined);
+    }
+  }
+
+  function handleHide(field: StoredField) {
+    if (isHiddenField(field)) {
+      const shown = withNamesForReaders(withKeys(field, { hidden: undefined }), names);
+      editing.setAudience({ type: "show", field: shown }, shown);
+    } else {
+      editing.setAudience({ type: "hide", id: field.id }, field);
     }
   }
 
@@ -306,6 +323,12 @@ export default function LoreEditor(props: LoreEditorProps) {
     }
   }
 
+  function handleInput(target: EventTarget) {
+    if (target instanceof HTMLTextAreaElement) {
+      editing.markTyped(target.name === "tagsText" ? target.value : undefined);
+    }
+  }
+
   // `replace`, so Back doesn't open the editor again. The writer may have followed a link while it
   // was saving.
   function showEntry() {
@@ -319,6 +342,15 @@ export default function LoreEditor(props: LoreEditorProps) {
     showEntry();
   }
 
+  // What was hidden in another tab stays hidden when these words are saved over it
+  const [hasNewlyHidden, setHasNewlyHidden] = useState(false);
+  function handleNewer(newer: LoreDetails, base: LoreDetails) {
+    const newlyHidden = getNewlyHidden(base === openedEntry ? openedRows : getStoredRows(base), getStoredRows(newer));
+    editing.hideAll(newlyHidden);
+    setHidesTags((hidden) => hidden || newlyHidden.some(({ type }) => type === "tags"));
+    setHasNewlyHidden(newlyHidden.length > 0);
+  }
+
   // `base`: the version these words are written over. Another tab may have published it meanwhile,
   // and what isn't changed here stays that way.
   function getChanges(base: LoreDetails) {
@@ -326,7 +358,8 @@ export default function LoreEditor(props: LoreEditorProps) {
     const staysPublic = isEffectivelyPublic({ is_public: isPublic, project: isMoving ? project : base.project });
     // The entry can mention itself
     const itself = { id: entry.id, title: cleanText(values.title), category: values.category, is_public: isPublic, project };
-    const versions = { entry, openedEntry, openedRows };
+    // Tags belong to the words, so they're compared with the ones of that version
+    const versions = { entry: { ...entry, tags: base.tags }, openedEntry, openedRows };
     return getLoreChanges({ ...values, folder_id: folderId }, rows, versions, {
       linkedLore: new Map(names.linkedLore).set(entry.id, itself),
       wasPublic: wasPublic || isEffectivelyPublic(base),
@@ -365,8 +398,7 @@ export default function LoreEditor(props: LoreEditorProps) {
     }
 
     // Closing gives the focus back. Nothing can be arranged while it's saving.
-    arrangeMenuRef.current?.hidePopover();
-    addMenuRef.current?.hidePopover();
+    form.querySelectorAll<HTMLElement>(".field-menu:popover-open").forEach((menu) => menu.hidePopover());
     save(getChanges, base);
   }
 
@@ -441,7 +473,7 @@ export default function LoreEditor(props: LoreEditorProps) {
         className="lore-details lore-editor"
         noValidate
         aria-label="Entry"
-        onInput={(event) => event.target instanceof HTMLTextAreaElement && editing.markTyped()}
+        onInput={(event) => handleInput(event.target)}
         onSubmit={handleSubmit}
       >
         <div className="lore-bar">
@@ -510,6 +542,7 @@ export default function LoreEditor(props: LoreEditorProps) {
               <p>
                 This entry was changed somewhere else while you were writing, maybe in another tab. Nothing has been
                 saved over it, and your words are still here.
+                {hasNewlyHidden && " What was hidden there is marked “Only me” here now, too."}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-4">
                 <button type="button" className="btn btn-ghost" onClick={handleSaveMine}>
@@ -623,6 +656,7 @@ export default function LoreEditor(props: LoreEditorProps) {
                       shouldFocus={field.id === newFieldId}
                       isUnderDivider={row.length === 1 && rows[rowIndex - 1]?.at(-1)?.type === "divider"}
                       names={names}
+                      lastDate={lastDate ? formatStoryDate(lastDate) : ""}
                       onChange={editing.change}
                       onReplace={editing.replace}
                       onRemove={editing.remove}
@@ -704,6 +738,7 @@ export default function LoreEditor(props: LoreEditorProps) {
             isRtl={isRtl}
             onArrange={editing.arrange}
             onAdjust={editing.adjust}
+            onHide={handleHide}
             onInsert={openAddMenu}
             onClosed={() => setArranged((current) => (current?.id === arranged.id ? null : current))}
           />

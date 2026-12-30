@@ -33,14 +33,14 @@ export function toLoreFormValues(entry: LoreDetails, rows: StoredRow[]): LoreVal
   };
 }
 
-// The entry was changed in the sidebar while its form is open, which can bring along what another
-// tab has saved. The form takes over what its writer hasn't touched, a new name always, and a new
-// folder unless the entry is about to move to another project.
+// The entry was changed in the sidebar, or in another tab, while its form is open. What its writer
+// hasn't touched follows, except tags: like the words, they're compared when it's saved.
 export function getFollowedValues(values: LoreValues, before: LoreValues, now: LoreValues): Partial<LoreValues> {
   const names = Object.keys(now) as (keyof LoreValues)[];
   const followed = names.filter((name) => {
-    if (now[name] === before[name]) return false;
+    if (now[name] === before[name] || name === "tagsText") return false;
     if (name === "title") return true;
+    // The new folder is one of the old project
     return name === "folder_id" ? values.project_id === before.project_id : values[name] === before[name];
   });
 

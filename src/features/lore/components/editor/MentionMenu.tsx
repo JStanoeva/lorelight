@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import Icon from "../../../../shared/components/Icon.tsx";
 import WriterText from "../../../../shared/components/WriterText.tsx";
+import { ignoreSecondPress } from "../../../../shared/utils/ignoreSecondPress.ts";
 import type { LinkedLore } from "../../services/loreService.ts";
 import { getCategory } from "../../utils/getCategory.ts";
 import type { MentionQuery } from "../../utils/mentionQuery.ts";
@@ -17,24 +18,6 @@ interface MentionMenuProps {
   index: number;
   isInTable: boolean;
   onChoose: (lore: LinkedLore) => void;
-}
-
-// The list closes with the first press of a double click. The second one would land on what stood under it.
-function ignoreSecondPress() {
-  const presses = new AbortController();
-
-  function handlePress(event: MouseEvent) {
-    if (event.detail < 2) {
-      presses.abort();
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  for (const name of ["mousedown", "click", "dblclick"] as const) {
-    document.addEventListener(name, handlePress, { capture: true, signal: presses.signal });
-  }
 }
 
 // The entries whose name fits what was typed after an @. The cursor stays in the text all the time.

@@ -5,6 +5,7 @@ import { withHiddenFields } from "./loreBody.ts";
 import type { EntryWords } from "./loreBody.ts";
 import { isObject, readList, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
+import { formatStoryDate, readStoryDate } from "./storyDate.ts";
 
 // A field while it's written is the stored JSON itself. So whatever the editor can't change, or
 // doesn't know, is saved again just as it came.
@@ -72,6 +73,20 @@ export function getStoredTags(entry: WholeEntry, rows: StoredRow[]) {
   return hiddenTags ? readList(hiddenTags.tags).map(readText).filter(Boolean) : entry.tags;
 }
 
+// What was open `before` and is hidden `now`, for words that are about to be saved over a newer version
+export function getNewlyHidden(before: StoredRow[], now: StoredRow[]) {
+  const fields = now.flat();
+  const hidden = fields.filter(isHiddenField);
+  // The half of a field, or one with another date, has a new id. Then everything that's gone counts.
+  const hasNewOnes = hidden.some(({ id, type }) => type !== "tags" && !before.flat().some((field) => field.id === id));
+
+  return before.flat().filter((field) => {
+    if (isHiddenField(field)) return false;
+    if (field.type === "tags") return hidden.some(({ type }) => type === "tags");
+    return hidden.some(({ id }) => id === field.id) || (hasNewOnes && !fields.some(({ id }) => id === field.id));
+  });
+}
+
 // Nothing but empty paragraphs, lists and cells. Anything unknown counts as something, and so does a
 // mention.
 export function isEmptyContent(node: unknown): boolean {
@@ -94,7 +109,10 @@ function isEmptyField(field: StoredField, tags: string[]) {
       return isWithout("value", "credit");
     // Without a value it stays, so that somebody can outline first and write later
     case "detail":
+    case "number":
       return isWithout("label", "value");
+    case "date":
+      return isWithout("label", "value") && !isObject(field.date);
     case "image":
       return isWithout("url", "alt", "caption");
     case "link":
@@ -138,6 +156,11 @@ function cleanField(field: StoredField, tags: string[]): StoredField {
   }
   if (TEXT_TYPES.includes(field.type)) {
     cleaned.content = cleanContent(field.content);
+  }
+  // Readers get the date itself, and the search and the database read its words
+  const date = field.type === "date" && readStoryDate(field.date);
+  if (date) {
+    cleaned.value = formatStoryDate(date);
   }
   if (field.type === "tags") {
     delete cleaned.tags;

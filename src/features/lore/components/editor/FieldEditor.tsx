@@ -5,7 +5,8 @@ import InlineText from "../../../../shared/components/InlineText.tsx";
 import { cleanText } from "../../../../shared/utils/cleanText.ts";
 import { countCharacters, isHttpUrl } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
-import { divideField } from "../../utils/arrangeFields.ts";
+import { HiddenFieldContext } from "../../context/HiddenFieldContext.ts";
+import { divideField, withKeys } from "../../utils/arrangeFields.ts";
 import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import type { LoreNames } from "../../hooks/useLoreNames.ts";
 import type { FieldResize, WordSource } from "../../utils/fieldHistory.ts";
@@ -19,11 +20,15 @@ import type { JsonObject } from "../../utils/readJson.ts";
 import { readLoreId } from "../../utils/richText.ts";
 import { createField, isEmptyContent, isHiddenField } from "../../utils/storedFields.ts";
 import type { StoredField } from "../../utils/storedFields.ts";
+import { formatStoryDate, toStoredDate } from "../../utils/storyDate.ts";
+import type { StoryDate } from "../../utils/storyDate.ts";
 import type { TextEditors } from "../../utils/textEditors.ts";
+import { isNumber } from "../../utils/valueType.ts";
 import FieldSymbol from "../body/FieldSymbol.tsx";
 import LoreFieldView from "../body/LoreFieldView.tsx";
 import LoreLink from "../body/LoreLink.tsx";
 import OnlyMeLabel from "../body/OnlyMeLabel.tsx";
+import DateField from "./DateField.tsx";
 import FieldGrip from "./FieldGrip.tsx";
 import FieldPicture from "./FieldPicture.tsx";
 import OlderNames from "./OlderNames.tsx";
@@ -54,6 +59,11 @@ export interface ArrangedField {
   text: TextTools | null;
 }
 
+interface LineOptions {
+  isOneLine?: boolean;
+  isNumeric?: boolean;
+}
+
 interface FieldEditorProps {
   field: StoredField;
   editors: TextEditors;
@@ -67,8 +77,10 @@ interface FieldEditorProps {
   shouldFocus: boolean;
   isUnderDivider: boolean;
   names: LoreNames;
+  // The words of the entry's last date
+  lastDate: string;
   onChange: (id: string, changes: JsonObject, source?: WordSource) => void;
-  // With other words, chosen with a button below them
+  // With other words or another date, chosen with a button
   onReplace: (id: string, field: StoredField, label: string) => void;
   onRemove: (id: string, name: string, button: Element) => void;
   // Opens its menu. null closes it.
@@ -87,13 +99,15 @@ interface FieldEditorProps {
 // it. memo: writing in one field doesn't draw the others again.
 export default memo(function FieldEditor(props: FieldEditorProps) {
   const { field, isMenuOpen, isDragged, isLocked, shouldFocus, names, onRemove, onArrange, onReplace, children } = props;
+  const isHidden = isHiddenField(field);
+  const isDate = field.type === "date";
   const toolsRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<TextTools>(null);
   const anchorName = `--field-${useId()}`;
   const name = getFieldName(field);
   const { rowAlign, textAlign } = readFieldLayout(field);
-  const olderNames = names.keepsNames && !isHiddenField(field) ? getOlderNames(field, names.linkedLore) : [];
+  const olderNames = names.keepsNames && !isHidden ? getOlderNames(field, names.linkedLore) : [];
 
   function takeNewNames() {
     const [[renamed]] = placeNames([[field]], names.linkedLore, true);
@@ -104,18 +118,19 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
     onArrange(isMenuOpen ? null : { id: field.id, anchorName, source, text: textRef.current });
   }
 
-  // A new field is ready to write: a picture is chosen first, and a suggested detail, which has its
-  // name, goes on with its value. A text takes the focus itself, and a divider only has its dots.
+  // A new field is ready to write: at its button, or its first empty line. A date gets its name
+  // before its day, a text takes the focus itself, and a divider only has its dots.
   useEffect(() => {
     const content = contentRef.current;
     if (shouldFocus && content && !content.contains(document.activeElement)) {
       const lines = [...content.querySelectorAll("textarea")];
-      const target = content.querySelector("button") ?? lines.find((line) => !line.value) ?? lines.at(-1);
+      const button = isDate ? null : content.querySelector("button");
+      const target = button ?? lines.find((line) => !line.value) ?? lines.at(-1);
       if (target || !content.querySelector("[contenteditable]")) {
         (target ?? toolsRef.current?.querySelector<HTMLElement>(".field-grip"))?.focus();
       }
     }
-  }, [shouldFocus]);
+  }, [shouldFocus, isDate]);
 
   // Ctrl+Z can draw a field anew while its menu is open, and that menu belongs to the old one
   const closeMenu = useEffectEvent(() => {
@@ -157,8 +172,10 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
           <Icon name="close" size={17} />
         </button>
       </div>
-      {isHiddenField(field) && <OnlyMeLabel />}
-      <div ref={contentRef}>{children || renderContent(props, textRef)}</div>
+      {isHidden && <OnlyMeLabel />}
+      <div ref={contentRef}>
+        <HiddenFieldContext value={isHidden}>{children || renderContent(props, textRef)}</HiddenFieldContext>
+      </div>
       {olderNames.length > 0 && <OlderNames names={olderNames} isLocked={isLocked} onReplace={takeNewNames} />}
     </div>
   );
@@ -166,24 +183,33 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
 
 function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
   const { field, editors, share, isRtl, isLocked, shouldFocus, isUnderDivider, names } = props;
-  const { onChange, onChoose, onResize, onEditLink, onInsert } = props;
+  const { lastDate, onChange, onReplace, onChoose, onResize, onEditLink, onInsert } = props;
 
   // One line of a field, written straight into its JSON
-  function renderLine(key: string, placeholder: string, limit: number, className = "", isOneLine = true) {
+  function renderLine(key: string, placeholder: string, limit: number, className = "", options: LineOptions = {}) {
+    const { isOneLine = true, isNumeric = false } = options;
     const value = readText(field[key]);
-    const isTooLong = countCharacters(cleanText(value)) > limit;
+    // Nothing is cut off: a long pasted text stays until its writer has shortened it
+    let error;
+    if (countCharacters(cleanText(value)) > limit) {
+      error = `This can be at most ${limit.toLocaleString("en-US")} characters.`;
+    } else if (isNumeric && !isNumber(value)) {
+      error = "Enter a number, like 27 or 12.5. For words, change its type to Text.";
+    }
 
     return (
       <InlineText
         className={className}
-        label={key === "value" && field.type === "detail" ? readText(field.label) || placeholder : placeholder}
+        label={key === "value" && field.type !== "quote" ? readText(field.label) || placeholder : placeholder}
         placeholder={placeholder}
         value={value}
         limit={limit}
         isOneLine={isOneLine}
+        inputMode={isNumeric ? "decimal" : undefined}
+        // As on the page: a number reads from left to right in Arabic lore too
+        dir={isNumeric ? "auto" : undefined}
         readOnly={isLocked}
-        // Nothing is cut off: a long pasted text stays until its writer has shortened it
-        error={isTooLong ? `This can be at most ${limit.toLocaleString("en-US")} characters.` : undefined}
+        error={error}
         onChange={({ target, nativeEvent }) => {
           const source = nativeEvent instanceof InputEvent ? WORD_SOURCES[nativeEvent.inputType] : undefined;
           onChange(field.id, { [key]: target.value }, source);
@@ -218,6 +244,13 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
     );
   }
 
+  // With an id of its own, so Ctrl+Z brings the last date back
+  function chooseDate(day: StoryDate | null) {
+    const value = day ? formatStoryDate(day) : undefined;
+    const newField = withKeys({ ...field, id: crypto.randomUUID() }, { value, date: day ? toStoredDate(day) : undefined });
+    onReplace(field.id, newField, value ?? "No date");
+  }
+
   switch (field.type) {
     case "text":
       return renderText("Text", "Write something…");
@@ -245,16 +278,31 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
     case "quote":
       return (
         <div className="lore-quote" dir={getTextAttributes(readText(field.value)).dir}>
-          {renderLine("value", "Quotation", LORE_CHARACTERS_MAX, "lore-quote-words", false)}
+          {renderLine("value", "Quotation", LORE_CHARACTERS_MAX, "lore-quote-words", { isOneLine: false })}
           {renderLine("credit", "Source (optional)", LINE_MAX, "lore-quote-source")}
         </div>
       );
 
     case "detail":
+    case "number":
+    case "date":
       return (
         <div className="lore-detail">
           <div>{renderLine("label", "Field name", NAME_MAX, "lore-detail-name")}</div>
-          <div>{renderLine("value", "Value", LINE_MAX, "", false)}</div>
+          <div>
+            {field.type === "detail" && renderLine("value", "Value", LINE_MAX, "", { isOneLine: false })}
+            {field.type === "number" && renderLine("value", "Number", LINE_MAX, "", { isNumeric: true })}
+            {field.type === "date" && (
+              <DateField
+                name={readText(field.label).trim() || "Date"}
+                value={readText(field.value)}
+                date={field.date}
+                lastDate={lastDate}
+                isLocked={isLocked}
+                onChoose={chooseDate}
+              />
+            )}
+          </div>
         </div>
       );
 

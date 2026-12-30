@@ -2,7 +2,7 @@ import { FIELD_KINDS } from "../constants/fieldKinds.ts";
 import { isObject, readList, readText } from "./readJson.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 
-const HAS_NAME = ["detail", "link"];
+const HAS_NAME = ["detail", "number", "date", "link"];
 
 // "text", or "detail Age"
 export function getFieldKind(field: StoredField) {

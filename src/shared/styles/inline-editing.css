@@ -18,7 +18,9 @@
     outline: none;
     field-sizing: content;
     line-height: inherit;
-    text-align: inherit;
+    /* Like the text around it, also when its own words run the other way */
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
     text-wrap: inherit;
     overflow-wrap: anywhere;
     caret-color: var(--color-accent);

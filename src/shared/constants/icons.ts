@@ -101,6 +101,10 @@ export const ICONS = {
   alignBottom: { path: "M3 20h18 M6 4h4v12H6z M14 10h4v6h-4z" },
   // Formatting a text
   heading: { path: "M5 4v16 M19 4v16 M5 12h14" },
+  number: { path: "M10 3L6 21 M18 3l-4 18 M4 9h17 M3 15h17" },
+  calendar: {
+    path: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2z M3 10h18 M8 3v4 M16 3v4 M8 14h2 M14 14h2 M8 17h2",
+  },
   numbers: { path: "M9 5h12 M9 12h12 M9 19h12 M2 4l2-1v5 M2 13q3-3 3 0l-3 4h3" },
   clear: { path: "M5 4h14 M13 4l-4 16 M5 20h8 M16 14l6 6 M22 14l-6 6" },
   nothing: { path: "M5 19L19 5" },

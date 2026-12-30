@@ -71,7 +71,7 @@
     color: var(--color-accent);
   }
 
-  .field-editor[data-type="detail"] :is(.field-grip, .field-remove) {
+  .field-editor:is([data-type="detail"], [data-type="number"], [data-type="date"]) :is(.field-grip, .field-remove) {
     top: 0.3125rem;
   }
 
@@ -165,6 +165,18 @@
     margin-bottom: 0.375rem;
     padding: 0.125rem 0.375rem 0.4375rem;
     border-bottom: 1px solid var(--color-line);
+  }
+
+  .field-menu-options button[aria-pressed="true"] {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  .field-menu-problem:not(:empty) {
+    margin: 0 0.625rem 0.5rem;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+    color: var(--color-danger);
   }
 
   .is-arranging .field-menu-options svg:last-child:not(:first-child) {
