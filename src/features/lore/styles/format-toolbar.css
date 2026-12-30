@@ -1,0 +1,200 @@
+/* The buttons above selected words, and the rows of choices they share with the menu of a field */
+@layer components {
+  .format-toolbar {
+    /* The colour of the field around it isn't the colour of the words */
+    --tint: initial;
+    position: fixed;
+    inset: auto;
+    width: min(23.375rem, 100% - 0.875rem);
+    margin: 0;
+    padding: 0.25rem;
+    overflow: visible;
+    border: 1px solid var(--color-line);
+    border-radius: 0.625rem;
+    background: var(--color-panel);
+    box-shadow: 0 4px 20px rgb(33 18 38 / 0.13);
+    color: var(--color-text);
+  }
+
+  /* While the mouse still selects, it would be in the way */
+  .text-editor > :active + .format-toolbar {
+    visibility: hidden !important;
+  }
+
+  .format-buttons,
+  .choice-row {
+    display: flex;
+    gap: 0.125rem;
+  }
+
+  .format-toolbar .choice-row {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  :is(.format-buttons, .choice-row) button {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-width: 0;
+    min-height: 1.9375rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .format-buttons button {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .is-arranging .choice-row button {
+    min-height: 2.25rem;
+  }
+
+  :is(.format-buttons, .choice-row) button:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+
+  :is(.format-buttons, .choice-row) button:is([aria-pressed="true"], [aria-expanded="true"]) {
+    background: var(--color-wash);
+    color: var(--color-accent);
+  }
+
+  /* In forced colours a background says nothing */
+  :is(.format-buttons, .choice-row) button[aria-pressed="true"] {
+    outline: 1px solid transparent;
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+
+  :is(.format-buttons, .choice-row) button:focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
+
+  /* The headings show their own size a little */
+  .choice-row button:not(:has(svg, span)):not(:first-child) {
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 700;
+  }
+
+  .format-ink::after {
+    content: "";
+    display: block;
+    width: 1.125rem;
+    height: 0.25rem;
+    margin-top: 0.0625rem;
+  }
+
+  .tone-dot {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+  }
+
+  .format-ink::after,
+  .tone-dot {
+    --ring: 30%;
+    background: var(--tint, var(--color-tone-rose));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) var(--ring), transparent);
+    forced-color-adjust: none;
+  }
+
+  /* One of the two is hardly seen without it, in light and in dark */
+  .format-ink:is([data-tone="white"], [data-tone="black"])::after,
+  .tone-dot:is([data-tone="white"], [data-tone="black"]) {
+    --ring: 70%;
+  }
+
+  [aria-pressed="true"] > .tone-dot {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .choice-row .lore-symbol {
+    color: inherit;
+    stroke: none;
+  }
+
+  /* Three sliders */
+  .spacing-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--color-line);
+    padding-bottom: 0.25rem;
+  }
+
+  .spacing-head button {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.375rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.375rem;
+    outline-offset: -2px;
+    font-weight: 600;
+  }
+
+  .spacing-head button + button {
+    font-size: 0.8125rem;
+    color: var(--color-accent);
+  }
+
+  .spacing-head button[aria-disabled="true"] {
+    color: var(--color-muted);
+    opacity: 0.6;
+  }
+
+  .spacing-head button:not([aria-disabled="true"]):hover {
+    background: var(--color-wash);
+  }
+
+  .spacing-panel label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 0.5rem 0.5rem 0.125rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+
+  .spacing-panel label span {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .spacing-panel input {
+    width: 100%;
+    height: 1.75rem;
+    margin: 0;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  @media (width <= 26.25rem) {
+    .format-buttons {
+      gap: 0;
+    }
+
+    :is(.format-buttons, .format-toolbar .choice-row) button {
+      min-height: 2.25rem;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .field-menu.is-beside {
+      width: min(20.125rem, 100vw - 2.25rem);
+    }
+
+    :is(.format-buttons, .choice-row) button {
+      min-height: 2.5rem;
+    }
+  }
+}

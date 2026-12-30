@@ -18,3 +18,15 @@ export const FIELD_KINDS: FieldKind[] = [
   { type: "divider", label: "Divider", icon: "divider" },
   { type: "tags", label: "Tags", icon: "tag" },
 ];
+
+// Which kinds have a colour, and what it's for
+export const TONE_LABELS: Record<string, string> = {
+  highlight: "Colour",
+  spoiler: "Spoiler title colour",
+  quote: "Quote border colour",
+  divider: "Colour",
+};
+export const WITH_SYMBOL = ["highlight", "divider"];
+// Several lines with the toolbar above selected words, and with a spacing of their own
+export const WITH_RICH_TEXT = ["text", "highlight", "spoiler"];
+export const WITH_TEXT_ALIGN = [...WITH_RICH_TEXT, "quote", "detail"];

@@ -2,17 +2,17 @@ import type { Node, ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { Extension, getSchema, InputRule } from "@tiptap/react";
-import type { JSONContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { Extension, getSchema } from "@tiptap/react";
+import type { Editor, JSONContent } from "@tiptap/react";
 import { isBlank } from "../../../shared/utils/cleanText.ts";
-import { isSafeLink } from "../../../shared/utils/isSafeLink.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { WordSource } from "./fieldHistory.ts";
+import { LIST_TYPES } from "./formatText.ts";
 import { isObject, readList } from "./readJson.ts";
-import { DEEPEST_LIST } from "./richText.ts";
-
-const LIST_TYPES = ["bulletList", "orderedList"];
+import { DEEPEST_LIST, readTextAlign } from "./richText.ts";
+import { getTextFormats } from "./textFormats.ts";
+import { getBlockSpacing } from "./textSpacing.ts";
+import type { TextSpacing } from "./textSpacing.ts";
 
 // A paragraph that wasn't changed is still the same object, so it isn't read again
 const attributesByBlock = new WeakMap<Node, ReturnType<typeof getTextAttributes>>();
@@ -28,21 +28,39 @@ function getBlockAttributes(block: Node) {
   return attributes;
 }
 
-// Like RichText on the reading page: each paragraph and list has the direction of its own words.
-// They're only drawn, never saved.
-function getDecorations(doc: Node) {
-  const decorations: Decoration[] = [];
+// Like RichText on the reading page: each paragraph and list has the direction of its own words, and
+// the spacing of the field. All of it is only drawn, never saved.
+function getDrawnAttributes(node: Node, spacing: TextSpacing) {
+  const attributes: Record<string, string> = {};
+  const isList = LIST_TYPES.includes(node.type.name);
 
-  doc.descendants((node, position) => {
-    if (!node.isTextblock && !LIST_TYPES.includes(node.type.name)) {
-      return !node.isLeaf;
-    }
+  // A list's sign stands where the first line of its item does
+  const firstLine = node.type.name === "listItem" ? node.firstChild : null;
+  const itemAlign = firstLine?.type.name === "paragraph" ? readTextAlign(firstLine.attrs.textAlign) : undefined;
+  if (itemAlign) attributes["data-text-align"] = itemAlign;
 
+  if (isList || node.isTextblock) {
     const { dir, lang, "data-script": script } = getBlockAttributes(node);
-    const attributes: Record<string, string> = {};
     if (dir) attributes.dir = dir;
     if (node.isTextblock && lang) attributes.lang = lang;
     if (node.isTextblock && script) attributes["data-script"] = script;
+  }
+
+  if (node.isTextblock) {
+    const { letterSpacing, lineHeight } = getBlockSpacing(node.textContent, spacing);
+    const styles = [letterSpacing && `letter-spacing: ${letterSpacing}`, lineHeight && `line-height: ${lineHeight}`];
+    const style = styles.filter(Boolean).join("; ");
+    if (style) attributes.style = style;
+  }
+
+  return attributes;
+}
+
+function getDecorations(doc: Node, spacing: TextSpacing) {
+  const decorations: Decoration[] = [];
+
+  doc.descendants((node, position) => {
+    const attributes = getDrawnAttributes(node, spacing);
     if (Object.keys(attributes).length > 0) {
       decorations.push(Decoration.node(position, position + node.nodeSize, attributes));
     }
@@ -55,22 +73,32 @@ function getDecorations(doc: Node) {
     decorations.push(Decoration.node(0, first.nodeSize, { class: "is-empty" }));
   }
 
-  return DecorationSet.create(doc, decorations);
+  return { spacing, decorations: DecorationSet.create(doc, decorations) };
 }
 
-const TextDirections = Extension.create({
-  name: "textDirections",
+const SPACING = "textSpacing";
+
+// The sliders of the field's menu change how its text is drawn, but not the text
+export function drawSpacing(editor: Editor, spacing: TextSpacing) {
+  editor.view.dispatch(editor.state.tr.setMeta(SPACING, spacing));
+}
+
+const TextLines = Extension.create({
+  name: "textLines",
   addProseMirrorPlugins() {
-    const key = new PluginKey<DecorationSet>("textDirections");
+    const key = new PluginKey<ReturnType<typeof getDecorations>>("textLines");
 
     return [
       new Plugin({
         key,
         state: {
-          init: (_config, state) => getDecorations(state.doc),
-          apply: (transaction, current) => (transaction.docChanged ? getDecorations(transaction.doc) : current),
+          init: (_config, state) => getDecorations(state.doc, {}),
+          apply: (transaction, current) => {
+            const spacing: TextSpacing | undefined = transaction.getMeta(SPACING);
+            return spacing || transaction.docChanged ? getDecorations(transaction.doc, spacing ?? current.spacing) : current;
+          },
         },
-        props: { decorations: (state) => key.getState(state) },
+        props: { decorations: (state) => key.getState(state)?.decorations },
       }),
     ];
   },
@@ -127,49 +155,38 @@ const TabLeaves = Extension.create({
   },
 });
 
-// Typed without a protocol, "example.com" gets its https:// from the editor. Everything the browser
-// takes for a complete address has to be a safe one.
-export function isAllowedAddress(address: string) {
-  return URL.canParse(address) ? isSafeLink(address) : /^[^/\\#?\s]\S*\.\S/.test(address);
-}
+// Enter on a button of the toolbar or in a dialog gives the focus back to the text. While that key is
+// still held down, it doesn't replace the selected words.
+const EnterBegins = Extension.create({
+  name: "enterBegins",
+  addProseMirrorPlugins() {
+    let hasBegun = false;
 
-// "1204. The siege begins" starts with a year, so only a short number begins a list
-const LoreKit = StarterKit.extend({
-  addExtensions() {
-    const extensions = this.parent?.() ?? [];
-    return extensions.map((extension) =>
-      extension.name === "orderedList"
-        ? extension.extend({
-            addInputRules() {
-              const rules: InputRule[] = this.parent?.() ?? [];
-              return rules.map(({ handler }) => new InputRule({ find: /^(\d{1,2})\.\s$/, handler }));
+    return [
+      new Plugin({
+        props: {
+          handleDOMEvents: {
+            focus: () => {
+              hasBegun = false;
+              return false;
             },
-          })
-        : extension,
-    );
+            keydown: (_view, event) => {
+              if (event.key !== "Enter") return false;
+              hasBegun ||= !event.repeat;
+              if (!hasBegun) event.preventDefault();
+              return !hasBegun;
+            },
+          },
+        },
+      }),
+    ];
   },
 });
 
-export const TEXT_EXTENSIONS = [
-  LoreKit.configure({
-    blockquote: false,
-    code: false,
-    codeBlock: false,
-    heading: false,
-    horizontalRule: false,
-    trailingNode: false,
-    link: {
-      openOnClick: false,
-      defaultProtocol: "https",
-      // The reading page decides how a link opens, so only its address is saved
-      HTMLAttributes: { target: null, rel: null, class: null },
-      isAllowedUri: isAllowedAddress,
-    },
-  }),
-  TextDirections,
-  ListDepthLimit,
-  TabLeaves,
-];
+const TOOLS = [TextLines, ListDepthLimit, TabLeaves, EnterBegins];
+export const TEXT_EXTENSIONS = [...getTextFormats(true), ...TOOLS];
+// Highlights and spoilers have no headings of their own
+export const NOTE_EXTENSIONS = [...getTextFormats(false), ...TOOLS];
 
 const schema = getSchema(TEXT_EXTENSIONS);
 
@@ -206,6 +223,20 @@ export function canEditText(content: unknown) {
   } catch {
     return false;
   }
+}
+
+// The text as it's stored. Tiptap writes down what a paragraph or a link doesn't have, too.
+export function toContent({ type, attrs, content, ...node }: JSONContent): JSONContent {
+  const known = Object.entries(attrs ?? {}).filter(([, value]) => value !== null);
+  const marks = node.marks?.map((mark) => toContent(mark));
+
+  return {
+    type,
+    ...(known.length > 0 && { attrs: Object.fromEntries(known) }),
+    ...(content && { content: content.map(toContent) }),
+    ...node,
+    ...(marks && { marks }),
+  } as JSONContent;
 }
 
 // Tiptap marks what comes from its own Ctrl+Z and Ctrl+Y
@@ -250,5 +281,21 @@ export function splitAtCursor({ doc, selection }: Pick<EditorState, "doc" | "sel
     return null;
   }
 
-  return [head.toJSON(), tail.toJSON()] as [JSONContent, JSONContent];
+  return [toContent(head.toJSON()), toContent(tail.toJSON())] as const;
+}
+
+// "---" typed on a line of its own (an iPhone makes "—-" of it) becomes a divider. Gives the text
+// before and after that line; undefined where there are no words. `before`: the text until then.
+export function splitAtDivider({ doc, selection }: Pick<EditorState, "doc" | "selection">, before: Node) {
+  const { $from, empty } = selection;
+  const isTyped = empty && doc.content.size > before.content.size && $from.parentOffset === $from.parent.content.size;
+  if (!isTyped || $from.depth !== 1 || !/^(---|—-)$/.test($from.parent.textContent)) {
+    return null;
+  }
+
+  const getPart = (part: Node, edge: "first" | "last") => {
+    const kept = withoutEmptyEdge(part, edge);
+    return kept && !isBlank(kept.textContent) ? toContent(kept.toJSON()) : undefined;
+  };
+  return { head: getPart(doc.cut(0, $from.before()), "last"), tail: getPart(doc.cut($from.after()), "first") };
 }

@@ -1,4 +1,5 @@
-import { isObject, readNumber } from "./readJson.ts";
+import { isBlank } from "../../../shared/utils/cleanText.ts";
+import { isObject, readNumber, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
 import { getPictureWidth, PICTURE_WIDTH_MIN } from "./rowLayout.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
@@ -18,8 +19,10 @@ export type InsertPoint =
   | { at: "end" }
   // Under the row of this field
   | { at: "below"; id: string }
-  // Between the two halves of this text
-  | { at: "cursor"; id: string; halves: [StoredField, StoredField] };
+  // Between the two halves of this text, or in its place and before what follows
+  | { at: "cursor"; id: string; halves: FieldHalves };
+
+export type FieldHalves = [StoredField | null, StoredField];
 
 function findRow(rows: StoredRow[], id: string) {
   return rows.findIndex((row) => row.some((field) => field.id === id));
@@ -37,7 +40,7 @@ function changeField(rows: StoredRow[], id: string, change: (field: StoredField)
 }
 
 // undefined takes a key away
-function withKeys(field: StoredField, changes: JsonObject): StoredField {
+export function withKeys(field: StoredField, changes: JsonObject): StoredField {
   const entries = Object.entries({ ...field, ...changes }).filter(([, value]) => value !== undefined);
   return { ...Object.fromEntries(entries), id: field.id, type: field.type };
 }
@@ -185,8 +188,11 @@ export function insertField(rows: StoredRow[], field: StoredField, point: Insert
     if (index !== -1 && point.at === "cursor") {
       const [head, tail] = point.halves;
       // The row's widths can be newer than the halves
-      const split = changeField(rows, point.id, ({ cell }) => withKeys(head, { cell }));
-      return split.toSpliced(index + 1, 0, [field], [withoutCell(tail)]);
+      const split = head
+        ? changeField(rows, point.id, ({ cell }) => withKeys(head, { cell }))
+        : removeField(rows, point.id);
+      const next = split.length < rows.length ? index : index + 1;
+      return split.toSpliced(next, 0, [field], [withoutCell(tail)]);
     }
   }
 
@@ -210,11 +216,37 @@ export function duplicateField(rows: StoredRow[], id: string, copyId: string) {
 
 // The two halves of a text that something is put between. New ids, because the editor of a text
 // reads it only once.
-export function splitField(field: StoredField, [head, tail]: [unknown, unknown]): [StoredField, StoredField] {
+export function splitField(field: StoredField, [head, tail]: readonly [unknown, unknown]): [StoredField, StoredField] {
   return [
     { ...field, id: crypto.randomUUID(), content: head },
     withKeys({ ...field, id: crypto.randomUUID(), content: tail }, { label: undefined }),
   ];
+}
+
+// The same around a divider. With nothing after it, writing goes on in a plain text. The title of a
+// spoiler stays with its first words, or alone when there are none.
+export function divideField(field: StoredField, { head, tail }: { head?: unknown; tail?: unknown }): FieldHalves {
+  const [first, second] = splitField(field, [head, tail]);
+  if (tail) {
+    return head ? [first, second] : [null, withKeys(second, { label: field.label })];
+  }
+
+  const next = withKeys({ ...second, type: "text" }, { tone: undefined, mark: undefined });
+  return [head || !isBlank(readText(field.label)) ? withKeys(first, {}) : null, next];
+}
+
+// Another field in its place
+export function replaceField(rows: StoredRow[], id: string, field: StoredField) {
+  return changeField(rows, id, () => field);
+}
+
+// Looks
+
+// undefined: as fields of its kind usually look
+export function styleField(rows: StoredRow[], id: string, styles: JsonObject) {
+  const field = rows.flat().find((item) => item.id === id);
+  const isChanged = field && Object.entries(styles).some(([key, value]) => field[key] !== value);
+  return isChanged ? changeField(rows, id, (item) => withKeys(item, styles)) : rows;
 }
 
 // Sizes

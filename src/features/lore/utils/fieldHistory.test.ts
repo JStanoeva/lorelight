@@ -152,6 +152,23 @@ describe("changeFields", () => {
     expect(run(state, undo, undo).rows[0][0]).toEqual({ id: "p", type: "image" });
   });
 
+  it("takes back a colour without the words that were written since", () => {
+    const state = run(start(), { type: "style", id: "a", styles: { tone: "rose" } }, write("a", "written after"), undo);
+    expect(state.rows[0][0]).toEqual(text("a", "written after"));
+    expect(run(state, redo).rows[0][0]).toEqual({ ...text("a", "written after"), tone: "rose" });
+  });
+
+  it("counts one slider as one step, and every choice as its own", () => {
+    const style = (styles: object, gesture?: string): FieldAction => ({ type: "style", id: "a", styles, gesture });
+    const lines = (value: number) => style({ spacing: { lines: value } }, "1 lines");
+    const state = run(start(), lines(1.7), lines(1.8), style({ tone: "rose" }), style({ tone: "blue" }));
+
+    expect(state.past).toHaveLength(3);
+    expect(run(state, undo).rows[0][0].tone).toBe("rose");
+    expect(run(state, undo, undo).rows[0][0]).toEqual({ ...text("a"), spacing: { lines: 1.8 } });
+    expect(run(state, undo, undo, undo).rows).toEqual(start().rows);
+  });
+
   it("knows whether the last thing was a step or words", () => {
     const moved = run(start(), write("a", "x"), { type: "move", id: "a", step: "down" });
     expect(moved.hasTyped).toBe(false);

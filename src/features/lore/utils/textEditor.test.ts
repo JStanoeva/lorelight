@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { TextSelection } from "@tiptap/pm/state";
+import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { getSchema } from "@tiptap/react";
-import { canEditText, isAllowedAddress, splitAtCursor, TEXT_EXTENSIONS } from "./textEditor.ts";
+import { canEditText, splitAtCursor, splitAtDivider, TEXT_EXTENSIONS, toContent } from "./textEditor.ts";
 
 const paragraph = { type: "paragraph", content: [{ type: "text", text: "It rings." }] };
 
@@ -12,6 +12,16 @@ describe("canEditText", () => {
 
     expect(canEditText(undefined)).toBe(true);
     expect(canEditText({ type: "doc", content: [paragraph, { type: "paragraph", content: [bold] }, list] })).toBe(true);
+  });
+
+  it("knows headings, colours, links and alignments", () => {
+    const marks = [
+      { type: "link", attrs: { href: "https://example.com" } },
+      { type: "color", attrs: { name: "rose" } },
+    ];
+    const heading = { type: "heading", attrs: { level: 3, textAlign: "right" }, content: [{ type: "text", text: "Bell", marks }] };
+
+    expect(canEditText({ type: "doc", content: [heading, { ...paragraph, attrs: { textAlign: "center" } }] })).toBe(true);
   });
 
   it("doesn't mind empty lists of words, or formats in another order", () => {
@@ -29,21 +39,61 @@ describe("canEditText", () => {
     expect(canEditText({ type: "doc", content: [{ type: "paragraph", content: [mention] }] })).toBe(false);
     expect(canEditText({ type: "doc", content: [{ type: "paragraph", content: [colour] }] })).toBe(false);
     expect(canEditText({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "" }] }] })).toBe(false);
-    expect(canEditText({ type: "doc", content: [{ ...paragraph, attrs: { textAlign: "center" } }] })).toBe(false);
+    expect(canEditText({ type: "doc", content: [{ ...paragraph, attrs: { indent: 2 } }] })).toBe(false);
     expect(canEditText("It rings.")).toBe(false);
   });
 });
 
-describe("isAllowedAddress", () => {
-  it("takes web addresses, with or without their protocol", () => {
-    expect(isAllowedAddress("https://example.com/bell")).toBe(true);
-    expect(isAllowedAddress("example.com/bell")).toBe(true);
+describe("toContent", () => {
+  it("leaves out what a paragraph or a link doesn't have", () => {
+    const link = { type: "text", text: "bell", marks: [{ type: "link", attrs: { href: "https://example.com" } }, { type: "bold" }] };
+    const stored = {
+      type: "doc",
+      content: [
+        { type: "paragraph" },
+        { type: "heading", attrs: { level: 2 }, content: [link] },
+        { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "It rings." }] },
+      ],
+    };
+
+    expect(toContent(getSchema(TEXT_EXTENSIONS).nodeFromJSON(stored).toJSON())).toEqual(stored);
+  });
+});
+
+describe("splitAtDivider", () => {
+  const schema = getSchema(TEXT_EXTENSIONS);
+  const line = (text = "") => ({ type: "paragraph", ...(text && { content: [{ type: "text", text }] }) });
+  const doc = (...content: object[]) => ({ type: "doc", content });
+
+  // Types `typed` at the end of the paragraph that starts at `position`
+  function type(content: object, position: number, typed = "-") {
+    const state = EditorState.create({ doc: schema.nodeFromJSON(content) });
+    const end = state.doc.resolve(position).end();
+    const cursor = state.tr.setSelection(TextSelection.create(state.doc, end));
+    const before = state.apply(cursor);
+    return splitAtDivider(before.apply(before.tr.insertText(typed)), before.doc);
+  }
+
+  it("gives the text before and after a line of three hyphens", () => {
+    expect(type(doc(line("One"), line("--"), line("Two")), 6)).toEqual({ head: doc(line("One")), tail: doc(line("Two")) });
+    expect(type(doc(line("One"), line("—")), 6)).toEqual({ head: doc(line("One")), tail: undefined });
+    expect(type(doc(line("--")), 1)).toEqual({ head: undefined, tail: undefined });
   });
 
-  it("refuses everything else", () => {
-    for (const address of ["javascript:alert(1)", "data:text/html,a", "//example.com", "/lore/1", "", "a b.c"]) {
-      expect(isAllowedAddress(address)).toBe(false);
-    }
+  it("leaves out the empty line around it, but only that one", () => {
+    const content = doc(line("One"), line(), line(), line("--"), line(), line("Two"));
+
+    expect(type(content, 10)).toEqual({ head: doc(line("One"), line()), tail: doc(line("Two")) });
+  });
+
+  it("is null in a line with other words, in a list, and for anything but typing", () => {
+    const list = { type: "bulletList", content: [{ type: "listItem", content: [line("--")] }] };
+
+    expect(type(doc(line("A --")), 1)).toBeNull();
+    expect(type(doc(line("---")), 1)).toBeNull();
+    expect(type(doc(list), 3)).toBeNull();
+    const state = EditorState.create({ doc: schema.nodeFromJSON(doc(line("---"))) });
+    expect(splitAtDivider(state, state.doc)).toBeNull();
   });
 });
 

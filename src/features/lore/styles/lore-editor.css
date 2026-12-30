@@ -171,6 +171,13 @@
     caret-color: var(--color-accent);
   }
 
+  /* A new colour can be seen while its words are still selected. White and black have a background of
+     their own where they need it, and the selection covers that. */
+  .text-editor span[data-tone]:not([data-tone="white"], [data-tone="black"])::selection,
+  .text-editor span[data-tone]:not([data-tone="white"], [data-tone="black"]) ::selection {
+    color: color-mix(in srgb, var(--tint) 85%, var(--color-ink));
+  }
+
   /* Seen only in forced colours */
   .text-editor .rich-text:focus-visible {
     outline: 1px solid transparent;

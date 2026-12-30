@@ -98,6 +98,13 @@ export const ICONS = {
   alignTop: { path: "M3 4h18 M6 8h4v12H6z M14 8h4v6h-4z" },
   alignMiddle: { path: "M3 12h3 M10 12h4 M18 12h3 M6 4h4v16H6z M14 8h4v8h-4z" },
   alignBottom: { path: "M3 20h18 M6 4h4v12H6z M14 10h4v6h-4z" },
+  // Formatting a text
+  heading: { path: "M5 4v16 M19 4v16 M5 12h14" },
+  numbers: { path: "M9 5h12 M9 12h12 M9 19h12 M2 4l2-1v5 M2 13q3-3 3 0l-3 4h3" },
+  clear: { path: "M5 4h14 M13 4l-4 16 M5 20h8 M16 14l6 6 M22 14l-6 6" },
+  nothing: { path: "M5 19L19 5" },
+  alignAuto: { path: "M10 20V4 M15 4v16 M19 4H8a5 5 0 0 0 0 10h2" },
+  spacing: { path: "M5 4v16 M2 7l3-3 3 3 M2 17l3 3 3-3 M11 5h11 M11 12h8 M11 19h11" },
   tag: { path: "M4 3h7l10 10-8 8L3 11V4z M8 8h.1" },
   wand: { path: "M3 18L13 8l3 3L6 21z M10 11l3 3 M5 3v5 M2.5 5.5h5 M19 3v4 M17 5h4 M19 14v6 M16 17h6" },
 } satisfies Record<string, IconShape>;

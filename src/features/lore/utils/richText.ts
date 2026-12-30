@@ -37,6 +37,10 @@ export function readTextAlign(value: unknown): TextAlign | undefined {
   return value === "left" || value === "center" || value === "right" ? value : undefined;
 }
 
+export function readHeadingSize(value: unknown) {
+  return Math.round(readNumber(value, 1, 3) ?? 1) as 1 | 2 | 3;
+}
+
 // Other items, like maps, come later: until then their name is shown
 export function readLoreId(kind: unknown, id: unknown) {
   return kind === "lore" && isValidUuid(id) ? id.toLowerCase() : null;
@@ -105,8 +109,7 @@ function readBlocks(nodes: unknown, listLevel: number): TextBlock[] {
     }
 
     if (node.type === "heading") {
-      const size = Math.round(readNumber(attrs.level, 1, 3) ?? 1) as 1 | 2 | 3;
-      return [{ type: "heading", size, runs: readRuns(node.content), textAlign }];
+      return [{ type: "heading", size: readHeadingSize(attrs.level), runs: readRuns(node.content), textAlign }];
     }
 
     if ((node.type === "bulletList" || node.type === "orderedList") && listLevel < DEEPEST_LIST) {

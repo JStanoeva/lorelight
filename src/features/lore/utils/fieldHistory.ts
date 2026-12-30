@@ -7,7 +7,9 @@ import {
   placeField,
   placePicture,
   removeField,
+  replaceField,
   resizeField,
+  styleField,
 } from "./arrangeFields.ts";
 import type { Destination, FieldStep, InsertPoint, PictureSpot, RowAlign } from "./arrangeFields.ts";
 import type { JsonObject } from "./readJson.ts";
@@ -16,8 +18,9 @@ import type { StoredField, StoredRow } from "./storedFields.ts";
 
 const STEPS_MAX = 50;
 
-// The keys that say where a field stands and how large it is. All others are its words.
-const LAYOUT_KEYS = ["cell", "width", "side", "place"];
+// The keys that say where a field stands and how it looks. All others are its words.
+const LOOK_KEYS = ["tone", "mark", "textAlign", "spacing"] as const;
+const LAYOUT_KEYS: string[] = ["cell", "width", "side", "place", ...LOOK_KEYS];
 // What somebody types. All other keys are chosen.
 const TYPED_KEYS = ["content", "label", "value", "credit", "caption"];
 
@@ -56,16 +59,29 @@ export interface FieldResize {
   gesture: string;
 }
 
+export interface FieldStyle {
+  type: "style";
+  id: string;
+  // undefined takes one away
+  styles: Partial<Record<(typeof LOOK_KEYS)[number], unknown>>;
+  // Of a slider
+  gesture?: string;
+}
+
 export type FieldMove =
   | { type: "duplicate"; id: string; copyId: string }
   | { type: "move"; id: string; step: FieldStep }
   | { type: "place"; id: string; anchorId: string; place: Destination }
   | { type: "align"; id: string; align: RowAlign }
-  | { type: "picture"; id: string; spot: PictureSpot };
+  | { type: "picture"; id: string; spot: PictureSpot }
+  // For a change of its words that belongs to a choice in its menu. With an id of its own, so Ctrl+Z
+  // brings the other one back as it was.
+  | { type: "replace"; id: string; field: StoredField };
 
 export type Arrangement =
   | FieldMove
   | FieldResize
+  | FieldStyle
   | { type: "insert"; field: StoredField; point: InsertPoint }
   | { type: "remove"; id: string };
 
@@ -95,10 +111,14 @@ export function arrangeFields(rows: StoredRow[], action: Arrangement): StoredRow
       return placeField(rows, action.id, action.anchorId, action.place);
     case "resize":
       return resizeField(rows, action.id, action.width, action.side);
+    case "style":
+      return styleField(rows, action.id, action.styles);
     case "align":
       return alignField(rows, action.id, action.align);
     case "picture":
       return placePicture(rows, action.id, action.spot);
+    case "replace":
+      return replaceField(rows, action.id, action.field);
   }
 }
 
@@ -187,7 +207,7 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
       const arranged = arrangeFields(rows, action);
       if (arranged === rows) return state;
 
-      const gesture = action.type === "resize" ? action.gesture : null;
+      const gesture = (action.type === "resize" || action.type === "style") && action.gesture ? action.gesture : null;
       if (gesture && gesture === state.gesture) return { ...state, rows: arranged };
       const knownIds = new Set(rows.flat().map(({ id }) => id));
       const added = arranged.flat().filter(({ id }) => !knownIds.has(id));

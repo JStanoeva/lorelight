@@ -107,35 +107,35 @@
 
   /* The writer's colours */
 
-  .lore-body [data-tone="gold"] {
+  :is(.lore-body, .field-menu) [data-tone="gold"] {
     --tint: var(--color-gold);
   }
 
-  .lore-body [data-tone="rose"] {
+  :is(.lore-body, .field-menu) [data-tone="rose"] {
     --tint: var(--color-tone-rose);
   }
 
-  .lore-body [data-tone="plum"] {
+  :is(.lore-body, .field-menu) [data-tone="plum"] {
     --tint: var(--color-tone-plum);
   }
 
-  .lore-body [data-tone="blue"] {
+  :is(.lore-body, .field-menu) [data-tone="blue"] {
     --tint: var(--color-tone-blue);
   }
 
-  .lore-body [data-tone="teal"] {
+  :is(.lore-body, .field-menu) [data-tone="teal"] {
     --tint: var(--color-tone-teal);
   }
 
-  .lore-body [data-tone="sage"] {
+  :is(.lore-body, .field-menu) [data-tone="sage"] {
     --tint: var(--color-tone-sage);
   }
 
-  .lore-body [data-tone="black"] {
+  :is(.lore-body, .field-menu) [data-tone="black"] {
     --tint: #000;
   }
 
-  .lore-body [data-tone="white"] {
+  :is(.lore-body, .field-menu) [data-tone="white"] {
     --tint: #fff;
   }
 

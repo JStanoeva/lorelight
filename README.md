@@ -30,7 +30,7 @@ Every world begins as a **Project**. Name it, choose its format (a novel, a tabl
 
 ## ✦ II · Write Its Lore
 
-Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Write it right on the page, out of whatever pieces it needs: text, details, quotes, pictures by link, highlights, spoilers, dividers, and links to your other entries. Tag it, give it a cover (or let its category's painting stand in), and file it in a folder. A title is all it needs to be saved, so you can sketch a whole world first and fill it in later.
+Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Write it right on the page, out of whatever pieces it needs: text, details, quotes, pictures by link, highlights, spoilers, dividers, and links to your other entries. Set the pieces side by side, and select any words to turn them into a heading, a link, or one of eight ink colours. Tag it, give it a cover (or let its category's painting stand in), and file it in a folder. A title is all it needs to be saved, so you can sketch a whole world first and fill it in later.
 
 ## ✦ III · Share It When It's Ready
 

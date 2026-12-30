@@ -1,24 +1,32 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { RefObject } from "react";
+import { flushSync } from "react-dom";
 import Icon from "../../../../shared/components/Icon.tsx";
 import type { IconName } from "../../../../shared/constants/icons.ts";
-import { getShares, getSmallestShare, ROW_MAX } from "../../utils/arrangeFields.ts";
+import { WITH_TEXT_ALIGN } from "../../constants/fieldKinds.ts";
+import { getShares, getSmallestShare, ROW_MAX, splitField } from "../../utils/arrangeFields.ts";
 import type { FieldStep, InsertPoint } from "../../utils/arrangeFields.ts";
-import type { FieldMove, FieldResize } from "../../utils/fieldHistory.ts";
+import type { FieldMove, FieldResize, FieldStyle } from "../../utils/fieldHistory.ts";
 import { getFieldName } from "../../utils/fieldName.ts";
+import type { LineSize } from "../../utils/formatText.ts";
 import { readFieldLayout } from "../../utils/loreBody.ts";
 import { PICTURE_WIDTH_MIN } from "../../utils/rowLayout.ts";
 import type { StoredField, StoredRow } from "../../utils/storedFields.ts";
+import { getTextSpacing } from "../../utils/textSpacing.ts";
+import ChoiceRow from "./ChoiceRow.tsx";
+import FieldLooks from "./FieldLooks.tsx";
 import FieldPopover from "./FieldPopover.tsx";
+import SpacingPanel from "./SpacingPanel.tsx";
+import type { TextTools } from "./TextEditor.tsx";
 
 interface MenuItem {
   label: string;
   icon: IconName;
   // Only for the choices beside each other
   isPressed?: boolean;
-  // One of the two
+  // One of the two. "cursor": between the words of its text.
   action?: FieldMove;
-  point?: InsertPoint;
+  point?: InsertPoint | "cursor";
 }
 
 interface FieldMenuProps {
@@ -28,10 +36,10 @@ interface FieldMenuProps {
   anchorName: string;
   // Read from right to left: the first field stands on the right
   isRtl: boolean;
-  // The two halves of its text, when the cursor stands between words
-  halves: [StoredField, StoredField] | null;
+  text: TextTools | null;
   onArrange: (action: FieldMove, label: string) => void;
-  onResize: (action: FieldResize) => void;
+  // The menu stays open
+  onAdjust: (action: FieldResize | FieldStyle) => void;
   onInsert: (point: InsertPoint) => void;
   onClosed: () => void;
 }
@@ -44,14 +52,18 @@ export default function FieldMenu({
   rows,
   anchorName,
   isRtl,
-  halves,
+  text,
   onArrange,
-  onResize,
+  onAdjust,
   onInsert,
   onClosed,
 }: FieldMenuProps) {
-  // Everything done with the slider while the menu is open is one step for Ctrl+Z
+  // Everything done with one slider while the menu is open is one step for Ctrl+Z
   const [gesture] = useState(() => crypto.randomUUID());
+  const [isBetweenWords] = useState(() => Boolean(text?.split()));
+  const [isSpacingOpen, setIsSpacingOpen] = useState(false);
+  const spacingButtonRef = useRef<HTMLButtonElement>(null);
+  const firstSliderRef = useRef<HTMLInputElement>(null);
 
   const index = rows.findIndex((row) => row.some((field) => field.id === id));
   const row = rows[index] ?? [];
@@ -65,6 +77,7 @@ export default function FieldMenu({
   const below = rows[index + 1];
   const isAlone = row.length === 1;
   const isPicture = field.type === "image";
+  const hasLooks = field.type === "divider" || WITH_TEXT_ALIGN.includes(field.type);
   const hasWidth = !isAlone || isPicture;
   const smallest = isAlone ? PICTURE_WIDTH_MIN : getSmallestShare(row.length);
   const largest = isAlone ? 100 : 100 - smallest * (row.length - 1);
@@ -130,15 +143,40 @@ export default function FieldMenu({
   if (below && below.length < ROW_MAX) {
     addMove(below.length === 1 ? "Pair with next" : "Join row below", "pair", "joinBelow");
   }
-  if (halves) items.push({ label: "Insert at cursor…", icon: "plus", point: { at: "cursor", id, halves } });
+  if (isBetweenWords) items.push({ label: "Insert at cursor…", icon: "plus", point: "cursor" });
   if (!above) items.push({ label: "Insert above…", icon: "plus", point: { at: "start" } });
   items.push({ label: "Insert below…", icon: "plus", point: { at: "below", id } });
+
+  function style(styles: FieldStyle["styles"], slider?: string) {
+    onAdjust({ type: "style", id, styles, gesture: slider && `${gesture} ${slider}` });
+  }
+
+  function replace(newField: StoredField, label: string) {
+    ref.current?.hidePopover();
+    onArrange({ type: "replace", id, field: newField }, label);
+  }
+
+  // Closed first, because the text takes the focus
+  function chooseSize(size: LineSize) {
+    ref.current?.hidePopover();
+    text?.setSize(size);
+  }
+
+  function showSpacing(isOpen: boolean) {
+    flushSync(() => setIsSpacingOpen(isOpen));
+    (isOpen ? firstSliderRef : spacingButtonRef).current?.focus({ preventScroll: true });
+  }
 
   // Closed first, because closing gives the focus back to the dots
   function choose({ label, action, point }: MenuItem) {
     ref.current?.hidePopover();
+    const parts = text?.split();
     if (action) onArrange(action, label);
-    if (point) onInsert(point);
+    if (point === "cursor") {
+      if (parts) onInsert({ at: "cursor", id, halves: splitField(field, parts) });
+    } else if (point) {
+      onInsert(point);
+    }
   }
 
   // The menu follows the dots, and those can move with the width. Under a finger on the slider it
@@ -148,7 +186,8 @@ export default function FieldMenu({
     if (menu) {
       const { left: x, top, height } = menu.getBoundingClientRect();
       const place = { left: `${x}px`, top: `${top}px`, maxHeight: `${height}px` };
-      Object.assign(menu.style, { positionArea: "none", inset: "auto", margin: "0", ...place });
+      const still = { positionArea: "none", positionTryFallbacks: "none", inset: "auto", margin: "0" };
+      Object.assign(menu.style, still, place);
     }
   }
 
@@ -156,57 +195,78 @@ export default function FieldMenu({
     <FieldPopover
       ref={ref}
       anchorName={anchorName}
-      className="is-arranging"
+      className={`is-arranging ${hasLooks ? "is-beside" : ""} ${isRtl ? "is-rtl" : ""}`}
       aria-label={`Arrange ${getFieldName(field)}`}
       onClosed={onClosed}
     >
-      {hasWidth && <p className="field-menu-note">On wider screens</p>}
-      {hasWidth && (
-        <label className="field-menu-width">
-          Width
-          <input
-            type="range"
-            min={smallest}
-            max={largest}
-            value={width}
-            onPointerDown={holdStill}
-            onChange={(event) => onResize({ type: "resize", id, width: Number(event.target.value), side: left, gesture })}
-            // Enter would save the entry
-            onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
-          />
-          <span aria-hidden="true">{width}%</span>
-        </label>
+      {isSpacingOpen ? (
+        <SpacingPanel
+          firstSliderRef={firstSliderRef}
+          spacing={getTextSpacing(field.spacing)}
+          onChange={(spacing, slider) => style({ spacing }, slider)}
+          onPointerDown={holdStill}
+          onBack={() => showSpacing(false)}
+        />
+      ) : (
+        renderMenu()
       )}
-      {!isAlone && renderChoices("Vertical alignment", rowPlaces)}
-      {isAlone && isPicture && renderChoices("Alignment", picturePlaces)}
-
-      <div className="field-menu-options">
-        {items.map((item) => (
-          <button key={item.label} type="button" onClick={() => choose(item)}>
-            <Icon name={item.icon} />
-            {item.label}
-          </button>
-        ))}
-      </div>
     </FieldPopover>
   );
 
+  function renderMenu() {
+    return (
+      <>
+        <FieldLooks
+          field={field}
+          text={text}
+          spacingButtonRef={spacingButtonRef}
+          onStyle={style}
+          onReplace={replace}
+          onChooseSize={chooseSize}
+          onOpenSpacing={() => showSpacing(true)}
+        />
+        {hasWidth && <p className="field-menu-note">On wider screens</p>}
+        {hasWidth && (
+          <label className="field-menu-width">
+            Width
+            <input
+              type="range"
+              min={smallest}
+              max={largest}
+              value={width}
+              onPointerDown={holdStill}
+              onChange={(event) =>
+                onAdjust({ type: "resize", id, width: Number(event.target.value), side: left, gesture })
+              }
+              // Enter would save the entry
+              onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
+            />
+            <span aria-hidden="true">{width}%</span>
+          </label>
+        )}
+        {!isAlone && renderChoices("Vertical alignment", rowPlaces)}
+        {isAlone && isPicture && renderChoices("Alignment", picturePlaces)}
+
+        <div className="field-menu-options">
+          {items.map((item) => (
+            <button key={item.label} type="button" onClick={() => choose(item)}>
+              <Icon name={item.icon} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  }
+
   function renderChoices(label: string, choices: MenuItem[]) {
     return (
-      <div role="group" aria-label={label} className="field-menu-choices">
-        {choices.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            aria-label={item.label}
-            title={item.label}
-            aria-pressed={item.isPressed}
-            onClick={() => choose(item)}
-          >
-            <Icon name={item.icon} size={17} />
-          </button>
-        ))}
-      </div>
+      <ChoiceRow
+        label={label}
+        choices={choices.map((item) => ({ value: item.label, label: item.label, icon: item.icon }))}
+        chosen={choices.find((item) => item.isPressed)?.label}
+        onChoose={(chosen) => choices.filter((item) => item.label === chosen).forEach(choose)}
+      />
     );
   }
 }

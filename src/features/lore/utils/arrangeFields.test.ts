@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   alignField,
+  divideField,
   duplicateField,
   getShares,
   insertField,
@@ -10,6 +11,7 @@ import {
   removeField,
   resizeField,
   splitField,
+  styleField,
 } from "./arrangeFields.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 
@@ -167,6 +169,58 @@ describe("insertField", () => {
     // A half of something hidden stays hidden
     expect(tail).toEqual({ id: halves[1].id, type: "spoiler", tone: "rose", hidden: true, content: "second" });
     expect(new Set(["s", head.id, tail.id]).size).toBe(3);
+  });
+
+  it("leaves nothing of a text that has no words before the cursor", () => {
+    const text = { id: "s", type: "text", content: "whole" };
+    const halves = divideField(text, { tail: "after" });
+    const point = { at: "cursor", id: "s", halves } as const;
+
+    const tail = { id: halves[1].id, type: "text", content: "after" };
+    expect(insertField([[text], [field("c")]], added, point)).toEqual([[added], [tail], [field("c")]]);
+    expect(insertField([[text, field("b")]], added, point)).toEqual([[field("b")], [added], [tail]]);
+  });
+});
+
+describe("divideField", () => {
+  const note = { id: "h", type: "highlight", tone: "rose", mark: "moon", hidden: true, spacing: { lines: 2 }, content: "whole" };
+
+  it("keeps the look on both sides of the divider", () => {
+    const [head, tail] = divideField(note, { head: "first", tail: "second" });
+    expect(head).toEqual({ ...note, id: head?.id, content: "first" });
+    expect(tail).toEqual({ ...note, id: tail.id, content: "second" });
+  });
+
+  it("goes on with an empty text when nothing follows, hidden when the field is hidden", () => {
+    const [, next] = divideField(note, { head: "first" });
+    expect(next).toEqual({ id: next.id, type: "text", hidden: true, spacing: { lines: 2 }, content: undefined });
+  });
+
+  it("never loses the title of a spoiler", () => {
+    const spoiler = { id: "s", type: "spoiler", label: "The bell", tone: "rose", content: "whole" };
+    const divide = (parts: object) => divideField(spoiler, parts).map((half) => half && { ...half, id: "" });
+    const titled = { ...spoiler, id: "" };
+
+    expect(divide({ head: "a", tail: "b" })).toEqual([{ ...titled, content: "a" }, { ...titled, content: "b", label: undefined }]);
+    expect(divide({ tail: "b" })).toEqual([null, { ...titled, content: "b" }]);
+    expect(divide({})).toEqual([{ ...titled, content: undefined }, { id: "", type: "text" }]);
+    expect(divideField({ ...spoiler, label: " " }, {})[0]).toBeNull();
+  });
+});
+
+describe("styleField", () => {
+  const rows = [[wide("a", 40), field("b")], [field("c", { tone: "rose" })]];
+
+  it("changes the look of one field, and leaves out the usual one", () => {
+    expect(styleField(rows, "a", { textAlign: "center" })[0][0]).toEqual({ ...rows[0][0], textAlign: "center" });
+    expect(styleField(rows, "c", { tone: undefined })[1][0]).toEqual(field("c"));
+    expect(styleField(rows, "c", { tone: "blue" })[0]).toBe(rows[0]);
+  });
+
+  it("gives back the same rows when nothing would change", () => {
+    expect(styleField(rows, "c", { tone: "rose" })).toBe(rows);
+    expect(styleField(rows, "a", { tone: undefined })).toBe(rows);
+    expect(styleField(rows, "gone", { tone: "rose" })).toBe(rows);
   });
 });
 

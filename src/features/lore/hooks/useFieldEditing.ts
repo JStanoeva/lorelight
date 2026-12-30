@@ -2,8 +2,9 @@ import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } 
 import type { RefObject } from "react";
 import { flushSync } from "react-dom";
 import { isShortcut } from "../../../shared/utils/isShortcut.ts";
+import { WITH_RICH_TEXT } from "../constants/fieldKinds.ts";
 import { arrangeFields, changeFields, isUndoBlocked, startHistory } from "../utils/fieldHistory.ts";
-import type { FieldMove, FieldResize, WordSource } from "../utils/fieldHistory.ts";
+import type { FieldMove, FieldResize, FieldStyle, WordSource } from "../utils/fieldHistory.ts";
 import { describePlace, getFieldName } from "../utils/fieldName.ts";
 import type { JsonObject } from "../utils/readJson.ts";
 import type { InsertPoint } from "../utils/arrangeFields.ts";
@@ -55,19 +56,31 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
     wordsRef.current += 1;
     dispatch({ type: "change", id, changes, source });
   }, []);
-  const resize = useCallback((action: FieldResize) => dispatch(action), []);
+  // The focus stays where it is: on a slider, a colour or a corner of a picture
+  const adjust = useCallback((action: FieldResize | FieldStyle) => dispatch(action), []);
 
-  function add(field: StoredField, point: InsertPoint) {
-    dispatch({ type: "insert", field, point });
-    setNewFieldId(field.id);
-    announce(`Added ${getFieldName(field)}.`);
+  // `nextId`: the field to write in afterwards, when it's another one
+  const add = useCallback(
+    (field: StoredField, point: InsertPoint, nextId = field.id) => {
+      flushSync(() => {
+        setNewFieldId(nextId);
+        dispatch({ type: "insert", field, point });
+      });
+      announce(`Added ${getFieldName(field)}.`);
+    },
+    [announce],
+  );
+
+  function getArrangedId(action: FieldMove) {
+    if (action.type === "duplicate") return action.copyId;
+    return action.type === "replace" ? action.field.id : action.id;
   }
 
   // Duplicate, move, align: the field keeps the focus on its dots, wherever it went. `label`: of the
   // choice in the menu.
   function arrange(action: FieldMove, label = "") {
     const arranged = arrangeFields(rows, action);
-    const id = action.type === "duplicate" ? action.copyId : action.id;
+    const id = getArrangedId(action);
     const field = arranged.flat().find((item) => item.id === id);
     if (arranged === rows || !field) {
       return;
@@ -79,7 +92,7 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
     });
     focusGrip(id);
     const name = getFieldName(field);
-    if (action.type === "align" || action.type === "picture") {
+    if (["align", "picture", "replace"].includes(action.type)) {
       announce(`${label}: ${name}.`);
     } else {
       announce(`${action.type === "duplicate" ? "Copied" : "Moved"} ${name}. Now in ${describePlace(arranged, id)}.`);
@@ -109,18 +122,28 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
       return;
     }
 
-    const focused = document.activeElement?.closest<HTMLElement>(".field-editor");
+    const active = document.activeElement;
+    const openGrip = active?.closest(".field-menu") && formRef.current?.querySelector(".field-grip[aria-expanded='true']");
+    const focused = (openGrip || active)?.closest<HTMLElement>(".field-editor");
     const index = focused ? getEditors().indexOf(focused) : -1;
     const knownIds = new Set(rows.flat().map((field) => field.id));
+    const newFields = changeFields(history, { type }).rows.flat().filter(({ id }) => !knownIds.has(id));
+
+    // Whoever writes goes on writing: in the text that's back, or in the same one in another row
+    const isWriting = active?.matches("[contenteditable='true']") ?? false;
+    const newText = newFields.findLast((field) => WITH_RICH_TEXT.includes(field.type));
+    const writtenId = isWriting ? (newText?.id ?? (newFields.length === 0 ? focused?.dataset.id : undefined)) : undefined;
     flushSync(() => {
-      setNewFieldId(undefined);
+      setNewFieldId(writtenId);
       dispatch({ type });
     });
 
-    // A field that's back gets the focus. If the focused one is gone, the field in its place does.
+    // Otherwise a field that's back gets the focus. If the focused one is gone, the field in its
+    // place does.
     const editors = getEditors();
+    const isStillWriting = editors.some((editor) => editor.dataset.id === writtenId && editor.contains(document.activeElement));
     const returned = editors.find((editor) => !knownIds.has(editor.dataset.id ?? ""));
-    if (returned || (focused && !focused.isConnected)) {
+    if (!isStillWriting && (returned || (focused && !focused.isConnected))) {
       const same = editors.find((editor) => editor.dataset.id === focused?.dataset.id);
       const next = returned ?? same ?? editors[index] ?? editors.at(-1);
       if (!focusGrip(next?.dataset.id)) addButtonRef.current?.focus({ preventScroll: true });
@@ -134,12 +157,18 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
     const target = event.target as Element;
     const isHere = target === document.body || formRef.current?.contains(target);
     const steps = isUndo ? history.past : history.future;
-    if (!(isUndo || isRedo) || !isHere || steps.length === 0 || isLocked || event.isComposing) {
+    // Above a text, whose words it would have to take back
+    const isInToolbar = target.closest(".format-toolbar") !== null;
+    if (!(isUndo || isRedo) || !isHere || isInToolbar || isLocked || event.isComposing) {
       return;
     }
 
     const step = isUndo ? "undo" : "redo";
-    if (history.hasTyped && target.matches("textarea, [contenteditable='true']")) {
+    const isInText = target.matches("textarea, [contenteditable='true']");
+    if (steps.length === 0) {
+      // From outside, the browser would take back words of some text, and couldn't bring them again
+      if (!isInText) event.preventDefault();
+    } else if (history.hasTyped && isInText) {
       // Words are newer than the last move, and the field itself takes those back. When it had
       // nothing left, it's the move's turn. On a Mac a line of text needs a moment for that.
       const words = wordsRef.current;
@@ -166,5 +195,5 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
   }
 
   const isUndoStopped = stoppedRows === rows;
-  return { rows, versions, newFieldId, isUndoStopped, announcement, change, resize, add, arrange, remove, markTyped };
+  return { rows, versions, newFieldId, isUndoStopped, announcement, change, adjust, add, arrange, remove, markTyped };
 }

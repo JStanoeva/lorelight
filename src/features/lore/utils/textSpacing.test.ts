@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTextSpacing } from "./textSpacing.ts";
+import { changeSpacing, getBlockSpacing, getTextSpacing } from "./textSpacing.ts";
 
 describe("getTextSpacing", () => {
   it("keeps what's inside the limits", () => {
@@ -29,5 +29,31 @@ describe("getTextSpacing", () => {
       expect(getTextSpacing(value)).toEqual(nothing);
     }
     expect(getTextSpacing({ letters: Number.NaN, lines: Number.POSITIVE_INFINITY })).toEqual(nothing);
+  });
+});
+
+describe("changeSpacing", () => {
+  it("stores only what differs from the usual look", () => {
+    const wider = changeSpacing({}, "letters", 0.05);
+    expect(wider).toEqual({ letters: 0.05 });
+    expect(changeSpacing(wider ?? {}, "lines", 2)).toEqual({ letters: 0.05, lines: 2 });
+    expect(changeSpacing({ letters: 0.05, lines: 2 }, "lines", 1.56)).toEqual({ letters: 0.05 });
+    expect(changeSpacing({ letters: 0.05 }, "letters", 0)).toBeUndefined();
+  });
+});
+
+describe("getBlockSpacing", () => {
+  it("never pulls letters apart that join", () => {
+    expect(getBlockSpacing("The old bell", { letters: 0.1 }).letterSpacing).toBe("0.1em");
+    expect(getBlockSpacing("הפעמון הישן", { letters: 0.1 }).letterSpacing).toBe("0.1em");
+    expect(getBlockSpacing("الجرس القديم", { letters: 0.1 }).letterSpacing).toBeUndefined();
+    expect(getBlockSpacing("पुरानी घंटी", { letters: 0.1 }).letterSpacing).toBeUndefined();
+  });
+
+  it("leaves room for the marks of other scripts", () => {
+    expect(getBlockSpacing("The old bell", { lines: 1.15 }).lineHeight).toBe(1.15);
+    expect(getBlockSpacing("पुरानी घंटी", { lines: 1.15 }).lineHeight).toBe(1.4);
+    expect(getBlockSpacing("पुरानी घंटी", { lines: 2 }).lineHeight).toBe(2);
+    expect(getBlockSpacing("पुरानी घंटी", {}).lineHeight).toBeUndefined();
   });
 });

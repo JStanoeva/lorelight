@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
-import { getTextAttributes, hasJoinedLetters } from "../../../../shared/utils/writingSystem.ts";
+import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
 import type { LinkedLoreById } from "../../utils/linkedLore.ts";
 import { getBlocksText, getRunsText } from "../../utils/richText.ts";
 import type { TextBlock, TextFormat, TextPart, TextRun } from "../../utils/richText.ts";
+import { getBlockSpacing } from "../../utils/textSpacing.ts";
 import type { TextSpacing } from "../../utils/textSpacing.ts";
 import LoreMention from "./LoreMention.tsx";
 
@@ -53,20 +54,18 @@ function Block({ block, spacing, linkedLore }: BlockProps) {
     );
   }
 
-  const Tag = block.type === "heading" ? HEADING_TAGS[block.size] : "p";
+  const size = block.type === "heading" ? block.size : undefined;
+  const Tag = size ? HEADING_TAGS[size] : "p";
   const text = getRunsText(block.runs);
-  const attributes = getTextAttributes(text);
-  const style: CSSProperties = {};
-  if (spacing.letters !== undefined && !hasJoinedLetters(text)) {
-    style.letterSpacing = `${spacing.letters}em`;
-  }
-  if (spacing.lines !== undefined) {
-    // Closer than 1.4, the marks above and below other scripts' letters would touch
-    style.lineHeight = attributes["data-script"] ? Math.max(spacing.lines, 1.4) : spacing.lines;
-  }
 
   return (
-    <Tag {...attributes} data-text-align={block.textAlign} style={style}>
+    <Tag
+      {...getTextAttributes(text)}
+      // Copied into another text, a heading keeps its size
+      data-level={size}
+      data-text-align={block.textAlign}
+      style={getBlockSpacing(text, spacing)}
+    >
       {/* An empty line keeps its height */}
       {block.runs.length === 0 && <br />}
       {block.runs.map((run, index) => (

@@ -37,6 +37,7 @@ import type { JsonObject } from "../../utils/readJson.ts";
 import { getRowLayout } from "../../utils/rowLayout.ts";
 import { createField, getStoredRows, isHiddenField } from "../../utils/storedFields.ts";
 import type { StoredField } from "../../utils/storedFields.ts";
+import { createTextEditors } from "../../utils/textEditors.ts";
 import { isEffectivelyPublic } from "../../utils/visibility.ts";
 import CategoryLabel from "../CategoryLabel.tsx";
 import EntryPicture from "../EntryPicture.tsx";
@@ -50,10 +51,13 @@ import InsertButton from "./InsertButton.tsx";
 import LinkDialog from "./LinkDialog.tsx";
 import PictureDialog from "./PictureDialog.tsx";
 import TagsEditor from "./TagsEditor.tsx";
+import WebLinkDialog from "./WebLinkDialog.tsx";
+import type { EditedLink } from "./WebLinkDialog.tsx";
 import "../../styles/lore-details.css";
 import "../../styles/lore-body.css";
 import "../../styles/lore-editor.css";
 import "../../styles/field-tools.css";
+import "../../styles/format-toolbar.css";
 
 const VISIBILITY_OPTIONS = [
   { value: "private", label: "Private" },
@@ -92,6 +96,12 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
   // "Begin writing…" opens an entry without fields with its first one
   const [firstField] = useState(() => (openedRows.length === 0 && state?.begin ? createField("text") : null));
 
+  const [textEditors] = useState(createTextEditors);
+  useEffect(() => {
+    textEditors.stayOpen();
+    return () => textEditors.close();
+  }, [textEditors]);
+
   const formRef = useRef<HTMLFormElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const { isPending, problem, newerEntry, setProblem, save } = useLoreSaving(handleSaved);
@@ -111,6 +121,8 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
   );
 
   const [openDialog, setOpenDialog] = useState<OpenDialog | null>(null);
+  // To another site, from words of a text
+  const [webLink, setWebLink] = useState<EditedLink | null>(null);
   // Entries linked to since the page was loaded
   const [newLinks, setNewLinks] = useState<LinkedLore[]>([]);
   const linkedLoreById = useMemo(() => getLinkedLoreById([...linkedLore, ...newLinks], false), [linkedLore, newLinks]);
@@ -197,7 +209,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
   }, [setOpenDialog]);
 
   // Inside of something hidden the new field is hidden too
-  const isHiddenPlace = insertPlace.point.at === "cursor" && isHiddenField(insertPlace.point.halves[0]);
+  const isHiddenPlace = insertPlace.point.at === "cursor" && isHiddenField(insertPlace.point.halves[1]);
 
   function addField(type: string, fieldValues?: JsonObject) {
     editing.add(createField(type, { ...fieldValues, ...(isHiddenPlace && { hidden: true }) }), insertPlace.point);
@@ -247,6 +259,11 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
       setValue("hides_cover", hidesCover);
     });
     coverButtonRef.current?.focus();
+  }
+
+  function handleWebLinkClosed() {
+    setWebLink(null);
+    webLink?.onClosed();
   }
 
   function handlePictureClose() {
@@ -558,7 +575,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
 
         <div ref={framesRef} className={`field-frame ${draggedId ? "is-dragging" : ""}`} {...dragHandlers}>
           <div className="lore-body lore-fields" dir={dir}>
-            {rows.map((row) => {
+            {rows.map((row, rowIndex) => {
               const { style, flow, isText, isDetails } = getRowLayout(row.map(readFieldLayout));
               const shares = getShares(row);
 
@@ -573,18 +590,22 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
                     <FieldEditor
                       key={`${field.id} ${versions[field.id] ?? 0}`}
                       field={field}
+                      editors={textEditors}
                       share={shares[index]}
                       isRtl={isRtl}
                       isMenuOpen={field.id === arranged?.id}
                       isDragged={field.id === draggedId}
                       isLocked={isPending}
                       shouldFocus={field.id === newFieldId}
+                      isUnderDivider={row.length === 1 && rows[rowIndex - 1]?.at(-1)?.type === "divider"}
                       linkedLore={linkedLoreById}
                       onChange={editing.change}
                       onRemove={editing.remove}
                       onArrange={handleArrange}
-                      onResize={editing.resize}
+                      onResize={editing.adjust}
                       onChoose={handleChoose}
+                      onEditLink={setWebLink}
+                      onInsert={editing.add}
                     >
                       {field.type === "tags" && (
                         <TagsEditor
@@ -657,7 +678,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
             {...arranged}
             isRtl={isRtl}
             onArrange={editing.arrange}
-            onResize={editing.resize}
+            onAdjust={editing.adjust}
             onInsert={openAddMenu}
             onClosed={() => setArranged((current) => (current?.id === arranged.id ? null : current))}
           />
@@ -681,6 +702,7 @@ export default function LoreEditor({ entry, linkedLore, projectFolders, projectS
           onClose={() => setOpenDialog(null)}
         />
       )}
+      {webLink && <WebLinkDialog {...webLink} onClosed={handleWebLinkClosed} />}
     </>
   );
 }

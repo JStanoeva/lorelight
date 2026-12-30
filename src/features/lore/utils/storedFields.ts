@@ -1,6 +1,6 @@
 import type { Json } from "../../../lib/database.types.ts";
 import { cleanText, isBlank, toStorableText } from "../../../shared/utils/cleanText.ts";
-import { isSafeLink } from "../../../shared/utils/isSafeLink.ts";
+import { toFullAddress } from "./linkAddress.ts";
 import { withHiddenFields } from "./loreBody.ts";
 import type { EntryWords } from "./loreBody.ts";
 import { isObject, readList, readText } from "./readJson.ts";
@@ -106,10 +106,8 @@ function isEmptyField(field: StoredField, tags: string[]) {
 function cleanMark(mark: unknown): unknown {
   if (!isObject(mark) || mark.type !== "link" || !isObject(mark.attrs)) return mark;
 
-  const address = `https://${readText(mark.attrs.href)}`;
-  return URL.canParse(readText(mark.attrs.href)) || !isSafeLink(address)
-    ? mark
-    : { ...mark, attrs: { ...mark.attrs, href: address } };
+  const address = toFullAddress(readText(mark.attrs.href));
+  return address ? { ...mark, attrs: { ...mark.attrs, href: address } } : mark;
 }
 
 function cleanContent(node: unknown): unknown {

@@ -1,11 +1,12 @@
-import { memo, useEffect, useId, useRef } from "react";
+import { memo, useEffect, useEffectEvent, useId, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import Icon from "../../../../shared/components/Icon.tsx";
 import InlineText from "../../../../shared/components/InlineText.tsx";
 import { cleanText } from "../../../../shared/utils/cleanText.ts";
 import { countCharacters, isHttpUrl } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
-import { splitField } from "../../utils/arrangeFields.ts";
+import { divideField } from "../../utils/arrangeFields.ts";
+import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import type { FieldResize, WordSource } from "../../utils/fieldHistory.ts";
 import { getFieldName } from "../../utils/fieldName.ts";
 import { getFieldSymbol, getFieldTone } from "../../utils/fieldStyle.ts";
@@ -15,8 +16,9 @@ import { LORE_CHARACTERS_MAX } from "../../utils/loreValidation.ts";
 import { isObject, readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
 import { readLoreId } from "../../utils/richText.ts";
-import { isHiddenField } from "../../utils/storedFields.ts";
+import { createField, isEmptyContent, isHiddenField } from "../../utils/storedFields.ts";
 import type { StoredField } from "../../utils/storedFields.ts";
+import type { TextEditors } from "../../utils/textEditors.ts";
 import FieldSymbol from "../body/FieldSymbol.tsx";
 import LoreFieldView from "../body/LoreFieldView.tsx";
 import LoreLink from "../body/LoreLink.tsx";
@@ -25,7 +27,8 @@ import FieldGrip from "./FieldGrip.tsx";
 import FieldPicture from "./FieldPicture.tsx";
 import type { PictureSize } from "./PictureCorners.tsx";
 import TextEditor from "./TextEditor.tsx";
-import type { SplitText } from "./TextEditor.tsx";
+import type { TextTools } from "./TextEditor.tsx";
+import type { EditedLink } from "./WebLinkDialog.tsx";
 
 const HAS_TONE = ["highlight", "spoiler", "quote"];
 
@@ -44,12 +47,13 @@ export interface ArrangedField {
   anchorName: string;
   // Its dots. With the Tab key the menu comes right after them.
   source: HTMLElement;
-  // Of its text, when the cursor stands between words
-  halves: [StoredField, StoredField] | null;
+  // Null when it has no text, or one that can't be edited
+  text: TextTools | null;
 }
 
 interface FieldEditorProps {
   field: StoredField;
+  editors: TextEditors;
   // Of its row, 100 when it's alone
   share: number;
   isRtl: boolean;
@@ -58,6 +62,7 @@ interface FieldEditorProps {
   // While it's saving
   isLocked: boolean;
   shouldFocus: boolean;
+  isUnderDivider: boolean;
   linkedLore: LinkedLoreById;
   onChange: (id: string, changes: JsonObject, source?: WordSource) => void;
   onRemove: (id: string, name: string, button: Element) => void;
@@ -66,6 +71,9 @@ interface FieldEditorProps {
   onResize: (action: FieldResize) => void;
   // Opens the dialog where its picture or its entry is chosen
   onChoose: (field: StoredField) => void;
+  onEditLink: (link: EditedLink) => void;
+  // A new field, and the one to go on writing in
+  onInsert: (field: StoredField, point: InsertPoint, nextId: string) => void;
   // The tags, which belong to the whole entry
   children?: ReactNode;
 }
@@ -76,21 +84,20 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
   const { field, isMenuOpen, isDragged, isLocked, shouldFocus, onRemove, onArrange, children } = props;
   const toolsRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const splitRef = useRef<SplitText>(null);
+  const textRef = useRef<TextTools>(null);
   const anchorName = `--field-${useId()}`;
   const name = getFieldName(field);
   const { rowAlign, textAlign } = readFieldLayout(field);
 
   function handleToggle(source: HTMLElement) {
-    const halves = splitRef.current?.() ?? null;
-    onArrange(isMenuOpen ? null : { id: field.id, anchorName, source, halves: halves && splitField(field, halves) });
+    onArrange(isMenuOpen ? null : { id: field.id, anchorName, source, text: textRef.current });
   }
 
   // A new field is ready to write: a picture is chosen first, and a suggested detail, which has its
   // name, goes on with its value. A text takes the focus itself, and a divider only has its dots.
   useEffect(() => {
     const content = contentRef.current;
-    if (shouldFocus && content) {
+    if (shouldFocus && content && !content.contains(document.activeElement)) {
       const lines = [...content.querySelectorAll("textarea")];
       const target = content.querySelector("button") ?? lines.find((line) => !line.value) ?? lines.at(-1);
       if (target || !content.querySelector("[contenteditable]")) {
@@ -99,6 +106,12 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
     }
   }, [shouldFocus]);
 
+  // Ctrl+Z can draw a field anew while its menu is open, and that menu belongs to the old one
+  const closeMenu = useEffectEvent(() => {
+    if (isMenuOpen) onArrange(null);
+  });
+  useEffect(() => () => closeMenu(), []);
+
   return (
     // tabIndex -1: a tap anywhere on it shows its dots and its ✕
     <div
@@ -106,6 +119,8 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
       aria-label={name}
       className={`lore-field field-editor ${isDragged ? "is-dragged" : ""}`}
       tabIndex={-1}
+      // Its menu can stand beside it, so the colours that are tried out can be seen
+      style={{ anchorName: isMenuOpen ? "--open-field" : undefined }}
       data-id={field.id}
       data-type={field.type}
       data-align={rowAlign}
@@ -132,13 +147,14 @@ export default memo(function FieldEditor(props: FieldEditorProps) {
         </button>
       </div>
       {isHiddenField(field) && <OnlyMeLabel />}
-      <div ref={contentRef}>{children || renderContent(props, splitRef)}</div>
+      <div ref={contentRef}>{children || renderContent(props, textRef)}</div>
     </div>
   );
 });
 
-function renderContent(props: FieldEditorProps, splitRef: Ref<SplitText>) {
-  const { field, share, isRtl, isLocked, shouldFocus, linkedLore, onChange, onChoose, onResize } = props;
+function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
+  const { field, editors, share, isRtl, isLocked, shouldFocus, isUnderDivider, linkedLore } = props;
+  const { onChange, onChoose, onResize, onEditLink, onInsert } = props;
 
   // One line of a field, written straight into its JSON
   function renderLine(key: string, placeholder: string, limit: number, className = "", isOneLine = true) {
@@ -167,15 +183,25 @@ function renderContent(props: FieldEditorProps, splitRef: Ref<SplitText>) {
   function renderText(label: string, placeholder: string, canFocus = true) {
     return (
       <TextEditor
+        id={field.id}
+        editors={editors}
         label={label}
         placeholder={placeholder}
         content={field.content}
         spacing={field.spacing}
+        hasHeadings={field.type === "text"}
         isLocked={isLocked}
         shouldFocus={shouldFocus && canFocus}
+        isUnderDivider={isUnderDivider}
         linkedLore={linkedLore}
-        splitRef={splitRef}
+        toolsRef={textRef}
         onChange={(content, source) => onChange(field.id, { content }, source)}
+        onDivide={(parts) => {
+          const divider = createField("divider", isHiddenField(field) ? { hidden: true } : {});
+          const halves = divideField(field, parts);
+          onInsert(divider, { at: "cursor", id: field.id, halves }, halves[1].id);
+        }}
+        onEditLink={onEditLink}
       />
     );
   }
@@ -199,7 +225,8 @@ function renderContent(props: FieldEditorProps, splitRef: Ref<SplitText>) {
             <Icon name="chevronDown" />
             <div>{renderLine("label", "Spoiler title", SPOILER_TITLE_MAX)}</div>
           </div>
-          {renderText("Spoiler text", "Write the hidden text…", false)}
+          {/* A new one begins with its title */}
+          {renderText("Spoiler text", "Write the hidden text…", !isEmptyContent(field.content))}
         </div>
       );
 
