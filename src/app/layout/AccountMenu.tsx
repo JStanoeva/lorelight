@@ -47,7 +47,9 @@ export default function AccountMenu({ user, isLoggingOut, onLogout }: AccountMen
     }
   }
 
+  // The question about unsaved words gives the focus back to the portrait
   function handleLogoutClick() {
+    buttonRef.current?.focus();
     close();
     onLogout();
   }

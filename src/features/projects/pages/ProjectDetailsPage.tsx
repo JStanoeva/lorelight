@@ -7,6 +7,8 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
+import { useHasDraft } from "../../../shared/hooks/useHasDraft.ts";
+import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectEditor from "../components/ProjectEditor.tsx";
 import ProjectHeader from "../components/ProjectHeader.tsx";
@@ -23,6 +25,8 @@ export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: 
   const { headingRef, retry } = retryFocus;
   const editLinkRef = useRef<HTMLAnchorElement>(null);
   const wasEditing = useRef(isEditing);
+  const isOwner = user !== null && user.id === project?.owner_id;
+  const isUnsaved = useHasDraft(isOwner && project && !isEditing ? getDraftKey(user.id, "projects", project.id) : null);
 
   // The button that ended the editing is gone, so the focus returns to the one that started it
   useEffect(() => {
@@ -63,8 +67,6 @@ export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: 
     );
   }
 
-  const isOwner = user?.id === project.owner_id;
-
   function handleSaved(saved: SavedProject) {
     projectState.updateData((data) => ({ ...data, project: data.project && { ...data.project, ...saved } }));
   }
@@ -77,7 +79,13 @@ export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: 
           <ProjectEditor key={project.id} project={project} onSaved={handleSaved} />
         </OwnerGuard>
       ) : (
-        <ProjectHeader headingRef={headingRef} editLinkRef={editLinkRef} project={project} isOwner={isOwner} />
+        <ProjectHeader
+          headingRef={headingRef}
+          editLinkRef={editLinkRef}
+          project={project}
+          isOwner={isOwner}
+          isUnsaved={isUnsaved}
+        />
       )}
       <ProjectLoreSection
         entries={entries}

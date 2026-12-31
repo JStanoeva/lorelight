@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import VisibilityFlag from "../../lore/components/VisibilityFlag.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import UnsavedNote from "../../../shared/components/UnsavedNote.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
@@ -13,9 +14,10 @@ interface ProjectHeaderProps {
   editLinkRef: Ref<HTMLAnchorElement>;
   project: ProjectDetails;
   isOwner: boolean;
+  isUnsaved: boolean;
 }
 
-export default function ProjectHeader({ headingRef, editLinkRef, project, isOwner }: ProjectHeaderProps) {
+export default function ProjectHeader({ headingRef, editLinkRef, project, isOwner, isUnsaved }: ProjectHeaderProps) {
   const details = [getFormatLabel(project.format), getGenreLabel(project.genre)].filter(Boolean);
 
   return (
@@ -43,6 +45,8 @@ export default function ProjectHeader({ headingRef, editLinkRef, project, isOwne
           <CreatorLink userId={project.owner_id} profile={project.owner} />
         )}
       </div>
+
+      {isUnsaved && <UnsavedNote editPath={`/projects/${project.id}/edit`} />}
 
       {/* tabIndex -1: it can take focus from code (after Try again), but isn't a Tab stop */}
       <h1 ref={headingRef} tabIndex={-1} className="ws-title" {...getTextAttributes(project.title)}>

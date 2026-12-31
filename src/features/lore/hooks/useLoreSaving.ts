@@ -33,17 +33,19 @@ async function send(getChanges: GetChanges, base: LoreDetails): Promise<SaveResu
   }
 }
 
-interface SaveHandlers {
+interface SaveOptions {
+  // Known from the beginning, when unsaved words come back
+  openedNewerEntry: LoreDetails | null;
   onSaved: (entry: ProjectLoreEntry) => Promise<void>;
   // `base`: the version these words were about to be written over
   onNewer: (newer: LoreDetails, base: LoreDetails) => void;
 }
 
 // Newer words are never written over until the writer has chosen: then `newerEntry` is there
-export function useLoreSaving({ onSaved, onNewer }: SaveHandlers) {
+export function useLoreSaving({ openedNewerEntry, onSaved, onNewer }: SaveOptions) {
   const [isPending, setIsPending] = useState(false);
   const [problem, setProblem] = useState("");
-  const [newerEntry, setNewerEntry] = useState<LoreDetails | null>(null);
+  const [newerEntry, setNewerEntry] = useState(openedNewerEntry);
 
   async function save(getChanges: GetChanges, base: LoreDetails) {
     setIsPending(true);

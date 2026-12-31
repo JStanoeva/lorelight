@@ -2,22 +2,37 @@ import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import ErrorBoundary from "../../shared/components/ErrorBoundary.tsx";
+import { getUnsavedPages, removeAllDrafts } from "../../shared/utils/editDraft.ts";
+import type { UnsavedPage } from "../../shared/utils/editDraft.ts";
 import { getErrorMessage } from "../../shared/utils/getErrorMessage.ts";
 import Header from "./Header.tsx";
 import Footer from "./Footer.tsx";
+import LogoutDialog from "./LogoutDialog.tsx";
 
 export default function MainLayout() {
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [logoutError, setLogoutError] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  // Log out asks first when something isn't saved. The user can also log out in another tab.
+  const [question, setQuestion] = useState<{ userId: string; unsavedPages: UnsavedPage[] } | null>(null);
+
+  function handleLogoutClick() {
+    const unsavedPages = user ? getUnsavedPages(user.id) : [];
+    if (user && unsavedPages.length > 0) {
+      setQuestion({ userId: user.id, unsavedPages });
+    } else {
+      handleLogout();
+    }
+  }
 
   async function handleLogout() {
     if (isLoggingOut) {
       return;
     }
 
+    setQuestion(null);
     setIsLoggingOut(true);
     setLogoutError("");
 
@@ -28,6 +43,9 @@ export default function MainLayout() {
 
     try {
       await logout();
+      if (user) {
+        removeAllDrafts(user.id);
+      }
     } catch (error) {
       setLogoutError(`Couldn't log out. ${getErrorMessage(error)}`);
     } finally {
@@ -41,7 +59,7 @@ export default function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header isLoggingOut={isLoggingOut} onLogout={handleLogout} />
+      <Header isLoggingOut={isLoggingOut} onLogout={handleLogoutClick} />
 
       {/* Fixed, so it never moves the page. The solid outer box sits under alert-error's tint. */}
       {logoutError && (
@@ -70,6 +88,9 @@ export default function MainLayout() {
         </main>
       </ErrorBoundary>
       <Footer />
+      {question && question.userId === user?.id && (
+        <LogoutDialog unsavedPages={question.unsavedPages} onLogout={handleLogout} onClose={() => setQuestion(null)} />
+      )}
     </div>
   );
 }

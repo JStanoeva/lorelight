@@ -12,6 +12,8 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
+import { useHasDraft } from "../../../shared/hooks/useHasDraft.ts";
+import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreArticle from "../components/LoreArticle.tsx";
 import { useLoreEditor } from "../hooks/useLoreEditor.ts";
@@ -29,6 +31,7 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
   const editLinkRef = useRef<HTMLAnchorElement>(null);
   const wasEditing = useRef(isEditing);
   const isOwner = user !== null && user?.id === entry?.author_id;
+  const isUnsaved = useHasDraft(isOwner && entry && !isEditing ? getDraftKey(user.id, "lore", entry.id) : null);
   // Loaded while the owner still reads, so it's there when they want to write
   const { LoreEditor, hasFailed: hasEditorFailed, retry: retryEditor } = useLoreEditor(isOwner);
 
@@ -102,6 +105,7 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
       linkedLore={linkedLore}
       folderLabel={folderLabel}
       isOwner={isOwner}
+      isUnsaved={isUnsaved}
       onAppreciationChange={handleAppreciationChange}
     />
   );

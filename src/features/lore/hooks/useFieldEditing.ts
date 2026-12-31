@@ -3,17 +3,18 @@ import type { RefObject } from "react";
 import { flushSync } from "react-dom";
 import { isShortcut } from "../../../shared/utils/isShortcut.ts";
 import { WITH_RICH_TEXT } from "../constants/fieldKinds.ts";
-import { arrangeFields, changeFields, isUndoBlocked, startHistory } from "../utils/fieldHistory.ts";
-import type { Audience, FieldMove, FieldResize, FieldStyle, WordSource } from "../utils/fieldHistory.ts";
+import { arrangeFields, changeFields, isUndoBlocked } from "../utils/fieldHistory.ts";
+import type { Audience, FieldHistory, FieldMove, FieldResize, FieldStyle, WordSource } from "../utils/fieldHistory.ts";
 import { describePlace, getFieldName } from "../utils/fieldName.ts";
 import type { JsonObject } from "../utils/readJson.ts";
 import type { InsertPoint } from "../utils/arrangeFields.ts";
 import type { StoredField, StoredRow } from "../utils/storedFields.ts";
 
 interface FieldEditing {
-  openedRows: StoredRow[];
-  // To write in at once, when the entry has no fields yet
-  firstField: StoredField | null;
+  // The fields it begins with
+  start: FieldHistory;
+  // One of them, to write in at once
+  firstFieldId?: string;
   // While it's saving
   isLocked: boolean;
   formRef: RefObject<HTMLFormElement | null>;
@@ -22,13 +23,13 @@ interface FieldEditing {
 
 // The fields of an entry while it's written: what's in them, where they stand, and the way back
 // with Ctrl+Z
-export function useFieldEditing({ openedRows, firstField, isLocked, formRef, addButtonRef }: FieldEditing) {
-  const [history, dispatch] = useReducer(changeFields, firstField ? [[firstField]] : openedRows, startHistory);
-  const { rows, versions } = history;
+export function useFieldEditing({ start, firstFieldId, isLocked, formRef, addButtonRef }: FieldEditing) {
+  const [history, dispatch] = useReducer(changeFields, start);
+  const { rows, versions, origins } = history;
   // The rows Ctrl+Z stopped at
   const [stoppedRows, setStoppedRows] = useState<StoredRow[] | null>(null);
   // The field that takes the focus as soon as it's there
-  const [newFieldId, setNewFieldId] = useState(firstField?.id);
+  const [newFieldId, setNewFieldId] = useState(firstFieldId);
   // Goes up with every word, also with those that are taken back
   const wordsRef = useRef(0);
   // For screen readers. The count: the same words are said again for another field.
@@ -228,6 +229,7 @@ export function useFieldEditing({ openedRows, firstField, isLocked, formRef, add
   return {
     rows,
     versions,
+    origins,
     newFieldId,
     isUndoStopped,
     announcement,

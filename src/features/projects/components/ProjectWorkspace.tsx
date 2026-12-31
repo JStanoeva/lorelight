@@ -7,6 +7,7 @@ import type { Crumb } from "../../../shared/components/Breadcrumbs.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { usePageSwitch } from "../../../shared/hooks/usePageSwitch.ts";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
+import { getDraftKey, removeDraft } from "../../../shared/utils/editDraft.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useOpenFolders } from "../hooks/useOpenFolders.ts";
 import type { ProjectData } from "../hooks/useProject.ts";
@@ -99,6 +100,14 @@ export default function ProjectWorkspace({
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isFocused, setIsFocused]);
+
+  function handleProjectDeleted(isLoreDeleted: boolean) {
+    navigate("/projects");
+    removeDraft(getDraftKey(project.owner_id, "projects", project.id));
+    if (isLoreDeleted) {
+      entries.forEach((entry) => removeDraft(getDraftKey(project.owner_id, "lore", entry.id)));
+    }
+  }
 
   const isSidebarOpen = sidebar === "open";
   const switchLabel = isSidebarOpen ? "Close sidebar" : "Open sidebar";
@@ -202,7 +211,7 @@ export default function ProjectWorkspace({
           project={project}
           entryCount={entries.length}
           onCancel={() => setIsDeleteOpen(false)}
-          onDeleted={() => navigate("/projects")}
+          onDeleted={handleProjectDeleted}
         />
       )}
     </div>

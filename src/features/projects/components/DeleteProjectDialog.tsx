@@ -16,7 +16,7 @@ interface DeleteProjectDialogProps {
   project: Pick<ProjectDetails, "id" | "owner_id" | "title">;
   entryCount: number;
   onCancel: () => void;
-  onDeleted: () => void;
+  onDeleted: (isLoreDeleted: boolean) => void;
 }
 
 // Mounted only while open (hence isOpen), and only for the owner
@@ -58,7 +58,7 @@ export default function DeleteProjectDialog({ project, entryCount, onCancel, onD
         return;
       }
 
-      onDeleted();
+      onDeleted(!isMoving);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
       setIsPending(false);

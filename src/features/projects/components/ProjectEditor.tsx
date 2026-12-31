@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 import VisibilityFlag from "../../lore/components/VisibilityFlag.tsx";
@@ -7,22 +7,25 @@ import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import InlineChoice from "../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../shared/components/InlineText.tsx";
+import { useEditDraft } from "../../../shared/hooks/useEditDraft.ts";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../shared/hooks/useSaveShortcut.ts";
+import { getDraftKey, readDraft } from "../../../shared/utils/editDraft.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { isComposing } from "../../../shared/utils/isComposing.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
 import { projectService } from "../services/projectService.ts";
 import type { ProjectDetails, SavedProject } from "../services/projectService.ts";
+import { openProject } from "../utils/projectDraft.ts";
+import type { ProjectDraft } from "../utils/projectDraft.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 import {
   getProjectChanges,
   NEW_PROJECT_VALUES,
   PROJECT_DESCRIPTION_MAX,
   PROJECT_TITLE_MAX,
-  toProjectFormValues,
   toProjectPayload,
   validateProject,
 } from "../utils/projectValidation.ts";
@@ -43,8 +46,10 @@ interface ProjectEditorProps {
 // The top of the project page while its owner writes: the same picture and words, now editable
 export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) {
   const navigate = useNavigate();
+  const draftKey = getDraftKey(project.owner_id, "projects", project.id);
+  const [opening] = useState(() => openProject(project, readDraft(draftKey)?.content));
   const { values, getShownError, handleChange, handleBlur, setValue, validateBeforeSubmit } = useForm(
-    toProjectFormValues(project),
+    opening.values,
     validateProject,
   );
   const [isCoverOpen, setIsCoverOpen] = useState(false);
@@ -61,6 +66,20 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
     setSavedTitle(project.title);
     setValue("title", project.title);
   }
+
+  const draft: ProjectDraft = useMemo(
+    () => ({ before: { ...opening.before, title: savedTitle }, values }),
+    [opening, savedTitle, values],
+  );
+  const { isKept, closeDraft } = useEditDraft({
+    key: draftKey,
+    title: values.title.trim() || project.title,
+    content: draft,
+    // Public is chosen anew
+    hasChanges: () =>
+      Object.entries(getProjectChanges(values, project)).some(([name, value]) => name !== "is_public" || !value),
+    isOutdated: !opening.isDraft,
+  });
 
   // Typing replaces the name every new project starts with, and continues any other
   useEffect(() => {
@@ -90,6 +109,11 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
     navigate(`/projects/${project.id}`, { replace: true });
   }
 
+  function closeEditor() {
+    closeDraft();
+    showProject();
+  }
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     // Saved now: after the await, event.currentTarget is already null
@@ -107,7 +131,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
 
     const changes = getProjectChanges(values, project);
     if (Object.keys(changes).length === 0) {
-      showProject();
+      closeEditor();
       return;
     }
 
@@ -122,6 +146,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
         return;
       }
 
+      closeDraft();
       onSaved(saved);
       // The writer may have followed a link while it was saving
       if (form.isConnected) {
@@ -135,12 +160,18 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
 
   const coverError = getShownError("cover_url");
   let note = "";
-  if (coverStatus === "failed") {
+  if (!isKept) {
+    note = "This browser has no room to keep unsaved words. Please save before you leave.";
+  } else if (opening.hasNewer) {
+    note = "Your unsaved changes are back. This project was also changed somewhere else, and Save puts yours in its place.";
+  } else if (coverStatus === "failed") {
     note = "This link doesn't open a picture, so the drawing is shown instead.";
   } else if (values.is_public && !project.is_public) {
     note = "Save to share this project and its public entries.";
   } else if (!values.is_public && project.is_public) {
     note = "Once you save, only you can see this project and its entries, public ones too.";
+  } else if (opening.isDraft) {
+    note = "Your unsaved changes are back.";
   }
 
   return (
@@ -182,7 +213,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
               <VisibilityFlag visibility={values.is_public ? "public" : "private"} />
             </InlineChoice>
           </div>
-          <EditButtons isPending={isPending} onCancel={showProject} />
+          <EditButtons isPending={isPending} onCancel={closeEditor} />
         </div>
 
         {/* Always rendered, so screen readers notice when its text changes */}

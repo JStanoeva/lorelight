@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import UnsavedNote from "../../../shared/components/UnsavedNote.tsx";
 import WriterText from "../../../shared/components/WriterText.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { LinkedLore, LoreDetails } from "../services/loreService.ts";
@@ -26,6 +27,7 @@ interface LoreArticleProps {
   linkedLore: LinkedLore[];
   folderLabel: string;
   isOwner: boolean;
+  isUnsaved: boolean;
   onAppreciationChange: (change: AppreciationChange) => void;
 }
 
@@ -36,6 +38,7 @@ export default function LoreArticle({
   linkedLore,
   folderLabel,
   isOwner,
+  isUnsaved,
   onAppreciationChange,
 }: LoreArticleProps) {
   const [wantsReaderView, setWantsReaderView] = useState(false);
@@ -91,6 +94,8 @@ export default function LoreArticle({
           </div>
         )}
       </div>
+
+      {isUnsaved && !isReaderView && <UnsavedNote editPath={`/lore/${entry.id}/edit`} />}
 
       <EntryPicture entry={entry} />
 

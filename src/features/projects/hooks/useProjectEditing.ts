@@ -7,6 +7,7 @@ import { getEntryTitle } from "../../lore/utils/entryTitle.ts";
 import { withHiddenFields } from "../../lore/utils/loreBody.ts";
 import { NEW_LORE } from "../../lore/utils/loreChanges.ts";
 import { isObject } from "../../lore/utils/readJson.ts";
+import { getDraftKey, removeDraft } from "../../../shared/utils/editDraft.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { folderService } from "../services/folderService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
@@ -243,6 +244,7 @@ export function useProjectEditing({
   }
 
   function handleEntryDeleted(id: string, title: string) {
+    removeDraft(getDraftKey(project.owner_id, "lore", id));
     onProjectChange((data) => withoutEntry(data, id));
     if (id === activeEntryId) {
       navigate(`/projects/${project.id}`);
