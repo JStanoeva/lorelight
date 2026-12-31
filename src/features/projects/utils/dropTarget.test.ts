@@ -20,6 +20,7 @@ function makeEntry(id: string, folderId: string | null): ProjectLoreEntry {
     excerpt: "",
     tags: [],
     image_url: null,
+    hides_cover: false,
     is_public: false,
     position: null,
     created_at: DATE,

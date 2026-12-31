@@ -8,8 +8,9 @@ import type { CatalogFilters } from "../utils/catalogFilters.ts";
 import type { LorePayload } from "../utils/loreChanges.ts";
 import { toSearchTerm } from "../utils/searchTerm.ts";
 
-// A project's own list also knows the places its writer gave the entries
-const PROJECT_LORE_COLUMNS = `${LORE_LIST_COLUMNS}, position` as const;
+// A project's own list also knows the places its writer gave the entries, and enough to show the top
+// of an entry's page before its words have arrived
+const PROJECT_LORE_COLUMNS = `${LORE_LIST_COLUMNS}, position, hides_cover` as const;
 
 // What a link to an entry shows
 const LINK_COLUMNS =

@@ -3,6 +3,7 @@ import { Outlet, useParams } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { useLoreEntry } from "../../lore/hooks/useLoreEntry.ts";
 import { withCurrentNames } from "../../lore/utils/linkedLore.ts";
+import { getShownEntry } from "../../lore/utils/shownEntry.ts";
 import { useRetryFocus } from "../../profile/hooks/useRetryFocus.ts";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
@@ -14,7 +15,8 @@ import ProjectWorkspace from "./ProjectWorkspace.tsx";
 
 // What the pages inside the layout get from useOutletContext()
 export interface WorkspaceContext {
-  entryState: ReturnType<typeof useLoreEntry>;
+  // areWordsMissing: only what the sidebar knows is there, and the words are still on their way
+  entryState: ReturnType<typeof useLoreEntry> & { areWordsMissing: boolean };
   // Its entries stand in the chosen order
   projectState: ReturnType<typeof useProject>;
   order: EntryOrder;
@@ -37,13 +39,12 @@ export default function ProjectWorkspaceLayout() {
   const openEntryId = entryId?.toLowerCase();
 
   // On Project Details entryId is undefined, and the service answers without a request
-  const entryState = useLoreEntry(entryId);
-  const { entry } = entryState;
+  const loadedEntry = useLoreEntry(openEntryId);
 
-  // Kept while the next entry loads (entry is null), so useProject keeps its data; set during
-  // render, React's documented alternative to an effect
+  // Kept while the next entry loads (its project isn't known yet), so useProject keeps its data; set
+  // during render, React's documented alternative to an effect
   const [projectId, setProjectId] = useState<string | null>(null);
-  const currentProjectId = (routeProjectId ?? entry?.project_id)?.toLowerCase();
+  const currentProjectId = (routeProjectId ?? loadedEntry.entry?.project_id)?.toLowerCase();
   if (currentProjectId && currentProjectId !== projectId) {
     setProjectId(currentProjectId);
   }
@@ -58,10 +59,20 @@ export default function ProjectWorkspaceLayout() {
   );
   const projectState = { ...loadedProject, entries: sortEntries(loadedProject.entries, order) };
   const { project, entries, folders } = projectState;
-  const linkedLore = useMemo(
-    () => withCurrentNames(entryState.linkedLore, loadedProject.project, loadedProject.entries),
-    [entryState.linkedLore, loadedProject.project, loadedProject.entries],
+  // useMemo: the editor follows each new entry object
+  const { entry, areWordsMissing } = useMemo(
+    () =>
+      getShownEntry(openEntryId, loadedEntry.entry, loadedEntry.isRefreshing, {
+        project: loadedProject.project,
+        entries: loadedProject.entries,
+      }),
+    [openEntryId, loadedEntry.entry, loadedEntry.isRefreshing, loadedProject.project, loadedProject.entries],
   );
+  const linkedLore = useMemo(
+    () => withCurrentNames(loadedEntry.linkedLore, loadedProject.project, loadedProject.entries),
+    [loadedEntry.linkedLore, loadedProject.project, loadedProject.entries],
+  );
+  const entryState = { ...loadedEntry, entry, linkedLore, areWordsMissing };
 
   // The project stays loaded between these pages, and so would its error: opening another page
   // tries again once
@@ -98,10 +109,10 @@ export default function ProjectWorkspaceLayout() {
 
   // Lives here, not in the pages: a page remounts when the sidebar appears around it, which would
   // forget that Try again was pressed
-  const retryFocus = useRetryFocus(entryState.isLoading || projectState.isLoading, refetchFailed);
+  const retryFocus = useRetryFocus(entryState.isRefreshing || projectState.isLoading, refetchFailed);
 
   const outletContext: WorkspaceContext = {
-    entryState: { ...entryState, linkedLore },
+    entryState,
     projectState,
     order,
     onOrderChange: setOrder,
@@ -123,6 +134,7 @@ export default function ProjectWorkspaceLayout() {
         onOrderChange={setOrder}
         onProjectChange={projectState.updateData}
         onEntryChange={entryState.updateData}
+        onEntryLinkRest={entryState.preload}
         outletContext={outletContext}
       />
     );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useMatch, useNavigate } from "react-router";
+import { useLinkPreload } from "../../lore/hooks/useLinkPreload.ts";
 import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import { getEntryTitle } from "../../lore/utils/entryTitle.ts";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs.tsx";
@@ -31,6 +32,8 @@ interface ProjectWorkspaceProps {
   // Both change what's loaded without loading it again
   onProjectChange: (updater: (data: ProjectData) => ProjectData) => void;
   onEntryChange: (updater: (entry: LoreDetails) => LoreDetails) => void;
+  // The mouse or the focus rests on a link to an entry
+  onEntryLinkRest: (entryId: string) => void;
   outletContext: WorkspaceContext;
 }
 
@@ -46,9 +49,11 @@ export default function ProjectWorkspace({
   onOrderChange,
   onProjectChange,
   onEntryChange,
+  onEntryLinkRest,
   outletContext,
 }: ProjectWorkspaceProps) {
   const navigate = useNavigate();
+  const linkPreload = useLinkPreload(onEntryLinkRest);
   const [sidebar, setSidebar] = useViewChoice("sidebar", ["open", "closed"]);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const openFolders = useOpenFolders(folders, entries, activeEntryId);
@@ -139,7 +144,7 @@ export default function ProjectWorkspace({
     .join(" ");
 
   return (
-    <div className={className}>
+    <div className={className} {...linkPreload}>
       <div className="ws-top">
         <button
           type="button"

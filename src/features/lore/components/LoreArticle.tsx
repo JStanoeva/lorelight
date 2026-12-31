@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
+import Loader from "../../../shared/components/Loader.tsx";
 import UnsavedNote from "../../../shared/components/UnsavedNote.tsx";
 import WriterText from "../../../shared/components/WriterText.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
@@ -28,6 +29,12 @@ interface LoreArticleProps {
   folderLabel: string;
   isOwner: boolean;
   isUnsaved: boolean;
+  // The editor is on its way
+  isEditing: boolean;
+  // Only the top of the page is known so far
+  areWordsMissing: boolean;
+  // A newer version may be on its way
+  isRefreshing: boolean;
   onAppreciationChange: (change: AppreciationChange) => void;
 }
 
@@ -39,6 +46,9 @@ export default function LoreArticle({
   folderLabel,
   isOwner,
   isUnsaved,
+  isEditing,
+  areWordsMissing,
+  isRefreshing,
   onAppreciationChange,
 }: LoreArticleProps) {
   const [wantsReaderView, setWantsReaderView] = useState(false);
@@ -64,7 +74,7 @@ export default function LoreArticle({
   const visibility = isOwner ? getVisibility(entry, entry.project) : "public";
 
   return (
-    <article className="lore-details">
+    <article className="lore-details" aria-busy={isRefreshing}>
       <div className="lore-top">
         <p className="lore-facts">
           <span>
@@ -77,7 +87,7 @@ export default function LoreArticle({
           )}
         </p>
 
-        {isOwner && (
+        {isOwner && !isEditing && (
           <div className="lore-tools">
             {hasHiddenFields && (
               <button type="button" className="lore-reader-view" onClick={() => setWantsReaderView(!isReaderView)}>
@@ -101,7 +111,8 @@ export default function LoreArticle({
 
       {/* tabIndex -1: it can take focus from code (after Try again), but isn't a Tab stop */}
       <h1 ref={headingRef} tabIndex={-1} className="lore-title" {...getTextAttributes(entry.title)}>
-        {getEntryTitle(entry)}
+        {/* As empty as in the editor that's about to open */}
+        {isEditing && !entry.title ? <span className="text-muted">Entry title</span> : getEntryTitle(entry)}
       </h1>
 
       <p className="lore-byline">
@@ -116,13 +127,24 @@ export default function LoreArticle({
       {rows.length > 0 && (
         <LoreBody key={String(isReaderView)} rows={rows} dir={dir} linkedLore={linkedLoreById} />
       )}
-      {rows.length === 0 && isOwner && !isReaderView && (
+      {rows.length === 0 && isOwner && !isReaderView && !areWordsMissing && (
         <Link to={`/lore/${entry.id}/edit`} state={{ begin: true }} className="lore-begin">
           Begin writing…
         </Link>
       )}
 
-      <LoreReactions entry={entry} visibility={visibility} onAppreciationChange={onAppreciationChange} />
+      {areWordsMissing ? (
+        <div className="lore-words-loading">
+          <Loader label="Loading the lore entry…" />
+        </div>
+      ) : (
+        <LoreReactions
+          entry={entry}
+          visibility={visibility}
+          isRefreshing={isRefreshing}
+          onAppreciationChange={onAppreciationChange}
+        />
+      )}
     </article>
   );
 }

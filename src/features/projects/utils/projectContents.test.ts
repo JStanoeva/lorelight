@@ -34,6 +34,7 @@ function makeEntry(id: string, title: string, changes: Partial<ProjectLoreEntry>
     excerpt: "",
     tags: [],
     image_url: null,
+    hides_cover: false,
     is_public: false,
     position: null,
     created_at: DATE,

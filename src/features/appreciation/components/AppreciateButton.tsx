@@ -9,11 +9,13 @@ import { getAppreciationErrorMessage } from "../utils/appreciationErrors.ts";
 
 interface AppreciateButtonProps {
   entry: Pick<LoreDetails, "id" | "appreciation_count">;
+  // Its count is loaded again: a click before the answer would be missing in it
+  isRefreshing: boolean;
   onCountChange: (change: AppreciationChange) => void;
 }
 
 // For users; a guest gets a link to Login instead
-export default function AppreciateButton({ entry, onCountChange }: AppreciateButtonProps) {
+export default function AppreciateButton({ entry, isRefreshing, onCountChange }: AppreciateButtonProps) {
   const { user } = useAuth();
   const { hasAppreciated, isLoading, error, refetch, setHasAppreciated } = useAppreciation(entry.id);
   const count = entry.appreciation_count;
@@ -52,7 +54,7 @@ export default function AppreciateButton({ entry, onCountChange }: AppreciateBut
       activeShortCount={formatShortCount(countOfOthers + 1)}
       description={formatAppreciationCount(count)}
       isActive={hasAppreciated}
-      isChecking={isLoading}
+      isChecking={isLoading || isRefreshing}
       checkError={error}
       onCheckAgain={refetch}
       onRequest={handleRequest}

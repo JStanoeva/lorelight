@@ -16,10 +16,12 @@ const CLOSED_REASONS = {
 interface LoreReactionsProps {
   entry: LoreDetails;
   visibility: LoreVisibility;
+  // The count may still change
+  isRefreshing: boolean;
   onAppreciationChange: (change: AppreciationChange) => void;
 }
 
-export default function LoreReactions({ entry, visibility, onAppreciationChange }: LoreReactionsProps) {
+export default function LoreReactions({ entry, visibility, isRefreshing, onAppreciationChange }: LoreReactionsProps) {
   const { user, isAuthLoading } = useAuth();
   const location = useLocation();
 
@@ -46,7 +48,7 @@ export default function LoreReactions({ entry, visibility, onAppreciationChange 
 
   return (
     <div className="lore-end">
-      <AppreciateButton entry={entry} onCountChange={onAppreciationChange} />
+      <AppreciateButton entry={entry} isRefreshing={isRefreshing} onCountChange={onAppreciationChange} />
       <SaveToConstellationButton loreId={entry.id} />
     </div>
   );

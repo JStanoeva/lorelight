@@ -25,15 +25,18 @@ import { getEntryTitle } from "../utils/entryTitle.ts";
 export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boolean }) {
   const { user } = useAuth();
   const { entryState, projectState, retryFocus, projectSlot } = useOutletContext<WorkspaceContext>();
-  const { entry, linkedLore, linksError, isLoading, error, updateData: updateEntry } = entryState;
+  const { entry, linkedLore, linksError, areWordsMissing, isRefreshing, error, updateData: updateEntry } = entryState;
   const { project, folders, entries, isLoading: isProjectLoading, error: projectError } = projectState;
   const { headingRef, retry } = retryFocus;
   const editLinkRef = useRef<HTMLAnchorElement>(null);
   const wasEditing = useRef(isEditing);
   const isOwner = user !== null && user?.id === entry?.author_id;
-  const isUnsaved = useHasDraft(isOwner && entry && !isEditing ? getDraftKey(user.id, "lore", entry.id) : null);
   // Loaded while the owner still reads, so it's there when they want to write
   const { LoreEditor, hasFailed: hasEditorFailed, retry: retryEditor } = useLoreEditor(isOwner);
+  // The entry can be read until its editor has arrived. Nobody writes over a remembered version:
+  // the editor waits for the newest one.
+  const OpenEditor = isEditing && !isRefreshing ? LoreEditor : null;
+  const isUnsaved = useHasDraft(isOwner && entry && !OpenEditor ? getDraftKey(user.id, "lore", entry.id) : null);
 
   // The button that ended the editing is gone, so the focus returns to the one that started it
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
     return <AuthGuard />;
   }
 
-  if (isLoading) {
+  if (!entry && isRefreshing) {
     return <Loader label="Loading the lore entry…" />;
   }
 
@@ -106,6 +109,9 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
       folderLabel={folderLabel}
       isOwner={isOwner}
       isUnsaved={isUnsaved}
+      isEditing={isEditing}
+      areWordsMissing={areWordsMissing}
+      isRefreshing={isRefreshing}
       onAppreciationChange={handleAppreciationChange}
     />
   );
@@ -146,9 +152,8 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
       )}
       {isEditing ? (
         <OwnerGuard ownerId={entry.author_id} redirectTo={`/lore/${entry.id}`}>
-          {/* The entry can be read until its editor has arrived */}
-          {LoreEditor ? (
-            <LoreEditor
+          {OpenEditor ? (
+            <OpenEditor
               key={entry.id}
               entry={entry}
               linkedLore={linkedLore}

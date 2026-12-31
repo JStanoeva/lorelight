@@ -121,6 +121,16 @@
     display: none;
   }
 
+  /* As tall as a page of words, so the footer doesn't come up for a moment. The loader only shows
+     when the words take long. */
+  .lore-words-loading {
+    min-height: 100svh;
+  }
+
+  .lore-words-loading > * {
+    animation: lore-take-long 0s 0.5s both;
+  }
+
   .lore-begin {
     display: block;
     margin-block: 1.875rem;
@@ -192,5 +202,11 @@
     .lore-byline {
       font-size: 0.8125rem;
     }
+  }
+}
+
+@keyframes lore-take-long {
+  from {
+    visibility: hidden;
   }
 }
