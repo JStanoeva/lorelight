@@ -37,7 +37,7 @@ import { openEntry } from "../../utils/loreDraft.ts";
 import type { LoreDraft } from "../../utils/loreDraft.ts";
 import { getLengthError, LORE_CHARACTERS_MAX, LORE_TITLE_MAX, validateLore } from "../../utils/loreValidation.ts";
 import type { LoreValues } from "../../utils/loreValidation.ts";
-import { withNamesForReaders } from "../../utils/placeNames.ts";
+import { getPlacedNames, withNamesForReaders } from "../../utils/placeNames.ts";
 import { countWords, getReadingMinutes } from "../../utils/readingMinutes.ts";
 import { readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
@@ -393,10 +393,12 @@ export default function LoreEditor(props: LoreEditorProps) {
     const itself = { id: entry.id, title: cleanText(values.title), category: values.category, is_public: isPublic, project };
     // Tags belong to the words, so they're compared with the ones of that version
     const versions = { entry: { ...entry, tags: base.tags }, openedEntry, openedRows };
+    const isRead = wasPublic || isEffectivelyPublic(base);
     return getLoreChanges({ ...values, project_id: project.id, folder_id: folderId }, rows, versions, {
       linkedLore: new Map(names.linkedLore).set(entry.id, itself),
-      wasPublic: wasPublic || isEffectivelyPublic(base),
+      wasPublic: isRead,
       willBePublic: willBePublic || staysPublic,
+      placedNames: isRead && !isEffectivelyPublic(openedEntry) ? getPlacedNames(getStoredRows(base)) : undefined,
     });
   }
 

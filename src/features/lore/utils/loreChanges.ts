@@ -3,7 +3,7 @@ import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import type { LoreDetails } from "../services/loreService.ts";
 import type { LinkedLoreById } from "./linkedLore.ts";
 import type { LoreValues } from "./loreValidation.ts";
-import { placeNames } from "./placeNames.ts";
+import { placeNames, withNamesForReaders } from "./placeNames.ts";
 import { isObject } from "./readJson.ts";
 import { getStoredTags, isHiddenField, toSavedBody, toSavedRows } from "./storedFields.ts";
 import type { StoredRow } from "./storedFields.ts";
@@ -61,6 +61,9 @@ export interface NameRule {
   // Whether others can read this entry, until now and from now on
   wasPublic: boolean;
   willBePublic: boolean;
+  // Published somewhere else since it was opened: the names readers know from there. They have never
+  // read the ones in these rows.
+  placedNames?: Map<string, string>;
 }
 
 // Only what the writer changed. So saving never takes back what was changed somewhere else, and an
@@ -69,7 +72,7 @@ export function getLoreChanges(
   values: LoreValues,
   rows: StoredRow[],
   { entry, openedEntry, openedRows }: LoreVersion,
-  { linkedLore, wasPublic, willBePublic }: NameRule,
+  { linkedLore, wasPublic, willBePublic, placedNames }: NameRule,
 ): LorePayload {
   const changes: LorePayload = {};
 
@@ -98,7 +101,10 @@ export function getLoreChanges(
   const openedWords = JSON.stringify(toSavedRows(openedRows, getStoredTags(openedEntry, openedRows)));
   const isWritten = (newRows: StoredRow[]) => JSON.stringify(toSavedRows(newRows, tags)) !== openedWords;
   // As long as others read this entry, a private one that's mentioned here keeps the name they know
-  const namedRows = placeNames(rows, linkedLore, !wasPublic || !willBePublic);
+  const knownRows = placedNames
+    ? rows.map((row) => row.map((field) => withNamesForReaders(field, { linkedLore, placedNames })))
+    : rows;
+  const namedRows = placeNames(knownRows, linkedLore, !wasPublic || !willBePublic);
   if (
     // With them, because only a body is refused when there's a newer version
     changes.tags ||

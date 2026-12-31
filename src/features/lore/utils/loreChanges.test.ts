@@ -166,6 +166,17 @@ describe("the names of other entries", () => {
     expect(getChanges(values, linkRows, linkVersions, names)).toEqual({});
     expect(getLabels(getChanges(values, newRows, linkVersions, names))).toEqual(["Iria"]);
   });
+
+  it("are the ones readers know when it was published somewhere else, never an older one from here", () => {
+    const names = { linkedLore, wasPublic: true, willBePublic: true };
+    const getNewLabels = (placedNames: Map<string, string>) =>
+      getLabels(getChanges(values, newRows, linkVersions, { ...names, placedNames }));
+
+    expect(getNewLabels(new Map([[id, "Iria the quiet"]]))).toEqual(["Iria the quiet"]);
+    expect(getNewLabels(new Map())).toEqual(["Iria the traitor"]);
+    // No reason of its own to write over the newer words
+    expect(getChanges(values, linkRows, linkVersions, { ...names, placedNames: new Map() })).toEqual({});
+  });
 });
 
 describe("getFollowedValues", () => {
