@@ -119,6 +119,10 @@ export function useFieldEditing(options: FieldEditing) {
     dispatch({ type: "hideAll", fields: hiddenFields, shown: shownFields });
   }
 
+  function forgetSteps() {
+    dispatch({ type: "forgetSteps" });
+  }
+
   // Back to the beginning, for Cancel
   function restart(startValues: LoreValues) {
     setNewFieldId(undefined);
@@ -275,6 +279,7 @@ export function useFieldEditing(options: FieldEditing) {
     replace,
     setAudience,
     hideAll,
+    forgetSteps,
     restart,
     arrange,
     remove,

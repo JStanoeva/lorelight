@@ -404,6 +404,16 @@ describe("findChange", () => {
 });
 
 describe("the steps of Ctrl+Z", () => {
+  it("can be forgotten, and the entry stays as it is", () => {
+    const state = run(hide(start(), "b"), write("a", "secret"), write("a", "open"), write("c", "new"), undo);
+    const forgotten = run(state, { type: "forgetSteps" });
+
+    expect([canStep(state, "undo"), canStep(state, "redo")]).toEqual([true, true]);
+    expect([canStep(forgotten, "undo"), canStep(forgotten, "redo")]).toEqual([false, false]);
+    expect(forgotten).toMatchObject({ rows: state.rows, values: state.values, beginning: state.beginning });
+    expect(getWords(run(forgotten, write("a", "more"), undo, undo), "a")).toBe("open");
+  });
+
   const type = (id: string, ...words: string[]): FieldAction[] =>
     words.map((content) => ({ type: "change", id, changes: { content }, typedIn: "content" }));
 

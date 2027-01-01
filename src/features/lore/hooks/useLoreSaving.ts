@@ -95,6 +95,8 @@ interface LoreSavingOptions {
   linkedLore: LinkedLoreById;
   projects: LoreDetails["project"][];
   setValues: (change: (values: LoreValues) => LoreValues) => void;
+  // Undo and Redo don't bring back what was written before others could read the entry
+  onForgetSteps: () => void;
   loadProject: (id: string) => Promise<void>;
   // `row`: for the lists. Null when it was only found out how the entry is saved now.
   onSaved: (entry: LoreDetails, row: ProjectLoreEntry | null, linkedLore: LinkedLore[]) => void;
@@ -125,7 +127,7 @@ function getSaveable(page: LivePage) {
 // one from somewhere else is never written over until the writer has chosen.
 export function useLoreSaving(options: LoreSavingOptions) {
   const { draftKey, opening, entry, words, linkedLore, projects, setValues } = options;
-  const { loadProject, onSaved, onConflict, onOutdated } = options;
+  const { onForgetSteps, loadProject, onSaved, onConflict, onOutdated } = options;
   const { values, rows, beginning, origins, hidesTags } = words;
   const [status, setStatus] = useState<SaveStatus>("");
   const [problem, setProblem] = useState("");
@@ -255,11 +257,18 @@ export function useLoreSaving(options: LoreSavingOptions) {
     setIsNewlyPublic(isOnlyPublic);
   }
 
-  // False when others can read the entry by now, and words are waiting here from before that
+  // Others can read the entry by now, and words are waiting here from before that
+  function hasPrivateWords() {
+    const page = pageRef.current;
+    return isEffectivelyPublic(page.savedEntry) && !page.hasReaders && !isAllSaved(page);
+  }
+
+  // False when the writer has to choose first
   function checkReaders() {
+    if (hasPrivateWords()) return false;
     const page = pageRef.current;
     const isPublic = isEffectivelyPublic(page.savedEntry);
-    if (isPublic && !page.hasReaders && !isAllSaved(page)) return false;
+    if (isPublic && !page.hasReaders) onForgetSteps();
     page.hasReaders = isPublic;
     return true;
   }
@@ -269,6 +278,12 @@ export function useLoreSaving(options: LoreSavingOptions) {
     const { choice } = page;
     page.choice = null;
     if (page.newerEntry) return "kept";
+    // Still waiting after Private was refused
+    if (choice?.changes.is_public !== false && hasPrivateWords()) {
+      setConflict(page.savedEntry, true);
+      keepDraft();
+      return "kept";
+    }
 
     try {
       const answer = await sendLore(
@@ -484,8 +499,11 @@ export function useLoreSaving(options: LoreSavingOptions) {
     setValues(() => newValues);
     updateBase({ savedEntry, savedRows });
     // That others can read it by now is a question of its own
-    const isAgreed = page.hasReaders || isNewlyPublic || !isEffectivelyPublic(savedEntry);
-    page.hasReaders = isEffectivelyPublic(savedEntry) && isAgreed;
+    const isPublic = isEffectivelyPublic(savedEntry);
+    const isAgreed = page.hasReaders || isNewlyPublic || !isPublic;
+    // These words, but not the ones before them
+    if (isPublic && isAgreed && !page.hasReaders) onForgetSteps();
+    page.hasReaders = isPublic && isAgreed;
     setConflict(isAgreed ? null : savedEntry, !isAgreed);
     setProblem("");
     if (isAgreed) saveNow();

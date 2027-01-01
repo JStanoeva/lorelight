@@ -201,6 +201,7 @@ export default function LoreEditor(props: LoreEditorProps) {
     linkedLore: names.linkedLore,
     projects,
     setValues: editing.follow,
+    onForgetSteps: editing.forgetSteps,
     loadProject,
     onSaved,
     onConflict: handleConflict,

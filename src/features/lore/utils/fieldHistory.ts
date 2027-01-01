@@ -113,6 +113,8 @@ export type FieldAction =
   | { type: "restoreTitle"; title: string }
   | Audience
   | { type: StepType }
+  // The entry stays as it is, without a way back
+  | { type: "forgetSteps" }
   | { type: "restart"; values: LoreValues };
 
 export function startHistory(rows: StoredRow[], values: LoreValues, beginning = rows): FieldHistory {
@@ -410,6 +412,9 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
     case "undo":
     case "redo":
       return takeStep(state, action.type);
+
+    case "forgetSteps":
+      return { ...state, past: [], future: [], typedIn: null, gesture: null };
 
     case "restart":
       return { ...startHistory(state.beginning, action.values), origins: state.origins };
