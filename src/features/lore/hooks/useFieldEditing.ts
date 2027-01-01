@@ -25,7 +25,7 @@ interface FieldEditing {
 // with Ctrl+Z
 export function useFieldEditing({ start, firstFieldId, isLocked, formRef, addButtonRef }: FieldEditing) {
   const [history, dispatch] = useReducer(changeFields, start);
-  const { rows, versions, origins } = history;
+  const { rows, beginning, versions, origins } = history;
   // The rows Ctrl+Z stopped at
   const [stoppedRows, setStoppedRows] = useState<StoredRow[] | null>(null);
   // The field that takes the focus as soon as it's there
@@ -97,8 +97,15 @@ export function useFieldEditing({ start, firstFieldId, isLocked, formRef, addBut
     announce(`Only me is ${action.type === "hide" ? "on" : "off"}: ${getFieldName(field)}.`);
   }
 
-  function hideAll(hiddenFields: StoredField[]) {
-    dispatch({ type: "hideAll", fields: hiddenFields });
+  // `shownFields`: what others can read in the version where these were hidden
+  function hideAll(hiddenFields: StoredField[], shownFields: StoredField[]) {
+    dispatch({ type: "hideAll", fields: hiddenFields, shown: shownFields });
+  }
+
+  // Back to the beginning, for Cancel
+  function restart() {
+    setNewFieldId(undefined);
+    dispatch({ type: "restart" });
   }
 
   function getArrangedId(action: FieldMove) {
@@ -228,6 +235,7 @@ export function useFieldEditing({ start, firstFieldId, isLocked, formRef, addBut
   const isUndoStopped = stoppedRows === rows;
   return {
     rows,
+    beginning,
     versions,
     origins,
     newFieldId,
@@ -239,6 +247,7 @@ export function useFieldEditing({ start, firstFieldId, isLocked, formRef, addBut
     replace,
     setAudience,
     hideAll,
+    restart,
     arrange,
     remove,
     markTyped,

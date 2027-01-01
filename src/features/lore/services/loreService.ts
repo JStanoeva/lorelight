@@ -1,5 +1,6 @@
 import type { TablesInsert } from "../../../lib/database.types.ts";
 import { supabase } from "../../../lib/supabase.ts";
+import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { ALL_CATEGORIES } from "../constants/categories.ts";
 import { DEFAULT_SORT } from "../constants/sortOptions.ts";
@@ -21,6 +22,12 @@ const FOUND_LINKS_MAX = 20;
 const LINKS_PER_REQUEST = 100;
 const MAX_LINKS = 300;
 const LINKS_TIMEOUT_MS = 5000;
+// The next save waits for the one before it
+const SAVE_TIMEOUT_MS = 30_000;
+// Renewing the login can take forever when a laptop has just woken up
+const LOGIN_TIMEOUT_MS = 15_000;
+// The database's own code for "somebody saved a newer version in the meantime"
+const NEWER_VERSION = "PT409";
 
 export interface PublicLoreQuery extends Partial<CatalogFilters> {
   limit?: number;
@@ -128,25 +135,32 @@ async function getLoreByAuthor(authorId: string | undefined) {
 }
 
 // When a login can't be renewed, a request goes out as a guest's, and the answer lacks the hidden
-// fields without saying so. The next save would delete them.
-async function checkLogin() {
-  const { error } = await supabase.auth.getSession();
+// fields without saying so. The next save would delete them. `authorId`: only for this writer.
+async function checkLogin(authorId?: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lateAnswer = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new TypeError("The login wasn't renewed in time.")), LOGIN_TIMEOUT_MS);
+  });
+  const { data, error } = await Promise.race([supabase.auth.getSession(), lateAnswer]).finally(() => clearTimeout(timer));
   if (error) {
     throw error;
+  }
+  if (authorId && data.session?.user.id !== authorId) {
+    throw new Error("The writer isn't logged in any more.");
   }
 }
 
 // Returns null when the entry doesn't exist or Row Level Security hides it from the user.
 // `body` holds the fields that visitors may read. `whole` also has the hidden ones: the database
 // gives it only to the writer, and only while something is hidden.
-async function getLoreById(id: string | undefined) {
+async function getLoreById(id: string | undefined, signal?: AbortSignal) {
   if (!isValidUuid(id)) {
     return null;
   }
 
   await checkLogin();
 
-  const { data, error } = await supabase
+  const query = supabase
     .from("lore_entries")
     .select(
       `${LORE_LIST_COLUMNS}, description, body, hides_cover,
@@ -156,14 +170,21 @@ async function getLoreById(id: string | undefined) {
       folder:lore_folders!lore_entries_folder_fkey(id, name),
       appreciations(count)`,
     )
-    .eq("id", id)
-    .maybeSingle();
+    .eq("id", id);
+  // With a signal it's the autosave that asks, and it tries again itself
+  const { data, error } = await (signal ? query.abortSignal(signal).retry(false) : query).maybeSingle();
 
   if (error) {
     throw error;
   }
 
   return data ? withAppreciationCount(data) : null;
+}
+
+// While the entry is being written, where nothing else could be saved until there's an answer
+async function getLatestLore({ id, author_id }: Pick<LoreDetails, "id" | "author_id">) {
+  await checkLogin(author_id);
+  return getLoreById(id, AbortSignal.timeout(SAVE_TIMEOUT_MS));
 }
 
 // The entries that a page links to. Row Level Security leaves out those the reader may not open.
@@ -246,19 +267,24 @@ async function createLore(lore: TablesInsert<"lore_entries">) {
   return data;
 }
 
-// Returns the saved entry, or null when no row was updated: it doesn't exist or isn't the user's
-async function updateLore(id: string, changes: LorePayload) {
-  if (!isValidUuid(id)) {
-    return null;
-  }
+// Saves only over this version of the entry. Null when there's a newer one by now, or when the entry
+// is gone.
+async function saveLore(entry: Pick<LoreDetails, "id" | "author_id" | "updated_at">, changes: LorePayload) {
+  const { id, author_id, updated_at } = entry;
+  await checkLogin(author_id);
 
   const { data, error } = await supabase
     .from("lore_entries")
     .update(changes)
     .eq("id", id)
+    .eq("updated_at", updated_at)
     .select(PROJECT_LORE_COLUMNS)
+    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .maybeSingle();
 
+  if ((error as ErrorLike | null)?.code === NEWER_VERSION) {
+    return null;
+  }
   if (error) {
     throw error;
   }
@@ -266,7 +292,7 @@ async function updateLore(id: string, changes: LorePayload) {
   return data;
 }
 
-// Returns the saved entry, or null like updateLore
+// Returns the saved entry, or null when no row was updated: it doesn't exist or isn't the user's
 async function renameLore(id: string, title: string) {
   if (!isValidUuid(id)) {
     return null;
@@ -286,7 +312,7 @@ async function renameLore(id: string, title: string) {
   return data;
 }
 
-// It stands last in the new folder. Returns the saved entry, or null like updateLore
+// It stands last in the new folder. Returns the saved entry, or null like renameLore
 async function moveLore(id: string, folderId: string | null) {
   if (!isValidUuid(id)) {
     return null;
@@ -339,13 +365,14 @@ async function deleteLore(id: string) {
 export const loreService = {
   getPublicLore,
   getLoreById,
+  getLatestLore,
   getLinkedLore,
   getOwnLinkableLore,
   findLinkableLore,
   getLoreByProject,
   getLoreByAuthor,
   createLore,
-  updateLore,
+  saveLore,
   renameLore,
   moveLore,
   setLoreOrder,

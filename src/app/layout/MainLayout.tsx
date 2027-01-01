@@ -1,29 +1,70 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import ErrorBoundary from "../../shared/components/ErrorBoundary.tsx";
-import { getUnsavedPages, removeAllDrafts } from "../../shared/utils/editDraft.ts";
+import { saveEverything, stopSaving } from "../../shared/utils/autosaver.ts";
+import { allowDrafts, getUnsavedPages, removeAllDrafts } from "../../shared/utils/editDraft.ts";
 import type { UnsavedPage } from "../../shared/utils/editDraft.ts";
+import { removeSessions } from "../../shared/utils/editSession.ts";
 import { getErrorMessage } from "../../shared/utils/getErrorMessage.ts";
 import Header from "./Header.tsx";
 import Footer from "./Footer.tsx";
 import LogoutDialog from "./LogoutDialog.tsx";
 
+// Then Log out goes on without an answer from the server
+const LAST_SAVE_MS = 3000;
+// Tells the other tabs whose words they mustn't keep any longer
+const LOGOUT_CHANNEL = "lorelight-logout";
+
 export default function MainLayout() {
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, isAuthLoading, logout } = useAuth();
   const [logoutError, setLogoutError] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   // Log out asks first when something isn't saved. The user can also log out in another tab.
   const [question, setQuestion] = useState<{ userId: string; unsavedPages: UnsavedPage[] } | null>(null);
 
-  function handleLogoutClick() {
-    const unsavedPages = user ? getUnsavedPages(user.id) : [];
-    if (user && unsavedPages.length > 0) {
+  // Also when the login ran out, or somebody else has logged in
+  const userId = user?.id;
+  useEffect(() => {
+    if (isAuthLoading) {
+      return;
+    }
+
+    // Maybe this tab stood on another site when somebody logged out
+    removeSessions(userId);
+    if (!userId) {
+      return;
+    }
+
+    allowDrafts(userId);
+    return () => {
+      stopSaving();
+      removeSessions();
+    };
+  }, [userId, isAuthLoading]);
+
+  useEffect(() => {
+    const channel = new BroadcastChannel(LOGOUT_CHANNEL);
+    channel.onmessage = ({ data }: MessageEvent<string>) => removeAllDrafts(data);
+    return () => channel.close();
+  }, []);
+
+  async function handleLogoutClick() {
+    if (!user || isLoggingOut) {
+      return;
+    }
+
+    setIsLoggingOut(true);
+    await Promise.race([saveEverything(), new Promise((resolve) => setTimeout(resolve, LAST_SAVE_MS))]);
+    setIsLoggingOut(false);
+
+    const unsavedPages = getUnsavedPages(user.id);
+    if (unsavedPages.length > 0) {
       setQuestion({ userId: user.id, unsavedPages });
     } else {
-      handleLogout();
+      void handleLogout();
     }
   }
 
@@ -45,6 +86,9 @@ export default function MainLayout() {
       await logout();
       if (user) {
         removeAllDrafts(user.id);
+        const channel = new BroadcastChannel(LOGOUT_CHANNEL);
+        channel.postMessage(user.id);
+        channel.close();
       }
     } catch (error) {
       setLogoutError(`Couldn't log out. ${getErrorMessage(error)}`);

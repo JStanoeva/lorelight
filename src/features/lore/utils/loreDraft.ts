@@ -1,42 +1,68 @@
+import { getFingerprint } from "../../../shared/utils/fingerprint.ts";
 import type { LoreDetails } from "../services/loreService.ts";
-import { changeFields, startHistory } from "./fieldHistory.ts";
+import { changeFields, getLineage, startHistory } from "./fieldHistory.ts";
 import type { FieldHistory } from "./fieldHistory.ts";
-import { getFollowedValues, hasSameWords, toLoreFormValues } from "./loreChanges.ts";
+import { followEntry, getFollowedValues, getWordsPrint, hasKnownWords, toLoreFormValues, toSavedTitle } from "./loreChanges.ts";
+import type { LoreBase, LoreWork, SentWords } from "./loreChanges.ts";
 import type { LoreValues } from "./loreValidation.ts";
 import { isObject, readList, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
-import { createField, getNewlyHidden, getStoredRows, isHiddenField, toSavedRows } from "./storedFields.ts";
+import { createField, getNewlyHidden, getStoredRows, hasTagsField, isHiddenField, toSavedRows } from "./storedFields.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 import { parseTags } from "./tags.ts";
+import { isEffectivelyPublic } from "./visibility.ts";
 
-// An entry that isn't saved yet, as this browser keeps it
-export interface LoreDraft {
-  // The version its writer opened, with its fields. The words are saved over this one.
-  openedEntry: LoreDetails;
-  openedRows: StoredRow[];
-  rows: StoredRow[];
+// Words of an entry, with what has to be known about them so that nothing hidden comes back for
+// everybody
+export interface LoreWords {
   values: LoreValues;
-  // As the entry stood when this page last followed it, for example after a rename in the sidebar
-  known: LoreValues;
-  // Which fields were made from which, and whether removed tags were hidden: so nothing that was
-  // hidden comes back for everybody
+  rows: StoredRow[];
+  // Which fields were made from which
   origins: Record<string, string>;
+  // Whether removed tags were hidden
   hidesTags: boolean;
+  // Whether private entries are mentioned with the names that readers know. In the fields of a
+  // private entry nobody has read them yet.
+  hasReaderNames: boolean;
+}
+
+// What isn't saved yet, as this browser keeps it
+export interface LoreDraft extends LoreWords, LoreWork {
+  sent: SentWords[];
+  // Whether its writer knew that others can read the entry
+  hasReaders: boolean;
+}
+
+// An entry that's being edited, until its writer presses Done or Cancel
+export interface LoreSession {
+  // What Cancel goes back to
+  start: LoreWords;
+  // The fields as they stand on the page. The empty ones aren't saved.
+  rows: StoredRow[];
+  // The version that was known last. With other words, somebody has written somewhere else.
+  known: LoreValues;
+  print: string;
+  sent: SentWords[];
 }
 
 // How the editor of an entry begins
-export interface LoreOpening {
-  openedEntry: LoreDetails;
-  openedRows: StoredRow[];
-  history: FieldHistory;
+export interface LoreOpening extends LoreBase {
   values: LoreValues;
+  // Also holds the fields that Cancel goes back to
+  history: FieldHistory;
   hidesTags: boolean;
+  hasReaderNames: boolean;
+  start: LoreWords;
+  sent: SentWords[];
   // The field to write in at once
   firstField: StoredField | null;
-  // Whether unsaved words came back
   isDraft: boolean;
-  // Saved somewhere else since these words were written
+  // Unsaved words came back from a tab that was closed
+  isRecovered: boolean;
+  // The writer has to choose first: this version was saved somewhere else since these words were
+  // written, or others can read the entry by now (isNewlyPublic)
   newerEntry: LoreDetails | null;
+  isNewlyPublic: boolean;
   hasNewlyHidden: boolean;
 }
 
@@ -57,96 +83,161 @@ function readValues(value: unknown, current: LoreValues): LoreValues {
   return { ...current, ...Object.fromEntries(known.map(([name]) => [name, saved[name]])) };
 }
 
-// `content`: from the browser's storage, where anything could stand
-export function readLoreDraft(content: unknown, entry: LoreDetails): LoreDraft | null {
-  if (!isObject(content) || !isObject(content.openedEntry)) return null;
-
-  const openedEntry = content.openedEntry as unknown as LoreDetails;
-  if (openedEntry.id !== entry.id || typeof openedEntry.updated_at !== "string") return null;
-  if (![content.rows, content.openedRows, openedEntry.tags].every(Array.isArray)) return null;
-  if (!isObject(openedEntry.project)) return null;
-
+function readWords(content: JsonObject, current: LoreValues, isRead: boolean): LoreWords {
   const origins = Object.entries(isObject(content.origins) ? content.origins : {});
-  const openedRows = readRows(content.openedRows);
   return {
-    openedEntry,
-    openedRows,
+    values: readValues(content.values, current),
     rows: readRows(content.rows),
-    values: readValues(content.values, toLoreFormValues(entry, openedRows)),
-    known: readValues(content.known, toLoreFormValues(openedEntry, openedRows)),
     origins: Object.fromEntries(origins.map(([id, origin]) => [id, readText(origin)])),
     hidesTags: content.hidesTags === true,
+    hasReaderNames: typeof content.hasReaderNames === "boolean" ? content.hasReaderNames : isRead,
   };
 }
 
-// The database gives back the keys of an object in its own order
-function toComparable(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(toComparable);
-  if (!isObject(value)) return value;
-  const keys = Object.keys(value).sort();
-  return Object.fromEntries(keys.map((key) => [key, toComparable(value[key])]));
+function readSent(value: unknown, current: LoreValues): SentWords[] {
+  return readList(value)
+    .filter(isObject)
+    .map(({ print, values }) => ({ print: readText(print), values: readValues(values, current) }));
 }
 
-// The answer to a save can get lost, for example when the tab was closed while it was on its way
-function isAlreadySaved(rows: StoredRow[], values: LoreValues, entry: LoreDetails) {
-  const savedRows = getStoredRows(entry);
-  const savedValues = toLoreFormValues(entry, savedRows);
-  const names = Object.keys(savedValues) as (keyof LoreValues)[];
-  const toWords = (someRows: StoredRow[], tagsText: string) => {
-    const tags = someRows.flat().some(({ type }) => type === "tags") ? parseTags(tagsText) : [];
-    return JSON.stringify(toComparable([toSavedRows(someRows, tags), tags]));
-  };
+// `content`: from the browser's storage, where anything could stand
+export function readLoreDraft(content: unknown, entry: LoreDetails): LoreDraft | null {
+  if (!isObject(content)) return null;
 
-  return (
-    names.every((name) => name === "tagsText" || values[name] === savedValues[name]) &&
-    toWords(rows, values.tagsText) === toWords(savedRows, savedValues.tagsText)
-  );
-}
+  // Drafts from before entries saved themselves have the older names
+  const { savedEntry: keptEntry = content.openedEntry, savedRows: keptRows = content.openedRows } = content;
+  const savedEntry = keptEntry as LoreDetails | undefined;
+  if (savedEntry?.id !== entry.id || typeof savedEntry.updated_at !== "string") return null;
+  if (![content.rows, keptRows, savedEntry.tags].every(Array.isArray)) return null;
+  if (!isObject(savedEntry.project)) return null;
 
-function openSaved(entry: LoreDetails, begin: boolean): LoreOpening {
-  const openedRows = getStoredRows(entry);
-  const firstField = openedRows.length === 0 && begin ? createField("text") : null;
+  const savedRows = readRows(keptRows);
+  const savedValues = toLoreFormValues(savedEntry, savedRows);
+  const hasReaders = isEffectivelyPublic(savedEntry) && content.hasReaders !== false;
   return {
-    openedEntry: entry,
-    openedRows,
-    history: startHistory(firstField ? [[firstField]] : openedRows),
-    values: toLoreFormValues(entry, openedRows),
-    hidesTags: false,
+    ...readWords(content, savedValues, hasReaders),
+    savedEntry,
+    savedRows,
+    sent: readSent(content.sent, savedValues),
+    hasReaders,
+  };
+}
+
+function readLoreSession(content: unknown, entry: LoreDetails): LoreSession | null {
+  if (!isObject(content) || !isObject(content.start) || !Array.isArray(content.start.rows)) return null;
+
+  const values = toLoreFormValues(entry, []);
+  return {
+    start: readWords(content.start, values, isEffectivelyPublic(entry)),
+    rows: readRows(content.rows),
+    known: readValues(content.known, values),
+    print: readText(content.print),
+    sent: readSent(content.sent, values),
+  };
+}
+
+function getSavedWords(entry: LoreDetails, rows: StoredRow[]): LoreWords {
+  return {
+    values: toLoreFormValues(entry, rows),
+    rows,
+    origins: {},
+    hidesTags: rows.flat().some((field) => field.type === "tags" && isHiddenField(field)),
+    hasReaderNames: isEffectivelyPublic(entry),
+  };
+}
+
+type LoreContent = Pick<LoreWords, "values" | "rows">;
+
+// Whether both would be saved as the same thing
+export function hasSameContent(some: LoreContent, others: LoreContent) {
+  const [content, otherContent] = [some, others].map(({ values, rows }) => {
+    const tags = hasTagsField(rows) ? parseTags(values.tagsText) : [];
+    const others = { title: toSavedTitle(values), image_url: values.image_url.trim(), tagsText: tags };
+    return getFingerprint([{ ...values, ...others }, toSavedRows(rows, tags)]);
+  });
+  return content === otherContent;
+}
+
+interface KeptWords {
+  // Both from the browser's storage
+  draft?: unknown;
+  session?: unknown;
+  // The writer pressed "Begin writing…" on an entry without fields
+  begin?: boolean;
+}
+
+// As if the page had stayed open all the time
+export function openEntry(entry: LoreDetails, kept: KeptWords = {}): LoreOpening {
+  const entryRows = getStoredRows(entry);
+  const saved = getSavedWords(entry, entryRows);
+  const draft = readLoreDraft(kept.draft, entry);
+  const session = readLoreSession(kept.session, entry);
+
+  const known = session ? [...session.sent, { print: session.print, values: session.known }] : [];
+  // A draft can come from another tab, so only what it knows itself counts for it
+  const isOwn = draft ? hasKnownWords(entry, draft, draft.sent) : known.some(({ print }) => print === getWordsPrint(entry));
+  const work = draft && followEntry(draft, entry, draft.sent);
+
+  let start = saved;
+  if (draft && work) {
+    start = { ...getSavedWords(work.savedEntry, work.savedRows), hasReaderNames: draft.hasReaders };
+  }
+  // Cancel takes back neither what was written somewhere else nor a new name from the sidebar
+  if (session && (isOwn || work)) {
+    const { values } = session.start;
+    const followed = getFollowedValues(values, session.known, saved.values, known);
+    start = { ...session.start, values: { ...values, ...followed } };
+  }
+  const newlyHidden = work && !isOwn ? getNewlyHidden(work.savedRows, entryRows) : [];
+  const [hidden, shown] = [true, false].map((isHidden) => entryRows.flat().filter((field) => isHiddenField(field) === isHidden));
+  const origins = { ...start.origins, ...draft?.origins };
+  // Made since the last save, from a field that isn't hidden there
+  const made = (isOwn && draft ? draft.rows.flat() : []).filter(({ id }) => {
+    const savedId = getLineage(origins, id).find((from) => entryRows.flat().some((field) => field.id === from));
+    return shown.some((field) => field.id === savedId);
+  });
+  const history = changeFields(
+    { ...startHistory(work?.rows ?? entryRows, start.rows), origins },
+    { type: "hideAll", fields: [...hidden, ...newlyHidden], shown: [...shown, ...made] },
+  );
+  const beginning = { start, sent: draft?.sent ?? session?.sent ?? [], hasNewlyHidden: newlyHidden.length > 0 };
+
+  if (draft && work && !hasSameContent({ values: work.values, rows: history.rows }, saved)) {
+    const { values, savedEntry, savedRows } = work;
+    // Written while nobody else could read them
+    const isNewlyPublic = isEffectivelyPublic(entry) && !draft.hasReaders;
+    return {
+      ...beginning,
+      values,
+      savedEntry,
+      savedRows,
+      history,
+      hidesTags: draft.hidesTags || [...hidden, ...newlyHidden].some(({ type }) => type === "tags"),
+      hasReaderNames: draft.hasReaderNames,
+      firstField: null,
+      isDraft: true,
+      isRecovered: session === null,
+      newerEntry: isOwn && !isNewlyPublic ? null : entry,
+      isNewlyPublic: isOwn && isNewlyPublic,
+    };
+  }
+
+  const hasKeptRows = session !== null && hasSameContent({ values: saved.values, rows: session.rows }, saved);
+  const rows = hasKeptRows ? session.rows : entryRows;
+  const firstField = rows.length === 0 && kept.begin ? createField("text") : null;
+  return {
+    ...beginning,
+    values: saved.values,
+    savedEntry: entry,
+    savedRows: entryRows,
+    hidesTags: saved.hidesTags,
+    hasReaderNames: saved.hasReaderNames,
+    history: { ...history, rows: firstField ? [[firstField]] : rows },
     firstField,
     isDraft: false,
+    isRecovered: false,
     newerEntry: null,
+    isNewlyPublic: false,
     hasNewlyHidden: false,
-  };
-}
-
-// As if the page had stayed open all the time. `begin`: the writer pressed "Begin writing…" on an
-// entry without fields.
-export function openEntry(entry: LoreDetails, content: unknown, begin: boolean): LoreOpening {
-  const draft = readLoreDraft(content, entry);
-  if (!draft) return openSaved(entry, begin);
-
-  const { openedEntry, openedRows, origins } = draft;
-  const now = toLoreFormValues(entry, openedRows);
-  const followed = { ...draft.values, ...getFollowedValues(draft.values, draft.known, now) };
-  // Words that come back never let others read more than they can now: to make the entry public, or
-  // to show a hidden field, its writer presses the button again
-  const values = { ...followed, is_public: entry.is_public && followed.is_public };
-  const savedRows = getStoredRows(entry);
-  const isNewer = !hasSameWords(entry, openedEntry);
-  const newlyHidden = isNewer ? getNewlyHidden(openedRows, savedRows) : [];
-  const hidden = [...savedRows.flat().filter(isHiddenField), ...newlyHidden];
-  const history = changeFields({ ...startHistory(draft.rows), origins }, { type: "hideAll", fields: hidden });
-  if (isAlreadySaved(history.rows, values, entry)) return openSaved(entry, begin);
-
-  return {
-    openedEntry,
-    openedRows,
-    history,
-    values,
-    hidesTags: draft.hidesTags || hidden.some(({ type }) => type === "tags"),
-    firstField: null,
-    isDraft: true,
-    newerEntry: isNewer ? entry : null,
-    hasNewlyHidden: newlyHidden.length > 0,
   };
 }

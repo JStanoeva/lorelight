@@ -90,6 +90,11 @@ describe("getStoredRows", () => {
     expect(getStoredRows(makeEntry(null, { tags: [] }))).toEqual([]);
   });
 
+  it("gives lore from before there were fields the same ones every time", () => {
+    const entry = makeEntry(null, { description: "First line." });
+    expect(getStoredRows(entry)).toEqual(getStoredRows(entry));
+  });
+
   it("gives every field an id of its own", () => {
     const rows = getStoredRows(makeEntry({ rows: [[{ id: "a", type: "divider" }], [{ id: "a", type: "divider" }], [{}]] }));
     const ids = rows.flat().map((field) => field.id);

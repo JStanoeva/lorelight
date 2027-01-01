@@ -5,7 +5,6 @@ import { getLinkedLoreById, toLinkedLore } from "../utils/linkedLore.ts";
 import type { MentionNames } from "../utils/mentionNode.ts";
 import { getNamedIds, getPlacedNames } from "../utils/placeNames.ts";
 import type { StoredRow } from "../utils/storedFields.ts";
-import { useProjectLore } from "./useProjectLore.ts";
 
 // What the fields of an entry know about other entries while it's written
 export interface LoreNames extends MentionNames {
@@ -17,26 +16,25 @@ export interface LoreNames extends MentionNames {
 
 interface LoreNamesOptions {
   entry: LoreDetails;
-  openedRows: StoredRow[];
+  // As it was opened
+  savedRows: StoredRow[];
   rows: StoredRow[];
   // Loaded together with the entry
   linkedLore: LinkedLore[];
-  // The chosen project, and the entries of the one it's in
-  project: LinkedLore["project"];
+  // Of its project
   projectEntries: ProjectLoreEntry[];
   keepsNames: boolean;
 }
 
 export function useLoreNames(options: LoreNamesOptions) {
-  const { entry, openedRows, rows, linkedLore, project, projectEntries, keepsNames } = options;
+  const { entry, savedRows, rows, linkedLore, projectEntries, keepsNames } = options;
+  const { id: entryId, project } = entry;
   const [newLinks, setNewLinks] = useState<LinkedLore[]>([]);
   const addLinks = useCallback((lore: LinkedLore[]) => setNewLinks((links) => [...links, ...lore]), []);
 
-  const isMoving = project.id !== entry.project_id;
-  const otherEntries = useProjectLore(isMoving ? project.id : null);
   const projectLore = useMemo(
-    () => toLinkedLore(isMoving ? otherEntries : projectEntries, project).filter(({ id }) => id !== entry.id),
-    [isMoving, otherEntries, projectEntries, project, entry.id],
+    () => toLinkedLore(projectEntries, project).filter(({ id }) => id !== entryId),
+    [projectEntries, project, entryId],
   );
   // The last ones win: the project's own list has the newest names
   const linkedLoreById = useMemo(
@@ -68,7 +66,7 @@ export function useLoreNames(options: LoreNamesOptions) {
   }, [unknownIds, addLinks]);
 
   // A name stays known when its mention is cut out, to be pasted somewhere else
-  const [placedNames, setPlacedNames] = useState(() => getPlacedNames(openedRows));
+  const [placedNames, setPlacedNames] = useState(() => getPlacedNames(savedRows));
   const shownNames = useMemo(() => getPlacedNames(rows), [rows]);
   if ([...shownNames].some(([id, name]) => placedNames.get(id) !== name)) {
     setPlacedNames(new Map([...placedNames, ...shownNames]));

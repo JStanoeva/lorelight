@@ -1,23 +1,24 @@
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, SubmitEvent } from "react";
+import type { FocusEvent, KeyboardEvent, SubmitEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useFolders } from "../../../projects/hooks/useFolders.ts";
+import { constellationService } from "../../../constellation/services/constellationService.ts";
 import { useProjects } from "../../../projects/hooks/useProjects.ts";
 import type { LoreFolder } from "../../../projects/services/folderService.ts";
 import { getFolderLabel, getFoldersInOrder } from "../../../projects/utils/projectContents.ts";
 import CreatorLink from "../../../../shared/components/CreatorLink.tsx";
-import EditButtons from "../../../../shared/components/EditButtons.tsx";
+import DoneButtons from "../../../../shared/components/DoneButtons.tsx";
 import ErrorMessage from "../../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../../shared/components/Icon.tsx";
 import InlineChoice from "../../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../../shared/components/InlineText.tsx";
-import { useEditDraft } from "../../../../shared/hooks/useEditDraft.ts";
 import { useForm } from "../../../../shared/hooks/useForm.ts";
 import { useImageCheck } from "../../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../../shared/hooks/useSaveShortcut.ts";
-import { cleanText } from "../../../../shared/utils/cleanText.ts";
+import { isBlank } from "../../../../shared/utils/cleanText.ts";
 import { getDraftKey, readDraft } from "../../../../shared/utils/editDraft.ts";
+import { readSession } from "../../../../shared/utils/editSession.ts";
+import { getErrorMessage } from "../../../../shared/utils/getErrorMessage.ts";
 import { isComposing } from "../../../../shared/utils/isComposing.ts";
 import { countCharacters } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
@@ -30,20 +31,18 @@ import type { LinkedLore, LoreDetails, ProjectLoreEntry } from "../../services/l
 import { getShares, withKeys } from "../../utils/arrangeFields.ts";
 import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import { getBodyWords } from "../../utils/bodyWords.ts";
-import { getEntryTitle } from "../../utils/entryTitle.ts";
 import { readFieldLayout } from "../../utils/loreBody.ts";
-import { getFollowedValues, getLoreChanges, toLoreFormValues } from "../../utils/loreChanges.ts";
+import type { LorePayload } from "../../utils/loreChanges.ts";
 import { openEntry } from "../../utils/loreDraft.ts";
-import type { LoreDraft } from "../../utils/loreDraft.ts";
 import { getLengthError, LORE_CHARACTERS_MAX, LORE_TITLE_MAX, validateLore } from "../../utils/loreValidation.ts";
 import type { LoreValues } from "../../utils/loreValidation.ts";
-import { getPlacedNames, withNamesForReaders } from "../../utils/placeNames.ts";
+import { withNamesForReaders } from "../../utils/placeNames.ts";
 import { countWords, getReadingMinutes } from "../../utils/readingMinutes.ts";
 import { readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
 import { getRowLayout } from "../../utils/rowLayout.ts";
 import { createField, getNewlyHidden, getStoredRows, isHiddenField } from "../../utils/storedFields.ts";
-import type { StoredField } from "../../utils/storedFields.ts";
+import type { StoredField, StoredRow } from "../../utils/storedFields.ts";
 import { formatStoryDate, readStoryDate } from "../../utils/storyDate.ts";
 import { createTableContent } from "../../utils/tableEditor.ts";
 import { createTextEditors } from "../../utils/textEditors.ts";
@@ -56,9 +55,11 @@ import FieldDropMark from "./FieldDropMark.tsx";
 import FieldEditor from "./FieldEditor.tsx";
 import type { ArrangedField } from "./FieldEditor.tsx";
 import FieldMenu from "./FieldMenu.tsx";
+import HideDialog from "./HideDialog.tsx";
 import InsertButton from "./InsertButton.tsx";
 import LinkDialog from "./LinkDialog.tsx";
 import PictureDialog from "./PictureDialog.tsx";
+import RevealDialog from "./RevealDialog.tsx";
 import TagsEditor from "./TagsEditor.tsx";
 import WebLinkDialog from "./WebLinkDialog.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
@@ -85,6 +86,12 @@ interface InsertPlace {
   anchorName: string;
 }
 
+// Something that takes the entry away from people who have saved it
+interface HidingChoice {
+  isMoving: boolean;
+  save: () => Promise<boolean>;
+}
+
 const AT_END: InsertPlace = { point: { at: "end" }, anchorName: "--add-field" };
 const IN_GAP = "--insert-field";
 
@@ -96,18 +103,30 @@ interface LoreEditorProps {
   projectEntries: ProjectLoreEntry[];
   // The place of the project's name in the breadcrumbs
   projectSlot: HTMLElement | null;
-  onSaved: (entry: ProjectLoreEntry) => Promise<void>;
+  // Before the entry moves there, so its page is there at once
+  loadProject: (id: string) => Promise<void>;
+  // Also called after this page was left, once its last words have arrived
+  onSaved: (entry: LoreDetails, row: ProjectLoreEntry | null, linkedLore: LinkedLore[]) => void;
+  // Somebody has written somewhere else, and nothing waits here: begin anew with those words
+  onOutdated: () => void;
+  onClosed: () => void;
 }
 
 // The page of an entry while its owner writes: the same picture and words, now editable
 export default function LoreEditor(props: LoreEditorProps) {
-  const { entry, linkedLore, projectFolders, projectEntries, projectSlot, onSaved } = props;
+  const { entry, linkedLore, projectFolders, projectEntries, projectSlot, loadProject, onSaved, onOutdated, onClosed } =
+    props;
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const draftKey = getDraftKey(entry.author_id, "lore", entry.id);
-  const [opening] = useState(() => openEntry(entry, readDraft(draftKey)?.content, Boolean(state?.begin)));
-  // The words are saved over this version, whatever happens to the entry in the meantime
-  const { openedEntry, openedRows, firstField } = opening;
+  const [opening] = useState(() =>
+    openEntry(entry, {
+      draft: readDraft(draftKey)?.content,
+      session: readSession(draftKey),
+      begin: Boolean(state?.begin),
+    }),
+  );
+  const { firstField } = opening;
 
   const [textEditors] = useState(createTextEditors);
   useEffect(() => {
@@ -117,12 +136,9 @@ export default function LoreEditor(props: LoreEditorProps) {
 
   const formRef = useRef<HTMLFormElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const { isPending, problem, newerEntry, setProblem, save } = useLoreSaving({
-    openedNewerEntry: opening.newerEntry,
-    onSaved: handleSaved,
-    onNewer: handleNewer,
-  });
-  const { rows, versions, origins, newFieldId, isUndoStopped, announcement, ...editing } = useFieldEditing({
+  // The last words are on their way, and then the page closes
+  const [isPending, setIsPending] = useState(false);
+  const { rows, beginning, versions, origins, newFieldId, isUndoStopped, announcement, ...editing } = useFieldEditing({
     start: opening.history,
     firstFieldId: firstField?.id,
     isLocked: isPending,
@@ -138,10 +154,12 @@ export default function LoreEditor(props: LoreEditorProps) {
   if (tagsField && isHiddenField(tagsField) !== hidesTags) {
     setHidesTags(!hidesTags);
   }
+  // Public is chosen, and Publish does it
+  const [wantsPublic, setWantsPublic] = useState(false);
+  const isPublishing = wantsPublic && !entry.is_public;
   const { values, getShownError, handleChange, handleBlur, setValue, setValues, validateBeforeSubmit } = useForm<LoreValues>(
     opening.values,
-    // Removed tags are kept, in case their field comes back, but they can't hold up a save
-    (current) => validateLore(hasTags ? current : { ...current, tagsText: "" }),
+    (current) => validateLore(current, rows, isPublishing),
   );
 
   const [openDialog, setOpenDialog] = useState<OpenDialog | null>(null);
@@ -154,34 +172,44 @@ export default function LoreEditor(props: LoreEditorProps) {
   const { projects } = useProjects(entry.author_id);
   // Until the list has arrived, the entry's own project is the only choice
   const projectChoices = projects.some(({ id }) => id === entry.project_id) ? projects : [entry.project];
-  const chosenProject = projectChoices.find(({ id }) => id === values.project_id);
-  const project = chosenProject ?? entry.project;
-  // The project chosen in a draft can be gone. Then the entry stays where it is.
-  const chosenFolderId = chosenProject ? values.folder_id : (entry.folder_id ?? "");
-  const isMoving = project.id !== entry.project_id;
-  const otherFolders = useFolders(isMoving ? project.id : "");
-  const folders = isMoving ? otherFolders.folders : projectFolders;
-  // A chosen folder that was deleted in the meantime counts as Unfiled. The one it's in can be
-  // missing here when it was made in another tab.
-  const isKnownFolder = folders?.some((folder) => folder.id === chosenFolderId) ?? false;
-  const isOwnFolder = !isMoving && chosenFolderId === (entry.folder_id ?? "");
-  const folderId = isKnownFolder || isOwnFolder || !folders ? chosenFolderId : "";
+  const { project } = entry;
+  const folders = projectFolders;
+  const folderId = entry.folder_id ?? "";
+  // It can be missing here when it was made in another tab
+  const isKnownFolder = folders?.some((folder) => folder.id === folderId) ?? false;
   const loadedLabel = entry.folder?.id === folderId ? entry.folder.name : "";
   const folderLabel = isKnownFolder ? getFolderLabel(folders ?? [], folderId) : loadedLabel;
-  const wasPublic = isEffectivelyPublic(entry);
-  const willBePublic = values.is_public && project.is_public;
+  const isPublic = isEffectivelyPublic(entry);
 
   // Counting a long text takes a moment, so it waits until there's nothing to draw for the writer
   const countedRows = useDeferredValue(rows);
   const { names, addLinks } = useLoreNames({
     entry,
-    openedRows,
+    savedRows: opening.savedRows,
     rows: countedRows,
     linkedLore,
-    project,
     projectEntries,
-    keepsNames: wasPublic && willBePublic,
+    keepsNames: isPublic,
   });
+  const saving = useLoreSaving({
+    draftKey,
+    opening,
+    entry,
+    words: { values, rows, beginning, origins, hidesTags },
+    linkedLore: names.linkedLore,
+    projects,
+    setValues,
+    loadProject,
+    onSaved,
+    onConflict: handleConflict,
+    onOutdated,
+  });
+  const { problem, newerEntry, isNewlyPublic, setProblem } = saving;
+  // Its place, or who reads it
+  const [isChoosing, setIsChoosing] = useState(false);
+  const [hidingChoice, setHidingChoice] = useState<HidingChoice | null>(null);
+  // Cancel would show others older words that only the writer has read
+  const [isRevealing, setIsRevealing] = useState(false);
   const { text, words, characters, minutes } = useMemo(() => {
     const bodyWords = getBodyWords({ rows: countedRows });
     return {
@@ -192,32 +220,6 @@ export default function LoreEditor(props: LoreEditorProps) {
     };
   }, [countedRows]);
   const dir = useMemo(() => getTextAttributes(`${values.title} ${text}`).dir, [values.title, text]);
-
-  // Changed in the sidebar meanwhile: this page follows
-  const [knownEntry, setKnownEntry] = useState(entry);
-  if (entry !== knownEntry) {
-    setKnownEntry(entry);
-    setValues((current) => ({
-      ...current,
-      ...getFollowedValues(current, toLoreFormValues(knownEntry, openedRows), toLoreFormValues(entry, openedRows)),
-    }));
-  }
-
-  const known = useMemo(() => toLoreFormValues(knownEntry, openedRows), [knownEntry, openedRows]);
-  const draft: LoreDraft = useMemo(
-    () => ({ openedEntry, openedRows, rows, values, known, origins, hidesTags }),
-    [openedEntry, openedRows, rows, values, known, origins, hidesTags],
-  );
-  const { isKept, closeDraft } = useEditDraft({
-    key: draftKey,
-    title: getEntryTitle({ id: entry.id, title: values.title.trim() || entry.title }),
-    content: draft,
-    // Public is chosen anew. A chosen project can still be on its way.
-    hasChanges: () =>
-      !chosenProject ||
-      Object.entries(getChanges(openedEntry)).some(([name, value]) => name !== "is_public" || !value),
-    isOutdated: !opening.isDraft,
-  });
 
   // Typing goes on where the title ends, unless there's a first field to write in
   useEffect(() => {
@@ -291,7 +293,11 @@ export default function LoreEditor(props: LoreEditorProps) {
       editing.setAudience({ type: "show", field: shown }, shown);
     } else {
       editing.setAudience({ type: "hide", id: field.id }, field);
+      if (newerEntry && isPublic) {
+        setProblem("Please choose first which words to keep. Until then, others can still read what you've just hidden.");
+      }
     }
+    saving.saveNow();
   }
 
   function handleLinkChoice(lore: LinkedLore) {
@@ -365,48 +371,123 @@ export default function LoreEditor(props: LoreEditorProps) {
   }
 
   function closeEditor() {
-    closeDraft();
+    saving.close();
     showEntry();
-  }
-
-  async function handleSaved(saved: ProjectLoreEntry) {
-    closeDraft();
-    await onSaved(saved);
-    showEntry();
+    onClosed();
   }
 
   // What was hidden in another tab stays hidden when these words are saved over it
   const [hasNewlyHidden, setHasNewlyHidden] = useState(opening.hasNewlyHidden);
-  function handleNewer(newer: LoreDetails, base: LoreDetails) {
-    const newlyHidden = getNewlyHidden(base === openedEntry ? openedRows : getStoredRows(base), getStoredRows(newer));
-    editing.hideAll(newlyHidden);
+  function handleConflict(newer: LoreDetails, savedRows: StoredRow[]) {
+    const newerRows = getStoredRows(newer);
+    const newlyHidden = getNewlyHidden(savedRows, newerRows);
+    const shown = newerRows.flat().filter((field) => !isHiddenField(field));
+    editing.hideAll(newlyHidden, shown);
     setHidesTags((hidden) => hidden || newlyHidden.some(({ type }) => type === "tags"));
     setHasNewlyHidden(newlyHidden.length > 0);
   }
 
-  // `base`: the version these words are written over. Another tab may have published it meanwhile,
-  // and what isn't changed here stays that way.
-  function getChanges(base: LoreDetails) {
-    const isPublic = values.is_public === entry.is_public ? base.is_public : values.is_public;
-    const staysPublic = isEffectivelyPublic({ is_public: isPublic, project: isMoving ? project : base.project });
-    // The entry can mention itself
-    const itself = { id: entry.id, title: cleanText(values.title), category: values.category, is_public: isPublic, project };
-    // Tags belong to the words, so they're compared with the ones of that version
-    const versions = { entry: { ...entry, tags: base.tags }, openedEntry, openedRows };
-    const isRead = wasPublic || isEffectivelyPublic(base);
-    return getLoreChanges({ ...values, project_id: project.id, folder_id: folderId }, rows, versions, {
-      linkedLore: new Map(names.linkedLore).set(entry.id, itself),
-      wasPublic: isRead,
-      willBePublic: willBePublic || staysPublic,
-      placedNames: isRead && !isEffectivelyPublic(openedEntry) ? getPlacedNames(getStoredRows(base)) : undefined,
-    });
+  // A title that was taken away comes back
+  function restoreTitle() {
+    if (isBlank(values.title) && saving.savedEntry.title) {
+      setValue("title", saving.savedEntry.title);
+    }
   }
 
-  function trySave(form: HTMLFormElement, base: LoreDetails) {
-    if (isPending) {
+  function handleTitleBlur(event: FocusEvent<HTMLTextAreaElement>) {
+    handleBlur(event);
+    restoreTitle();
+  }
+
+  // Everything else saves itself, and this waits until all of it has arrived
+  async function finish(close: () => Promise<boolean>) {
+    // Closing gives the focus back. Nothing can be arranged while it's saving.
+    formRef.current?.querySelectorAll<HTMLElement>(".field-menu:popover-open").forEach((menu) => menu.hidePopover());
+    setIsPending(true);
+    const isDone = await close();
+    setIsPending(false);
+    if (isDone) closeEditor();
+  }
+
+  function handleCancelPress() {
+    if (isPublic && !opening.start.hasReaderNames && saving.hasChanged()) {
+      setIsRevealing(true);
+    } else {
+      handleCancel();
+    }
+  }
+
+  function handleCancel() {
+    setIsRevealing(false);
+    void finish(() =>
+      saving.cancel(() =>
+        flushSync(() => {
+          editing.restart();
+          setValues(saving.startValues);
+          setWantsPublic(false);
+        }),
+      ),
+    );
+  }
+
+  async function saveChoice(save: () => Promise<boolean>) {
+    setIsChoosing(true);
+    await save();
+    setIsChoosing(false);
+  }
+
+  // When others can no longer read it, the database takes it out of their Constellations
+  async function choose(changes: LorePayload, facts?: Partial<LoreDetails>) {
+    const isMoving = Boolean(facts?.project);
+    const willBePublic = (changes.is_public ?? entry.is_public) && (facts?.project ?? project).is_public;
+    const save = () => saving.choose(changes, facts);
+
+    if (isPublic && !willBePublic) {
+      setIsChoosing(true);
+      try {
+        if (await constellationService.isSavedByOthers(entry.id, entry.author_id)) {
+          setHidingChoice({ isMoving, save });
+          return;
+        }
+      } catch (error) {
+        setProblem(getErrorMessage(error));
+        return;
+      } finally {
+        setIsChoosing(false);
+      }
+    }
+    await saveChoice(save);
+  }
+
+  function handleVisibilityChoice(value: string) {
+    setWantsPublic(value === "public");
+    if (value === "private" && entry.is_public) {
+      void choose({ is_public: false });
+    }
+  }
+
+  function handleProjectChoice(projectId: string) {
+    const newProject = projects.find(({ id }) => id === projectId);
+    if (newProject && projectId !== entry.project_id) {
+      const { id, title, is_public } = newProject;
+      void choose({ project_id: id, folder_id: null, position: null }, { project: { id, title, is_public }, folder: null });
+    }
+  }
+
+  function handleFolderChoice(id: string) {
+    const folder = folders?.find((item) => item.id === id);
+    void choose({ folder_id: id || null, position: null }, { folder: folder ? { id, name: folder.name } : null });
+  }
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (isPending || isChoosing) {
       return;
     }
 
+    // With Ctrl+S the title can still have the focus
+    flushSync(restoreTitle);
     if (!validateBeforeSubmit(form)) {
       form.querySelector(".field-error")?.scrollIntoView({ block: "nearest" });
       return;
@@ -427,28 +508,15 @@ export default function LoreEditor(props: LoreEditorProps) {
       return;
     }
 
-    if (Object.keys(getChanges(base)).length === 0) {
-      closeEditor();
-      return;
-    }
-
-    // Closing gives the focus back. Nothing can be arranged while it's saving.
-    form.querySelectorAll<HTMLElement>(".field-menu:popover-open").forEach((menu) => menu.hidePopover());
-    save(getChanges, base);
+    // Ctrl+S never publishes: only the button does
+    const isPublishPressed = isPublishing && event.nativeEvent.submitter !== null;
+    void finish(isPublishPressed ? () => saving.choose({ is_public: true }) : saving.finish);
   }
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    trySave(event.currentTarget, openedEntry);
-  }
-
-  // The message goes away with its button, so the focus moves to Save
-  function handleSaveMine() {
-    const form = formRef.current;
-    form?.querySelector<HTMLElement>("[type='submit']")?.focus({ preventScroll: true });
-    if (form && newerEntry) {
-      trySave(form, newerEntry);
-    }
+  // The message goes away with its button, so the focus moves to Done
+  function handleKeepMine() {
+    formRef.current?.querySelector<HTMLElement>("[type='submit']")?.focus({ preventScroll: true });
+    saving.keepMine();
   }
 
   const coverStatus = useImageCheck(values.image_url || null);
@@ -457,19 +525,15 @@ export default function LoreEditor(props: LoreEditorProps) {
   let note = "";
   if (isUndoStopped) {
     note = "Undo stops here, because the next step would take away words you wrote since.";
-  } else if (!isKept) {
-    note = "This browser has no room to keep unsaved words. Please save before you leave.";
+  } else if (!saving.isKept) {
+    note = "This browser has no room to keep unsaved words. Please stay on this page until they're saved.";
   } else if (coverStatus === "failed") {
     note = "The link to the cover doesn't open a picture.";
-  } else if (isMoving && otherFolders.error) {
-    note = "The folders of this project couldn't be loaded. The entry will be Unfiled there.";
-  } else if (willBePublic && !wasPublic) {
-    note = "Save to share this entry with everybody.";
-  } else if (wasPublic && !willBePublic) {
-    note = "Once you save, only you can see this entry, and it leaves other people's Constellations.";
-  } else if (values.is_public && !entry.is_public) {
-    note = "This entry will be public as soon as its project is.";
-  } else if (opening.isDraft) {
+  } else if (isPublishing) {
+    note = project.is_public
+      ? "Only you can see this entry until you press Publish."
+      : "After Publish, this entry is public as soon as its project is.";
+  } else if (opening.isRecovered) {
     note = "Your unsaved changes are back.";
   }
 
@@ -497,10 +561,8 @@ export default function LoreEditor(props: LoreEditorProps) {
               label: is_public ? `${title} · Public` : title,
             }))}
             disabled={isPending}
-            onChange={(event) => {
-              setValue("project_id", event.target.value);
-              setValue("folder_id", event.target.value === entry.project_id ? (entry.folder_id ?? "") : "");
-            }}
+            isWaiting={isChoosing}
+            onChange={(event) => handleProjectChoice(event.target.value)}
           >
             <span {...getTextAttributes(project.title)}>{project.title}</span>
           </InlineChoice>,
@@ -533,12 +595,13 @@ export default function LoreEditor(props: LoreEditorProps) {
               <span>
                 <InlineChoice
                   label="Visibility"
-                  value={values.is_public ? "public" : "private"}
+                  value={entry.is_public || isPublishing ? "public" : "private"}
                   options={VISIBILITY_OPTIONS}
                   disabled={isPending}
-                  onChange={(event) => setValue("is_public", event.target.value === "public")}
+                  isWaiting={isChoosing}
+                  onChange={(event) => handleVisibilityChoice(event.target.value)}
                 >
-                  <VisibilityFlag visibility={values.is_public ? "public" : "private"} />
+                  <VisibilityFlag visibility={entry.is_public || isPublishing ? "public" : "private"} />
                 </InlineChoice>
               </span>
               {characters > LORE_CHARACTERS_MAX * 0.9 && (
@@ -563,7 +626,13 @@ export default function LoreEditor(props: LoreEditorProps) {
                   {restoreButton}
                 </div>
               )}
-              <EditButtons isPending={isPending} onCancel={closeEditor} />
+              <DoneButtons
+                status={isChoosing ? "waiting" : saving.status}
+                isKept={saving.isKept}
+                isWaiting={isPending || isChoosing}
+                isPublishing={isPublishing}
+                onCancel={handleCancelPress}
+              />
             </div>
           </div>
 
@@ -578,17 +647,24 @@ export default function LoreEditor(props: LoreEditorProps) {
           )}
           {newerEntry && (
             <div role="alert" className="alert-error">
-              <p>
-                This entry was changed somewhere else while you were writing, maybe in another tab. Nothing has been
-                saved over it, and your words are still here.
-                {hasNewlyHidden && " What was hidden there is marked “Only me” here now, too."}
-              </p>
+              {isNewlyPublic ? (
+                <p>
+                  Others can read this entry now. Your latest changes are from before that, so they haven&apos;t been
+                  saved yet.
+                </p>
+              ) : (
+                <p>
+                  This entry was changed somewhere else while you were writing, maybe in another tab. Nothing has been
+                  saved over it, and your words are still here.
+                  {hasNewlyHidden && " What was hidden there is marked “Only me” here now, too."}
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-4">
-                <button type="button" className="btn btn-ghost" onClick={handleSaveMine}>
-                  Save mine instead
+                <button type="button" className="btn btn-ghost" onClick={handleKeepMine}>
+                  {isNewlyPublic ? "Save my changes" : "Save mine instead"}
                 </button>
                 <Link to={`/lore/${entry.id}`} target="_blank">
-                  Show the other version
+                  {isNewlyPublic ? "Show what others read" : "Show the other version"}
                 </Link>
               </div>
             </div>
@@ -639,7 +715,7 @@ export default function LoreEditor(props: LoreEditorProps) {
           autoComplete="off"
           spellCheck={false}
           onChange={handleChange}
-          onBlur={handleBlur}
+          onBlur={handleTitleBlur}
           onKeyDown={handleTitleKeyDown}
           error={getShownError("title")}
         />
@@ -651,7 +727,6 @@ export default function LoreEditor(props: LoreEditorProps) {
           <span>
             <InlineChoice
               label="Folder"
-              name="folder_id"
               value={folderId}
               options={[
                 { value: "", label: "Unfiled" },
@@ -661,7 +736,8 @@ export default function LoreEditor(props: LoreEditorProps) {
                 })),
               ]}
               disabled={isPending || !folders}
-              onChange={handleChange}
+              isWaiting={isChoosing}
+              onChange={(event) => handleFolderChoice(event.target.value)}
             >
               <span {...getTextAttributes(folderLabel)}>{folderLabel || "Unfiled"}</span>
             </InlineChoice>
@@ -802,6 +878,17 @@ export default function LoreEditor(props: LoreEditorProps) {
         />
       )}
       {webLink && <WebLinkDialog {...webLink} onClosed={handleWebLinkClosed} />}
+      {hidingChoice && (
+        <HideDialog
+          isMoving={hidingChoice.isMoving}
+          onConfirm={() => {
+            setHidingChoice(null);
+            void saveChoice(hidingChoice.save);
+          }}
+          onCancel={() => setHidingChoice(null)}
+        />
+      )}
+      {isRevealing && <RevealDialog onConfirm={handleCancel} onCancel={() => setIsRevealing(false)} />}
     </>
   );
 }

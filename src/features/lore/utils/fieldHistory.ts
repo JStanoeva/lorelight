@@ -40,6 +40,9 @@ interface HistoryStep {
 
 export interface FieldHistory {
   rows: StoredRow[];
+  // What Cancel goes back to: the fields from before anything was changed, but with everything hidden
+  // that has been hidden since
+  beginning: StoredRow[];
   past: HistoryStep[];
   future: HistoryStep[];
   // Whether something was written since the last step. Then Ctrl+Z in a line of text belongs to the
@@ -52,8 +55,8 @@ export interface FieldHistory {
   undone: Record<string, StoredField>;
   // Goes up when a field has to be drawn anew, because the editor of a text reads its words only once
   versions: Record<string, number>;
-  // The field that a copy, a half or one with another value was made from. They can hold the same
-  // words, so whoever hides one hides them all in the steps before and after.
+  // The field that a copy, a half or one with another value was made from. All of them can hold the
+  // same words, so whoever hides one hides the others in the steps before and after.
   origins: Record<string, string>;
   // Tags are written outside of their field
   tagsText: string;
@@ -91,8 +94,9 @@ export type FieldMove =
 // field its writer has hidden.
 export type Audience =
   | { type: "hide"; id: string }
-  // Hidden in another tab: these fields, and here whatever was made from them
-  | { type: "hideAll"; fields: StoredField[] }
+  // Hidden in another tab: these fields, and here whatever was made from them. `shown`: what others
+  // can read there, for example the field a hidden copy was made from.
+  | { type: "hideAll"; fields: StoredField[]; shown: StoredField[] }
   // Its links can have other names now
   | { type: "show"; field: StoredField };
 
@@ -110,11 +114,13 @@ export type FieldAction =
   | Audience
   // Something was written outside of the fields, like the title or the tags
   | { type: "typed"; tagsText?: string }
-  | { type: "undo" | "redo" };
+  | { type: "undo" | "redo" }
+  | { type: "restart" };
 
-export function startHistory(rows: StoredRow[]): FieldHistory {
+export function startHistory(rows: StoredRow[], beginning = rows): FieldHistory {
   return {
     rows,
+    beginning,
     past: [],
     future: [],
     hasTyped: false,
@@ -184,9 +190,19 @@ function keepReaders(rows: StoredRow[], current: StoredRow[]) {
   );
 }
 
-// An entry has only one list of tags, whichever field shows it
+// The field itself, then the one it was made from, and so on
+export function getLineage(origins: Record<string, string>, id: string) {
+  const lineage = [id];
+  // What a browser has kept could go round in circles
+  for (let from = origins[id]; from && !lineage.includes(from); from = origins[from]) {
+    lineage.push(from);
+  }
+  return lineage;
+}
+
+// The first of them all. An entry has only one list of tags, whichever field shows it.
 function getOrigin(origins: Record<string, string>, { id, type }: StoredField) {
-  return type === "tags" ? "tags" : (origins[id] ?? id);
+  return type === "tags" ? "tags" : getLineage(origins, id).at(-1);
 }
 
 // What a step brought along was made from the field it's about, except a field that was just added
@@ -197,26 +213,42 @@ function getOrigins({ rows, origins }: FieldHistory, action: Arrangement, added:
   if (!source) return origins;
 
   const made = added.filter(({ id }) => !isInsert || id !== action.field.id);
-  return { ...origins, ...Object.fromEntries(made.map(({ id }) => [id, getOrigin(origins, source)])) };
+  return { ...origins, ...Object.fromEntries(made.map(({ id }) => [id, source.type === "tags" ? "tags" : source.id])) };
 }
 
-function hideOrigins(rows: StoredRow[], hidden: Set<string>, origins: Record<string, string>) {
+// `shown`: these are read by others anyway, whatever was made from them
+function hideOrigins(
+  rows: StoredRow[],
+  hidden: Set<string | undefined>,
+  origins: Record<string, string>,
+  shown: StoredField[] = [],
+) {
+  const shownIds = new Set(shown.map(({ id }) => id));
   return rows.map((row) =>
     row.map((field) =>
-      hidden.has(getOrigin(origins, field)) && !isHiddenField(field) ? withKeys(field, { hidden: true }) : field,
+      hidden.has(getOrigin(origins, field)) && !isHiddenField(field) && !shownIds.has(field.id)
+        ? withKeys(field, { hidden: true })
+        : field,
     ),
   );
 }
 
-// `isEverywhere`: on the page too, not only in the steps that can bring the words back
-function hideWords(state: FieldHistory, fields: StoredField[], isEverywhere: boolean): FieldHistory {
-  const { rows, past, future, origins } = state;
+// An older version of these rows, without anything that's hidden by now or was made from it
+export function hideLikeIn(rows: StoredRow[], older: StoredRow[], origins: Record<string, string>) {
+  const fields = rows.flat();
+  const hidden = new Set(fields.filter(isHiddenField).map((field) => getOrigin(origins, field)));
+  return hideOrigins(older, hidden, origins, fields.filter((field) => !isHiddenField(field)));
+}
+
+// In the steps that can bring the words back, and in the beginning
+function hideWords(state: FieldHistory, fields: StoredField[], shown: StoredField[]): FieldHistory {
+  const { past, future, origins } = state;
   const hidden = new Set(fields.map((field) => getOrigin(origins, field)));
   const hideInStep = (step: HistoryStep) => ({ ...step, rows: hideOrigins(step.rows, hidden, origins) });
 
   return {
     ...state,
-    rows: isEverywhere ? hideOrigins(rows, hidden, origins) : rows,
+    beginning: hideOrigins(state.beginning, hidden, origins, shown),
     past: past.map(hideInStep),
     future: future.map(hideInStep),
     gesture: null,
@@ -264,11 +296,18 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
 
     case "hide": {
       const field = rows.flat().find(({ id }) => id === action.id);
-      return field ? hideWords({ ...state, rows: styleField(rows, field.id, { hidden: true }) }, [field], false) : state;
+      if (!field) return state;
+
+      const hiddenRows = styleField(rows, field.id, { hidden: true });
+      const shown = hiddenRows.flat().filter((item) => !isHiddenField(item));
+      return hideWords({ ...state, rows: hiddenRows }, [field], shown);
     }
 
-    case "hideAll":
-      return hideWords(state, action.fields, true);
+    case "hideAll": {
+      const { fields, shown } = action;
+      const hidden = new Set(fields.map((field) => getOrigin(state.origins, field)));
+      return hideWords({ ...state, rows: hideOrigins(rows, hidden, state.origins, shown) }, fields, shown);
+    }
 
     // Its text begins anew, with a new object. Otherwise its own Ctrl+Z could bring back words that
     // were taken out while nobody else could read them.
@@ -286,6 +325,16 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
 
     case "change":
       return changeWords(state, action.id, action.changes, action.source ?? "typed");
+
+    // Every text begins anew
+    case "restart": {
+      const ids = state.beginning.flat().map(({ id }) => id);
+      return {
+        ...startHistory(state.beginning),
+        origins: state.origins,
+        versions: { ...versions, ...Object.fromEntries(ids.map((id) => [id, (versions[id] ?? 0) + 1])) },
+      };
+    }
 
     case "undo":
     case "redo": {

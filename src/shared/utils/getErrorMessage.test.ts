@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getErrorMessage } from "./getErrorMessage.ts";
+import { getErrorMessage, isRefused } from "./getErrorMessage.ts";
 
 describe("getErrorMessage", () => {
   it("explains a failed request as a connection problem", () => {
@@ -44,5 +44,16 @@ describe("getErrorMessage", () => {
 
   it("falls back to the general message when there is no error", () => {
     expect(getErrorMessage(null)).toBe("Something went wrong. Please try again.");
+  });
+});
+
+describe("isRefused", () => {
+  it("knows which requests the database has read and turned down", () => {
+    expect(["23514", "22P02", "42501"].map((code) => isRefused({ code }))).toEqual([true, true, true]);
+  });
+
+  it("leaves everything else to another try", () => {
+    const errors = [new TypeError("Failed to fetch"), { code: "57014" }, { code: "PGRST301" }, { message: "boom" }, null];
+    expect(errors.map(isRefused)).toEqual([false, false, false, false, false]);
   });
 });

@@ -4,20 +4,18 @@ import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
 import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
 import { getBodyWords } from "./bodyWords.ts";
+import { hasTagsField } from "./storedFields.ts";
 import type { StoredRow } from "./storedFields.ts";
 import { getTagsError } from "./tags.ts";
 
-// Everything about an entry that isn't one of its fields
+// What's written outside of the fields
 export interface LoreValues {
   title: string;
-  project_id: string;
-  folder_id: string;
   category: string;
   tagsText: string;
   image_url: string;
   // The writer took the painting of the category away
   hides_cover: boolean;
-  is_public: boolean;
 }
 
 // The same limits as the database check constraints
@@ -57,11 +55,6 @@ export function getLoreSaveErrorMessage(error: unknown) {
   return getErrorMessage(error);
 }
 
-// The database's own code for "somebody saved a newer version in the meantime"
-export function isNewerVersionError(error: unknown) {
-  return (error as ErrorLike | null | undefined)?.code === "PT409";
-}
-
 function getTitleLengthError(title: string) {
   return countCharacters(cleanText(title)) > LORE_TITLE_MAX
     ? `The title can be at most ${LORE_TITLE_MAX} characters.`
@@ -73,16 +66,18 @@ export function getLoreTitleError(title: string) {
   return isBlank(title) ? "Enter a title for your lore entry." : getTitleLengthError(title);
 }
 
-export function validateLore(values: LoreValues) {
+// `needsTitle`: it's about to be published
+export function validateLore(values: LoreValues, rows: StoredRow[], needsTitle = false) {
   const errors: FormErrors<LoreValues> = {};
 
   const titleError =
-    values.is_public && isBlank(values.title) ? "A public entry needs a title." : getTitleLengthError(values.title);
+    needsTitle && isBlank(values.title) ? "A public entry needs a title." : getTitleLengthError(values.title);
   if (titleError) {
     errors.title = titleError;
   }
 
-  const tagsError = getTagsError(values.tagsText);
+  // Removed tags are kept on the page, in case their field comes back, but they can't hold up a save
+  const tagsError = hasTagsField(rows) && getTagsError(values.tagsText);
   if (tagsError) {
     errors.tagsText = tagsError;
   }

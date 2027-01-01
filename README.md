@@ -30,7 +30,7 @@ Every world begins as a **Project**. Name it, choose its format (a novel, a tabl
 
 ## ✦ II · Write Its Lore
 
-Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Write it right on the page, out of whatever pieces it needs: text, details, numbers, dates, quotes, tables, pictures by link, highlights, spoilers, dividers, and links to your other entries. Set the pieces side by side, and select any words to turn them into a heading, a link, or one of eight ink colours. Type an @ in the middle of a sentence, and the name you choose leads to its own page. Tag it, give it a cover (or let its category's painting stand in), and file it in a folder. A title is all it needs to be saved, so you can sketch a whole world first and fill it in later.
+Characters, places, factions, relics, creatures, wars: every **Lore Entry** belongs to one of fourteen categories, each with its own colour and painting. Write it right on the page, out of whatever pieces it needs: text, details, numbers, dates, quotes, tables, pictures by link, highlights, spoilers, dividers, and links to your other entries. Set the pieces side by side, and select any words to turn them into a heading, a link, or one of eight ink colours. Type an @ in the middle of a sentence, and the name you choose leads to its own page. Tag it, give it a cover (or let its category's painting stand in), and file it in a folder. Your words save themselves while you write, and Cancel brings the entry back just as you found it. A title is all it needs, so you can sketch a whole world first and fill it in later.
 
 ## ✦ III · Share It When It's Ready
 
@@ -188,7 +188,7 @@ Page (or its layout route) → custom hook → service → Supabase
 
 Example: `/lore/:entryId` → `ProjectWorkspaceLayout` (the layout route around `LoreDetailsPage`) → `useLoreEntry(entryId)` → `loreService.getLoreById()` → Supabase. `LoreDetailsPage` then gets the entry through `useOutletContext()`.
 
-Changes skip the hook: the page or component calls the service directly (for example `MyProjectsPage` → `projectService.createProject()` → Supabase).
+Most changes skip the hook: the page or component calls the service directly (for example `MyProjectsPage` → `projectService.createProject()` → Supabase). A lore entry saves itself while it's written, through a hook of its own (`LoreEditor` → `useLoreSaving` → `loreService.saveLore()` → Supabase).
 
 Services contain no React code, and pages contain no Supabase code.
 

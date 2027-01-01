@@ -1,4 +1,4 @@
-import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import { cleanText } from "../../../shared/utils/cleanText.ts";
 import { compareNames } from "../../../shared/utils/compareNames.ts";
@@ -112,6 +112,16 @@ export function withSavedFolder(data: ProjectData, savedFolder: LoreFolder): Pro
     ...data,
     folders: [...data.folders.filter((folder) => folder.id !== savedFolder.id), savedFolder],
   };
+}
+
+// As an entry of it was just told about its project
+export function withNewerProject(data: ProjectData, { id, title, is_public }: LoreDetails["project"]): ProjectData {
+  const { project } = data;
+  if (project?.id !== id || (project.title === title && project.is_public === is_public)) {
+    return data;
+  }
+
+  return { ...data, project: { ...project, title, is_public } };
 }
 
 // In another project it isn't one of these entries any more

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  allowDraft,
+  allowDrafts,
+  forgetDraft,
   getDraftKey,
   getUnsavedPages,
   hasDraft,
@@ -28,12 +31,15 @@ function createStorage(room = Infinity) {
   return storage;
 }
 
-beforeEach(() => vi.stubGlobal("localStorage", createStorage()));
+beforeEach(() => {
+  vi.stubGlobal("localStorage", createStorage());
+  allowDrafts("me");
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("drafts in the browser", () => {
   it("come back as they were written", () => {
-    const id = writeDraft(MINE, draft("The Bell"));
+    const { id } = writeDraft(MINE, draft("The Bell"));
     expect(readDraft(MINE)).toEqual({ id, version: 1, ...draft("The Bell") });
   });
 
@@ -61,8 +67,8 @@ describe("drafts in the browser", () => {
   });
 
   it("aren't removed for an older one, because another tab can have written since", () => {
-    const older = writeDraft(MINE, draft("Words"));
-    const newer = writeDraft(MINE, draft("Newer words"));
+    const older = writeDraft(MINE, draft("Words")).id;
+    const newer = writeDraft(MINE, draft("Newer words")).id;
     removeDraft(MINE, older);
     removeDraft(MINE, null);
     expect(hasDraft(MINE)).toBe(true);
@@ -79,14 +85,57 @@ describe("drafts in the browser", () => {
     }
   });
 
-  it("say so when there's no room for them, or storage is blocked", () => {
-    vi.stubGlobal("localStorage", createStorage(10));
-    expect(writeDraft(MINE, draft("The Bell"))).toBeNull();
+  it("stay in this tab when there's no room for them, or storage is blocked, and say so", () => {
+    for (const storage of [createStorage(10), undefined]) {
+      vi.stubGlobal("localStorage", storage);
+      const { id, isKept } = writeDraft(MINE, draft("The Bell"));
+      expect(isKept).toBe(false);
+      expect(getUnsavedPages("me")).toEqual([{ title: "The Bell", path: "/lore/bell/edit" }]);
 
-    vi.stubGlobal("localStorage", undefined);
-    expect(writeDraft(MINE, draft("The Bell"))).toBeNull();
+      removeDraft(MINE, id);
+      expect(readDraft(MINE)).toBeNull();
+      writeDraft(MINE, draft("The Bell"));
+      removeAllDrafts("me");
+      expect(getUnsavedPages("me")).toEqual([]);
+      allowDrafts("me");
+    }
+  });
+
+  it("go together with the last one that still had room", () => {
+    const storage = createStorage();
+    vi.stubGlobal("localStorage", storage);
+    const { id } = writeDraft(MINE, draft("Words"));
+    vi.stubGlobal("localStorage", Object.defineProperties(storage, {}));
+    const setItem = vi.fn(() => {
+      throw new Error("QuotaExceededError");
+    });
+    vi.stubGlobal("localStorage", { ...storage, getItem: (key: string) => storage[key] ?? null, setItem, removeItem: (key: string) => delete storage[key] });
+
+    const longer = writeDraft(MINE, draft("More words"), id);
+    expect(longer).toEqual({ id, isKept: false });
+    expect(readDraft(MINE)?.title).toBe("More words");
+    removeDraft(MINE, id);
     expect(readDraft(MINE)).toBeNull();
-    expect(getUnsavedPages("me")).toEqual([]);
-    expect(() => removeAllDrafts("me")).not.toThrow();
+  });
+
+  it("aren't written any more for something that was deleted, until it's opened again", () => {
+    writeDraft(MINE, draft("The Bell"));
+    forgetDraft(MINE);
+    writeDraft(MINE, draft("The page that closes"));
+    expect(hasDraft(MINE)).toBe(false);
+
+    allowDraft(MINE);
+    writeDraft(MINE, draft("The Bell"));
+    expect(hasDraft(MINE)).toBe(true);
+  });
+
+  it("aren't written any more after a logout, until the same person logs in again", () => {
+    removeAllDrafts("me");
+    writeDraft(MINE, draft("Too late"));
+    expect(hasDraft(MINE)).toBe(false);
+
+    allowDrafts("me");
+    writeDraft(MINE, draft("The Bell"));
+    expect(hasDraft(MINE)).toBe(true);
   });
 });

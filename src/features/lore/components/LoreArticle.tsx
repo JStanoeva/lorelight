@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Ref } from "react";
 import { Link } from "react-router";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
+import CancelledNote from "../../../shared/components/CancelledNote.tsx";
 import CreatorLink from "../../../shared/components/CreatorLink.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import Loader from "../../../shared/components/Loader.tsx";
@@ -29,6 +30,8 @@ interface LoreArticleProps {
   folderLabel: string;
   isOwner: boolean;
   isUnsaved: boolean;
+  // Cancel took the latest changes away, and this browser still has them
+  onBringBack?: () => void;
   // The editor is on its way
   isEditing: boolean;
   // Only the top of the page is known so far
@@ -46,6 +49,7 @@ export default function LoreArticle({
   folderLabel,
   isOwner,
   isUnsaved,
+  onBringBack,
   isEditing,
   areWordsMissing,
   isRefreshing,
@@ -96,7 +100,8 @@ export default function LoreArticle({
               </button>
             )}
             {!isReaderView && (
-              <Link ref={editLinkRef} to={`/lore/${entry.id}/edit`} className="btn btn-ghost">
+              // `replace`: Back leads to the page before, not to this one, which is in editing now
+              <Link ref={editLinkRef} to={`/lore/${entry.id}/edit`} replace className="btn btn-ghost">
                 <Icon name="pencil" />
                 Edit entry
               </Link>
@@ -106,6 +111,7 @@ export default function LoreArticle({
       </div>
 
       {isUnsaved && !isReaderView && <UnsavedNote editPath={`/lore/${entry.id}/edit`} />}
+      {onBringBack && !isUnsaved && !isReaderView && <CancelledNote onBringBack={onBringBack} />}
 
       <EntryPicture entry={entry} />
 
@@ -128,7 +134,7 @@ export default function LoreArticle({
         <LoreBody key={String(isReaderView)} rows={rows} dir={dir} linkedLore={linkedLoreById} />
       )}
       {rows.length === 0 && isOwner && !isReaderView && !areWordsMissing && (
-        <Link to={`/lore/${entry.id}/edit`} state={{ begin: true }} className="lore-begin">
+        <Link to={`/lore/${entry.id}/edit`} replace state={{ begin: true }} className="lore-begin">
           Begin writing…
         </Link>
       )}

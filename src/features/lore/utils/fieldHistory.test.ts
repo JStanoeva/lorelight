@@ -22,6 +22,12 @@ const run = (state: FieldHistory, ...actions: FieldAction[]) => actions.reduce(c
 
 const start = () => startHistory([[text("a")], [text("b")], [text("c")]]);
 
+const find = ({ rows }: FieldHistory, id: string) => rows.flat().find((field) => field.id === id);
+const hide = (state: FieldHistory, id: string) => changeFields(state, { type: "hide", id });
+const showAgain = (state: FieldHistory, id: string) =>
+  changeFields(state, { type: "show", field: withKeys(find(state, id)!, { hidden: undefined }) });
+const isHidden = (state: FieldHistory, id: string) => isHiddenField(find(state, id)!);
+
 describe("changeFields", () => {
   it("changes the words of one field and leaves the others the same objects", () => {
     const before = start();
@@ -204,13 +210,37 @@ describe("changeFields", () => {
   });
 });
 
-describe("hidden fields", () => {
-  const find = ({ rows }: FieldHistory, id: string) => rows.flat().find((field) => field.id === id);
-  const hide = (state: FieldHistory, id: string) => changeFields(state, { type: "hide", id });
-  const showAgain = (state: FieldHistory, id: string) =>
-    changeFields(state, { type: "show", field: withKeys(find(state, id)!, { hidden: undefined }) });
-  const isHidden = (state: FieldHistory, id: string) => isHiddenField(find(state, id)!);
+describe("Cancel", () => {
+  const restart: FieldAction = { type: "restart" };
 
+  it("goes back to the beginning, however much was changed", () => {
+    const changed = run(start(), write("a", "new"), { type: "remove", id: "b" }, addNew, undo);
+    const back = run(changed, restart);
+    expect(back.rows).toEqual(start().rows);
+    expect([back.past, back.future, back.hasTyped]).toEqual([[], [], false]);
+    // Each text is drawn anew, with the words of back then
+    expect(back.versions).toEqual({ a: 1, b: 1, c: 1 });
+  });
+
+  it("knows the beginning after a refresh too", () => {
+    const refreshed = startHistory([[text("a", "new")]], start().rows);
+    expect(run(refreshed, write("a", "newer"), restart).rows).toEqual(start().rows);
+  });
+
+  it("never shows what has been hidden since", () => {
+    const secret = hide(run(start(), { type: "duplicate", id: "b", copyId: "b2" }), "b2");
+    const back = run(secret, restart);
+    // The first one is still read by others, and the words of the copy are in it
+    expect(["a", "b", "c"].map((id) => isHidden(back, id))).toEqual([false, false, false]);
+    expect(["a", "b", "c"].map((id) => isHidden(run(hide(start(), "b"), { type: "remove", id: "b" }, restart), id))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+});
+
+describe("hidden fields", () => {
   it("stay hidden when an older step is taken back", () => {
     const moved = run(start(), { type: "move", id: "c", step: "up" });
     const undone = run(hide(moved, "a"), write("a", "secret"), undo);
@@ -268,10 +298,17 @@ describe("hidden fields", () => {
 
   it("take over what was hidden in another tab, with everything made from it here", () => {
     const state = run(start(), { type: "duplicate", id: "a", copyId: "a2" }, { type: "remove", id: "b" });
-    const hidden = changeFields(state, { type: "hideAll", fields: [text("a"), text("b"), text("unknown")] });
+    const hidden = changeFields(state, { type: "hideAll", fields: [text("a"), text("b"), text("unknown")], shown: [] });
     expect(["a", "a2", "c"].map((id) => isHidden(hidden, id))).toEqual([true, true, false]);
     expect(find(hidden, "c")).toBe(find(state, "c"));
     expect(isHidden(run(hidden, undo), "b")).toBe(true);
+  });
+
+  it("leave a field alone that others can read in the other tab", () => {
+    const state = run(start(), { type: "duplicate", id: "a", copyId: "a2" });
+    const hidden = changeFields(state, { type: "hideAll", fields: [text("a2")], shown: [text("a")] });
+    expect(["a", "a2"].map((id) => isHidden(hidden, id))).toEqual([false, true]);
+    expect(isHiddenField(hidden.beginning.flat()[0])).toBe(false);
   });
 
   it("come back with Ctrl+Y exactly as they were, unless something was hidden meanwhile", () => {

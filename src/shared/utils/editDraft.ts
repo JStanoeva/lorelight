@@ -7,7 +7,7 @@ const VERSION = 1;
 // The address of what's being written: /lore/<id> or /projects/<id>
 export type DraftKind = "lore" | "projects";
 
-interface NewDraft {
+export interface NewDraft {
   title: string;
   content: unknown;
 }
@@ -24,6 +24,12 @@ export interface UnsavedPage {
 }
 
 const listeners = new Set<() => void>();
+// Without room in the browser's storage, or when it's blocked: for as long as this tab stays open
+const remembered = new Map<string, StoredDraft>();
+// Logged out, maybe in another tab. A page that's still open can want to keep something after that.
+const loggedOutIds = new Set<string>();
+// The same for something that was just deleted
+const forgottenKeys = new Set<string>();
 
 function notify() {
   listeners.forEach((listener) => listener());
@@ -54,7 +60,7 @@ function parseDraft(json: string | null): StoredDraft | null {
 }
 
 // Reading fails when the browser blocks storage
-export function readDraft(key: string) {
+function readStoredDraft(key: string) {
   try {
     return parseDraft(localStorage.getItem(key));
   } catch {
@@ -62,37 +68,63 @@ export function readDraft(key: string) {
   }
 }
 
+export function readDraft(key: string) {
+  return remembered.get(key) ?? readStoredDraft(key);
+}
+
 export function hasDraft(key: string) {
   return readDraft(key) !== null;
 }
 
-// Gives its id, or null when there's no room for it or storage is blocked
-export function writeDraft(key: string, { title, content }: NewDraft) {
+// `isKept`: whether it would survive a refresh. `lastId`: of the draft this page wrote before.
+export function writeDraft(key: string, { title, content }: NewDraft, lastId: string | null = null) {
+  if (loggedOutIds.has(key.split("/")[1]) || forgottenKeys.has(key)) {
+    return { id: lastId, isKept: true };
+  }
+
   const draft: StoredDraft = { id: crypto.randomUUID(), version: VERSION, title, content };
+  let isKept = true;
   try {
     localStorage.setItem(key, JSON.stringify(draft));
+    remembered.delete(key);
   } catch {
-    return null;
+    // With the id of the last one that had room, so both go together
+    draft.id = lastId ?? draft.id;
+    remembered.set(key, draft);
+    isKept = false;
   }
 
   notify();
-  return draft.id;
+  return { id: draft.id, isKept };
 }
 
 // `id`: then only this one goes, not one that another tab has written since
 export function removeDraft(key: string, id?: string | null) {
-  const draft = readDraft(key);
-  if (draft && (id === undefined || draft.id === id)) {
-    localStorage.removeItem(key);
-    notify();
-  }
+  const isMeant = (draft: StoredDraft | null | undefined) => Boolean(draft && (id === undefined || draft.id === id));
+  const isRemembered = isMeant(remembered.get(key));
+  const isStored = isMeant(readStoredDraft(key));
+  if (isRemembered) remembered.delete(key);
+  if (isStored) localStorage.removeItem(key);
+  if (isRemembered || isStored) notify();
+}
+
+// Deleted, so its page has nothing to keep any more, until it's opened again
+export function forgetDraft(key: string) {
+  forgottenKeys.add(key);
+  removeDraft(key);
+}
+
+export function allowDraft(key: string) {
+  forgottenKeys.delete(key);
 }
 
 function getDraftKeys(userId: string) {
+  const isOwn = (key: string) => key.startsWith(`${PREFIX}/${userId}/`);
+  const rememberedKeys = [...remembered.keys()].filter(isOwn);
   try {
-    return Object.keys(localStorage).filter((key) => key.startsWith(`${PREFIX}/${userId}/`));
+    return [...new Set([...Object.keys(localStorage).filter(isOwn), ...rememberedKeys])];
   } catch {
-    return [];
+    return rememberedKeys;
   }
 }
 
@@ -104,7 +136,12 @@ export function getUnsavedPages(userId: string): UnsavedPage[] {
   });
 }
 
+// After a logout: nothing of this account is kept any more, until it logs in again
 export function removeAllDrafts(userId: string) {
-  getDraftKeys(userId).forEach((key) => localStorage.removeItem(key));
-  notify();
+  loggedOutIds.add(userId);
+  getDraftKeys(userId).forEach((key) => removeDraft(key));
+}
+
+export function allowDrafts(userId: string) {
+  loggedOutIds.delete(userId);
 }

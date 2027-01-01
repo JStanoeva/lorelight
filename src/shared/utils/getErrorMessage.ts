@@ -30,6 +30,12 @@ function isNetworkError(error: ErrorLike) {
   return NETWORK_ERROR_TEXTS.some((text) => message.includes(text));
 }
 
+// The database has read the request and says no: values that don't fit, or something that's gone.
+// Sending the same thing again wouldn't help.
+export function isRefused(error: unknown) {
+  return /^(22|23|42)/.test((error as ErrorLike | null | undefined)?.code ?? "");
+}
+
 export function getErrorMessage(error: unknown) {
   if (!error) {
     return FALLBACK_MESSAGE;

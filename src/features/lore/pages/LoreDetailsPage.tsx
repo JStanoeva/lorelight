@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { useOutletContext } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useOutletContext } from "react-router";
 import { changeAppreciationCount } from "../../appreciation/utils/appreciationCount.ts";
 import type { AppreciationChange } from "../../appreciation/utils/appreciationCount.ts";
 import AuthGuard from "../../auth/guards/AuthGuard.tsx";
@@ -13,30 +13,48 @@ import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { useHasDraft } from "../../../shared/hooks/useHasDraft.ts";
-import { getDraftKey } from "../../../shared/utils/editDraft.ts";
+import { getDraftKey, writeDraft } from "../../../shared/utils/editDraft.ts";
+import { readCancelled, readSession, removeCancelled } from "../../../shared/utils/editSession.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import LoreArticle from "../components/LoreArticle.tsx";
 import { useLoreEditor } from "../hooks/useLoreEditor.ts";
-import type { ProjectLoreEntry } from "../services/loreService.ts";
+import type { LinkedLore, LoreDetails, ProjectLoreEntry } from "../services/loreService.ts";
 import { getEntryTitle } from "../utils/entryTitle.ts";
 
 // ProjectWorkspaceLayout loads the entry and its project and passes them as outlet context. The
 // entry is read and written on the same page.
-export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boolean }) {
+export default function LoreDetailsPage({ isEditing: isEditAddress = false }: { isEditing?: boolean }) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { entryState, projectState, retryFocus, projectSlot } = useOutletContext<WorkspaceContext>();
   const { entry, linkedLore, linksError, areWordsMissing, isRefreshing, error, updateData: updateEntry } = entryState;
   const { project, folders, entries, isLoading: isProjectLoading, error: projectError } = projectState;
   const { headingRef, retry } = retryFocus;
   const editLinkRef = useRef<HTMLAnchorElement>(null);
-  const wasEditing = useRef(isEditing);
   const isOwner = user !== null && user?.id === entry?.author_id;
   // Loaded while the owner still reads, so it's there when they want to write
   const { LoreEditor, hasFailed: hasEditorFailed, retry: retryEditor } = useLoreEditor(isOwner);
-  // The entry can be read until its editor has arrived. Nobody writes over a remembered version:
-  // the editor waits for the newest one.
-  const OpenEditor = isEditing && !isRefreshing ? LoreEditor : null;
-  const isUnsaved = useHasDraft(isOwner && entry && !OpenEditor ? getDraftKey(user.id, "lore", entry.id) : null);
+  const draftKey = isOwner && entry ? getDraftKey(user.id, "lore", entry.id) : null;
+  // Entries stay in editing until Done or Cancel, also while others are open
+  const isInEditing = draftKey !== null && readSession(draftKey) !== null;
+  const isEditing = isEditAddress || isInEditing;
+  const wasEditing = useRef(isEditing);
+  // The entry can be read until its editor has arrived. Editing begins with the newest version, and
+  // goes on at once with a remembered one.
+  const isReady = !isRefreshing || (isInEditing && !areWordsMissing);
+  const OpenEditor = isEditing && isReady ? LoreEditor : null;
+  const isUnsaved = useHasDraft(OpenEditor ? null : draftKey);
+  const cancelled = draftKey && !isEditing ? readCancelled(draftKey) : null;
+  // Goes up when the editor has to begin anew
+  const [editorCount, setEditorCount] = useState(0);
+
+  const editPath = `/lore/${entry?.id}/edit`;
+  const isAddressMissing = isInEditing && !isEditAddress;
+  useEffect(() => {
+    if (isAddressMissing) {
+      navigate(editPath, { replace: true });
+    }
+  }, [isAddressMissing, editPath, navigate]);
 
   // The button that ended the editing is gone, so the focus returns to the one that started it
   useEffect(() => {
@@ -51,10 +69,18 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
     updateEntry((current) => changeAppreciationCount(current, change));
   }
 
-  // The editor stays until the saved entry has arrived, with its new links and excerpt
-  async function handleSaved(saved: ProjectLoreEntry) {
-    projectState.updateData((data) => withSavedEntry(data, saved));
-    await entryState.reload();
+  function handleSaved(saved: LoreDetails, row: ProjectLoreEntry | null, links: LinkedLore[]) {
+    if (row) projectState.updateData((data) => withSavedEntry(data, row));
+    entryState.remember(saved, links);
+  }
+
+  // As words that aren't saved yet, which the editor saves at once
+  function handleBringBack() {
+    if (draftKey && cancelled) {
+      writeDraft(draftKey, cancelled);
+      removeCancelled(draftKey);
+      navigate(editPath, { replace: true });
+    }
   }
 
   // Before anything else: a guest may see "not found" here only because they aren't logged in
@@ -93,10 +119,10 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
 
   // From the sidebar's list, so a rename or delete there shows here at once. Without the sidebar
   // (its project failed to load), the copy loaded with the entry is used.
+  const folderLabel = project ? getFolderLabel(folders, entry.folder_id) : (entry.folder?.name ?? "");
   // Loading again would take the editor away, with all the words that aren't saved yet
   const retryLoading = isEditing ? undefined : retry;
-  const canStillWrite = isEditing ? "You can still write and save." : "";
-  const folderLabel = project ? getFolderLabel(folders, entry.folder_id) : (entry.folder?.name ?? "");
+  const canStillWrite = isEditing ? "You can still write, and it's saved." : "";
   const title = getEntryTitle(entry);
   const article = (
     <LoreArticle
@@ -109,6 +135,7 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
       folderLabel={folderLabel}
       isOwner={isOwner}
       isUnsaved={isUnsaved}
+      onBringBack={cancelled ? handleBringBack : undefined}
       isEditing={isEditing}
       areWordsMissing={areWordsMissing}
       isRefreshing={isRefreshing}
@@ -154,13 +181,16 @@ export default function LoreDetailsPage({ isEditing = false }: { isEditing?: boo
         <OwnerGuard ownerId={entry.author_id} redirectTo={`/lore/${entry.id}`}>
           {OpenEditor ? (
             <OpenEditor
-              key={entry.id}
+              key={`${entry.id} ${editorCount}`}
               entry={entry}
               linkedLore={linkedLore}
               projectFolders={project ? folders : null}
               projectEntries={entries}
               projectSlot={projectSlot ?? null}
+              loadProject={projectState.preload}
               onSaved={handleSaved}
+              onOutdated={() => setEditorCount((count) => count + 1)}
+              onClosed={entryState.refresh}
             />
           ) : (
             article

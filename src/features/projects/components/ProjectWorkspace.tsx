@@ -8,7 +8,8 @@ import type { Crumb } from "../../../shared/components/Breadcrumbs.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import { usePageSwitch } from "../../../shared/hooks/usePageSwitch.ts";
 import { useViewChoice } from "../../../shared/hooks/useViewChoice.ts";
-import { getDraftKey, removeDraft } from "../../../shared/utils/editDraft.ts";
+import { getDraftKey } from "../../../shared/utils/editDraft.ts";
+import { forgetEdits } from "../../../shared/utils/forgetEdits.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useOpenFolders } from "../hooks/useOpenFolders.ts";
 import type { ProjectData } from "../hooks/useProject.ts";
@@ -108,9 +109,9 @@ export default function ProjectWorkspace({
 
   function handleProjectDeleted(isLoreDeleted: boolean) {
     navigate("/projects");
-    removeDraft(getDraftKey(project.owner_id, "projects", project.id));
+    forgetEdits(getDraftKey(project.owner_id, "projects", project.id));
     if (isLoreDeleted) {
-      entries.forEach((entry) => removeDraft(getDraftKey(project.owner_id, "lore", entry.id)));
+      entries.forEach((entry) => forgetEdits(getDraftKey(project.owner_id, "lore", entry.id)));
     }
   }
 

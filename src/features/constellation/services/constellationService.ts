@@ -59,6 +59,22 @@ async function isSaved(loreId: string, userId: string | null) {
   return data !== null;
 }
 
+// Before an entry turns private: the database then takes it out of everybody's Constellation
+async function isSavedByOthers(loreId: string, authorId: string) {
+  const { data, error } = await supabase
+    .from("constellation_saves")
+    .select("id")
+    .eq("lore_id", loreId)
+    .neq("user_id", authorId)
+    .limit(1);
+
+  if (error) {
+    throw error;
+  }
+
+  return data.length > 0;
+}
+
 // The writes get ids from loaded data, never from the URL, so an invalid id is a bug: send nothing
 
 // The database accepts it only for public lore in a public project (otherwise 42501)
@@ -93,4 +109,4 @@ async function unsaveLore(loreId: string, userId: string) {
   }
 }
 
-export const constellationService = { getConstellation, isSaved, saveLore, unsaveLore };
+export const constellationService = { getConstellation, isSaved, isSavedByOthers, saveLore, unsaveLore };

@@ -2,18 +2,17 @@ import { memo, useEffect, useEffectEvent, useId, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import Icon from "../../../../shared/components/Icon.tsx";
 import InlineText from "../../../../shared/components/InlineText.tsx";
-import { cleanText } from "../../../../shared/utils/cleanText.ts";
-import { countCharacters, isHttpUrl } from "../../../../shared/utils/validators.ts";
+import { isHttpUrl } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
 import { HiddenFieldContext } from "../../context/HiddenFieldContext.ts";
 import { divideField, withKeys } from "../../utils/arrangeFields.ts";
 import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import type { LoreNames } from "../../hooks/useLoreNames.ts";
 import type { FieldResize, WordSource } from "../../utils/fieldHistory.ts";
+import { getLineError, getLineLimit } from "../../utils/fieldLimits.ts";
 import { getFieldName } from "../../utils/fieldName.ts";
 import { getFieldSymbol, getFieldTone } from "../../utils/fieldStyle.ts";
 import { readField, readFieldLayout } from "../../utils/loreBody.ts";
-import { LORE_CHARACTERS_MAX } from "../../utils/loreValidation.ts";
 import { getOlderNames, placeNames } from "../../utils/placeNames.ts";
 import { isObject, readText } from "../../utils/readJson.ts";
 import type { JsonObject } from "../../utils/readJson.ts";
@@ -23,7 +22,6 @@ import type { StoredField } from "../../utils/storedFields.ts";
 import { formatStoryDate, toStoredDate } from "../../utils/storyDate.ts";
 import type { StoryDate } from "../../utils/storyDate.ts";
 import type { TextEditors } from "../../utils/textEditors.ts";
-import { isNumber } from "../../utils/valueType.ts";
 import FieldSymbol from "../body/FieldSymbol.tsx";
 import LoreFieldView from "../body/LoreFieldView.tsx";
 import LoreLink from "../body/LoreLink.tsx";
@@ -39,12 +37,6 @@ import type { TextTools } from "./TextEditor.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
 
 const HAS_TONE = ["highlight", "spoiler", "quote"];
-
-// The longest a line can get, in characters
-const LINE_MAX = 150;
-const NAME_MAX = 45;
-const SPOILER_TITLE_MAX = 160;
-const CAPTION_MAX = 300;
 
 // What the browser says about Ctrl+Z and Ctrl+Y in a line of text
 const WORD_SOURCES: Record<string, WordSource> = { historyUndo: "undo", historyRedo: "redo" };
@@ -186,16 +178,9 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
   const { lastDate, onChange, onReplace, onChoose, onResize, onEditLink, onInsert } = props;
 
   // One line of a field, written straight into its JSON
-  function renderLine(key: string, placeholder: string, limit: number, className = "", options: LineOptions = {}) {
+  function renderLine(key: string, placeholder: string, className = "", options: LineOptions = {}) {
     const { isOneLine = true, isNumeric = false } = options;
     const value = readText(field[key]);
-    // Nothing is cut off: a long pasted text stays until its writer has shortened it
-    let error;
-    if (countCharacters(cleanText(value)) > limit) {
-      error = `This can be at most ${limit.toLocaleString("en-US")} characters.`;
-    } else if (isNumeric && !isNumber(value)) {
-      error = "Enter a number, like 27 or 12.5. For words, change its type to Text.";
-    }
 
     return (
       <InlineText
@@ -203,13 +188,14 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
         label={key === "value" && field.type !== "quote" ? readText(field.label) || placeholder : placeholder}
         placeholder={placeholder}
         value={value}
-        limit={limit}
+        limit={getLineLimit(field, key)}
         isOneLine={isOneLine}
         inputMode={isNumeric ? "decimal" : undefined}
         // As on the page: a number reads from left to right in Arabic lore too
         dir={isNumeric ? "auto" : undefined}
         readOnly={isLocked}
-        error={error}
+        // Nothing is cut off: a long pasted text stays until its writer has shortened it
+        error={getLineError(field, key)}
         onChange={({ target, nativeEvent }) => {
           const source = nativeEvent instanceof InputEvent ? WORD_SOURCES[nativeEvent.inputType] : undefined;
           onChange(field.id, { [key]: target.value }, source);
@@ -268,7 +254,7 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
         <div className="lore-spoiler">
           <div className="lore-spoiler-title">
             <Icon name="chevronDown" />
-            <div>{renderLine("label", "Spoiler title", SPOILER_TITLE_MAX)}</div>
+            <div>{renderLine("label", "Spoiler title")}</div>
           </div>
           {/* A new one begins with its title */}
           {renderText("Spoiler text", "Write the hidden text…", !isEmptyContent(field.content))}
@@ -278,8 +264,8 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
     case "quote":
       return (
         <div className="lore-quote" dir={getTextAttributes(readText(field.value)).dir}>
-          {renderLine("value", "Quotation", LORE_CHARACTERS_MAX, "lore-quote-words", { isOneLine: false })}
-          {renderLine("credit", "Source (optional)", LINE_MAX, "lore-quote-source")}
+          {renderLine("value", "Quotation", "lore-quote-words", { isOneLine: false })}
+          {renderLine("credit", "Source (optional)", "lore-quote-source")}
         </div>
       );
 
@@ -288,10 +274,10 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
     case "date":
       return (
         <div className="lore-detail">
-          <div>{renderLine("label", "Field name", NAME_MAX, "lore-detail-name")}</div>
+          <div>{renderLine("label", "Field name", "lore-detail-name")}</div>
           <div>
-            {field.type === "detail" && renderLine("value", "Value", LINE_MAX, "", { isOneLine: false })}
-            {field.type === "number" && renderLine("value", "Number", LINE_MAX, "", { isNumeric: true })}
+            {field.type === "detail" && renderLine("value", "Value", "", { isOneLine: false })}
+            {field.type === "number" && renderLine("value", "Number", "", { isNumeric: true })}
             {field.type === "date" && (
               <DateField
                 name={readText(field.label).trim() || "Date"}
@@ -322,7 +308,7 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
             onChoose={() => onChoose(field)}
             onResize={resize}
           />
-          {renderLine("caption", "Caption (optional)", CAPTION_MAX, "lore-caption")}
+          {renderLine("caption", "Caption (optional)", "lore-caption")}
         </figure>
       );
     }

@@ -21,29 +21,44 @@ interface ProjectResult {
 
 const EMPTY_RESULT: ProjectData = { project: null, entries: [], folders: [] };
 
+async function loadProject(projectId: string | null | undefined): Promise<ProjectData> {
+  const [project, entries, folders] = await Promise.all([
+    projectService.getProjectById(projectId),
+    loreService.getLoreByProject(projectId),
+    folderService.getFoldersByProject(projectId),
+  ]);
+  // A missing or hidden project means "not found", whatever the other requests returned
+  return project ? { project, entries, folders } : EMPTY_RESULT;
+}
+
 export function useProject(projectId: string | null | undefined) {
   const viewerKey = useViewerKey();
   const [reloadCount, setReloadCount] = useState(0);
   const [result, setResult] = useState<ProjectResult>({ key: null, data: EMPTY_RESULT, error: null });
 
+  // The project an entry is just moving to
+  const [preloaded, setPreloaded] = useState<ProjectResult | null>(null);
+
   // A new key means a new request; no key while the session is still being read
-  const requestKey = viewerKey && `${projectId}|${viewerKey}|${reloadCount}`;
+  const getKey = (id: string | null | undefined) => `${id}|${viewerKey}|${reloadCount}`;
+  const requestKey = viewerKey && getKey(projectId);
+  const [lastKey, setLastKey] = useState(requestKey);
+  if (requestKey !== lastKey) {
+    setLastKey(requestKey);
+    setPreloaded(null);
+    if (preloaded?.key === requestKey) setResult(preloaded);
+  }
+  const isLoaded = Boolean(requestKey) && result.key === requestKey;
 
   useEffect(() => {
-    if (!requestKey) {
+    if (!requestKey || isLoaded) {
       return;
     }
 
     let isStale = false;
 
-    Promise.all([
-      projectService.getProjectById(projectId),
-      loreService.getLoreByProject(projectId),
-      folderService.getFoldersByProject(projectId),
-    ]).then(
-      ([project, entries, folders]) => {
-        // A missing or hidden project means "not found", whatever the other requests returned
-        const data = project ? { project, entries, folders } : EMPTY_RESULT;
+    loadProject(projectId).then(
+      (data) => {
         if (!isStale) setResult({ key: requestKey, data, error: null });
       },
       (error) => {
@@ -54,7 +69,16 @@ export function useProject(projectId: string | null | undefined) {
     return () => {
       isStale = true;
     };
-  }, [projectId, requestKey]);
+  }, [projectId, requestKey, isLoaded]);
+
+  // Then the page can change to it without a loading screen. If it fails, it's loaded as usual.
+  async function preload(id: string) {
+    try {
+      setPreloaded({ key: getKey(id), data: await loadProject(id), error: null });
+    } catch {
+      setPreloaded(null);
+    }
+  }
 
   const refetch = useCallback(() => setReloadCount((count) => count + 1), []);
 
@@ -67,7 +91,7 @@ export function useProject(projectId: string | null | undefined) {
   );
 
   // Loading is derived, so the effect never calls setState synchronously.
-  const isLoading = !requestKey || result.key !== requestKey;
+  const isLoading = !isLoaded;
   const data = isLoading ? EMPTY_RESULT : result.data;
 
   return {
@@ -77,6 +101,7 @@ export function useProject(projectId: string | null | undefined) {
     error: isLoading ? null : result.error,
     isLoading,
     refetch,
+    preload,
     updateData,
   };
 }

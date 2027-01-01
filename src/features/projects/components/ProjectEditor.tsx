@@ -73,11 +73,13 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
   );
   const { isKept, closeDraft } = useEditDraft({
     key: draftKey,
-    title: values.title.trim() || project.title,
     content: draft,
-    // Public is chosen anew
-    hasChanges: () =>
-      Object.entries(getProjectChanges(values, project)).some(([name, value]) => name !== "is_public" || !value),
+    getDraft: () => {
+      // Public is chosen anew
+      const changes = Object.entries(getProjectChanges(values, project));
+      const hasChanges = changes.some(([name, value]) => name !== "is_public" || !value);
+      return hasChanges ? { title: values.title.trim() || project.title, content: draft } : null;
+    },
     isOutdated: !opening.isDraft,
   });
 

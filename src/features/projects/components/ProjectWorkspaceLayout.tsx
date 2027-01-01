@@ -10,7 +10,7 @@ import type { EntryOrder } from "../constants/entryOrders.ts";
 import { useProject } from "../hooks/useProject.ts";
 import type { ProjectDragging } from "../hooks/useProjectDragging.ts";
 import type { ProjectEditing } from "../hooks/useProjectEditing.ts";
-import { isArranged, sortEntries } from "../utils/projectContents.ts";
+import { isArranged, sortEntries, withNewerProject } from "../utils/projectContents.ts";
 import ProjectWorkspace from "./ProjectWorkspace.tsx";
 
 // What the pages inside the layout get from useOutletContext()
@@ -50,6 +50,13 @@ export default function ProjectWorkspaceLayout() {
   }
 
   const loadedProject = useProject(projectId);
+  // Made public or renamed in another tab: the sidebar follows the entry's newer answer
+  const { answeredProject } = loadedEntry;
+  const [followedProject, setFollowedProject] = useState(answeredProject);
+  if (answeredProject !== followedProject) {
+    setFollowedProject(answeredProject);
+    if (answeredProject) loadedProject.updateData((data) => withNewerProject(data, answeredProject));
+  }
   // Lore the writer has arranged opens that way, until the viewer chooses another order
   const [order, setOrder] = useViewChoice<EntryOrder>(
     `lore-order-${projectId}`,

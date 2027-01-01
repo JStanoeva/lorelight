@@ -1,51 +1,52 @@
 import { describe, expect, it } from "vitest";
-import { getLengthError, getLoreSaveErrorMessage, getLoreTitleError, isNewerVersionError, validateLore } from "./loreValidation.ts";
+import { getLengthError, getLoreSaveErrorMessage, getLoreTitleError, validateLore } from "./loreValidation.ts";
 import { createField } from "./storedFields.ts";
 
 const validValues = {
   title: "The Thirteenth Bell",
-  project_id: "project-1",
-  folder_id: "",
   category: "location",
   tagsText: "",
   image_url: "",
   hides_cover: false,
-  is_public: false,
 };
+const tagsRow = [[createField("tags")]];
+const validate = (values: typeof validValues, needsTitle = false) => validateLore(values, tagsRow, needsTitle);
 
 describe("validateLore", () => {
   it("lets a private entry stay without a title, but not a public one", () => {
     for (const title of ["", "   ", "\u200B"]) {
-      expect(validateLore({ ...validValues, title })).toEqual({});
-      expect(validateLore({ ...validValues, title, is_public: true }).title).toBe("A public entry needs a title.");
+      expect(validate({ ...validValues, title })).toEqual({});
+      expect(validate({ ...validValues, title }, true).title).toBe("A public entry needs a title.");
     }
   });
 
   it("accepts a title of 1 and of 100 characters and rejects 101", () => {
-    expect(validateLore({ ...validValues, title: "龍", is_public: true })).toEqual({});
-    expect(validateLore({ ...validValues, title: `  ${"a".repeat(100)}  ` })).toEqual({});
-    expect(validateLore({ ...validValues, title: "a".repeat(101) }).title).toBe(
+    expect(validate({ ...validValues, title: "龍" }, true)).toEqual({});
+    expect(validate({ ...validValues, title: `  ${"a".repeat(100)}  ` })).toEqual({});
+    expect(validate({ ...validValues, title: "a".repeat(101) }).title).toBe(
       "The title can be at most 100 characters.",
     );
   });
 
   it("accepts an http(s) image link in any letter case and rejects other links", () => {
-    expect(validateLore({ ...validValues, image_url: " HTTP://EXAMPLE.COM/bell.png " })).toEqual({});
-    expect(validateLore({ ...validValues, image_url: "javascript:alert(1)" }).image_url).toBe(
+    expect(validate({ ...validValues, image_url: " HTTP://EXAMPLE.COM/bell.png " })).toEqual({});
+    expect(validate({ ...validValues, image_url: "javascript:alert(1)" }).image_url).toBe(
       "Enter a full link that starts with http:// or https://.",
     );
   });
 
   it("rejects an image link that is too long for the database", () => {
     const longLink = `https://example.com/${"a".repeat(2048)}`;
-    expect(validateLore({ ...validValues, image_url: longLink }).image_url).toBe(
+    expect(validate({ ...validValues, image_url: longLink }).image_url).toBe(
       "The link can be at most 2,048 characters.",
     );
   });
 
   it("checks the tags", () => {
-    expect(validateLore({ ...validValues, tagsText: "bells, old bells" })).toEqual({});
-    expect(validateLore({ ...validValues, tagsText: "#bells" }).tagsText).toContain("letters, numbers");
+    expect(validate({ ...validValues, tagsText: "bells, old bells" })).toEqual({});
+    expect(validate({ ...validValues, tagsText: "#bells" }).tagsText).toContain("letters, numbers");
+    // Removed ones don't hold up a save
+    expect(validateLore({ ...validValues, tagsText: "#bells" }, [])).toEqual({});
   });
 });
 
@@ -85,13 +86,5 @@ describe("getLoreSaveErrorMessage", () => {
     );
     expect(getLoreSaveErrorMessage(lengthError)).toBe("This entry is too long. It can have up to 50,000 characters.");
     expect(getLoreSaveErrorMessage({ code: "23514", details: "lore_entries_body_shape" })).toContain("too large to save");
-  });
-});
-
-describe("isNewerVersionError", () => {
-  it("knows the database's code for it", () => {
-    expect(isNewerVersionError({ code: "PT409" })).toBe(true);
-    expect(isNewerVersionError({ code: "23514" })).toBe(false);
-    expect(isNewerVersionError(null)).toBe(false);
   });
 });

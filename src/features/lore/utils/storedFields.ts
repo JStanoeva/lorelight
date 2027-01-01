@@ -27,7 +27,7 @@ export function isHiddenField(field: StoredField) {
   return "hidden" in field && field.hidden !== false;
 }
 
-function hasTagsField(rows: StoredRow[]) {
+export function hasTagsField(rows: StoredRow[]) {
   return rows.flat().some((field) => field.type === "tags");
 }
 
@@ -57,11 +57,12 @@ export function getStoredRows(entry: WholeEntry): StoredRow[] {
     .map((row) => readList(row).filter(isObject).map(readField))
     .filter((row) => row.length > 0);
 
+  // Always with the same ids, so an entry that's opened twice has the same fields
   if (body === null && !isBlank(description)) {
-    rows.push([createField("text", { content: toTextContent(description) })]);
+    rows.push([{ id: "description", type: "text", content: toTextContent(description) }]);
   }
   if (tags.length > 0 && !hasTagsField(rows)) {
-    rows.push([createField("tags")]);
+    rows.push([{ id: "tags", type: "tags" }]);
   }
 
   return rows;
