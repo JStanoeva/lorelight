@@ -5,7 +5,7 @@ interface CoverImageProps {
   src: string | null;
   alt?: string;
   // Shown without a link, and when the linked picture can't be loaded
-  placeholder: ReactElement;
+  placeholder: ReactElement | null;
 }
 
 // The parent sets the size and must be `relative overflow-hidden`.

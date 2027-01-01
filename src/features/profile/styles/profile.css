@@ -27,8 +27,7 @@
     padding-inline: 1rem;
   }
 
-  /* 100vw (it includes the scrollbar), like the catalog's sky: the stars, placed in percentages,
-     stay put when a scrollbar appears */
+  /* 100vw includes the scrollbar, so the stars, placed in percentages, stay put when one appears */
   .profile-sky {
     position: absolute;
     inset: 0 auto -1.25rem 0;

@@ -10,8 +10,8 @@
     background: var(--color-night-950);
   }
 
-  /* 100vw (scrollbar included), like .catalog-sky: everything placed in percentages stays put
-     when a scrollbar appears */
+  /* 100vw (scrollbar included): everything placed in percentages stays put when a scrollbar
+     appears */
   .constellation-sky {
     position: absolute;
     inset: 0 auto auto 0;
@@ -27,8 +27,7 @@
     mask-image: linear-gradient(to bottom, #000 40%, transparent);
   }
 
-  /* Plus the chips row's own 1rem, this leaves the same 1.75rem under the title as the catalog
-     has above its search bar */
+  /* With the chips row's own 1rem, 1.75rem under the title */
   .constellation-hero {
     position: relative;
     isolation: isolate;
@@ -74,7 +73,6 @@
     padding-inline: 1rem;
   }
 
-  /* The chips row sits closer to the hero here than in the catalog (no search bar above it) */
   .constellation-page .catalog-index {
     padding-top: 1rem;
   }
@@ -881,7 +879,7 @@
   }
 
   @media (width < 40rem) {
-    /* 1.375rem under the title (with the chips row's 1rem), like the catalog's search bar */
+    /* With the chips row's 1rem, 1.375rem under the title */
     .constellation-hero {
       padding-bottom: 0.375rem;
     }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCatalogFilters,
   getCategoryFilter,
+  getCategoryOptions,
   hasActiveFilters,
   toCatalogSearchParams,
 } from "./catalogFilters.ts";
@@ -17,6 +18,20 @@ describe("getCategoryFilter", () => {
   });
 });
 
+describe("getCategoryOptions", () => {
+  it("offers every category that writers can choose, after all of them together", () => {
+    const options = getCategoryOptions("magic");
+    expect(options).toHaveLength(15);
+    expect(options[0]).toEqual({ value: "", label: "All categories" });
+    expect(options.some(({ value }) => value === "creature")).toBe(false);
+  });
+
+  it("keeps an older category while a link asks for it", () => {
+    expect(getCategoryOptions("creature")).toContainEqual({ value: "creature", label: "Creature" });
+    expect(getCategoryOptions("creature").some(({ value }) => value === "event")).toBe(false);
+  });
+});
+
 describe("getCatalogFilters", () => {
   it("reads the search, category and sort from the URL", () => {
     expect(getCatalogFilters(new URLSearchParams("q=bell&category=location&sort=oldest"))).toEqual({
@@ -26,12 +41,13 @@ describe("getCatalogFilters", () => {
     });
   });
 
-  it("trims the search", () => {
-    expect(getCatalogFilters(new URLSearchParams({ q: "  bell  " })).q).toBe("bell");
+  it("keeps the space at the end of a search that's still being typed", () => {
+    expect(getCatalogFilters(new URLSearchParams({ q: "the bell " })).q).toBe("the bell ");
   });
 
   it("accepts a sort in any letter case and ignores an unknown one", () => {
     expect(getCatalogFilters(new URLSearchParams("sort=OLDEST")).sort).toBe("oldest");
+    expect(getCatalogFilters(new URLSearchParams("sort=title")).sort).toBe("title");
     expect(getCatalogFilters(new URLSearchParams("sort=sideways")).sort).toBe("newest");
   });
 
@@ -56,6 +72,6 @@ describe("hasActiveFilters", () => {
   it("counts the search and the category, but not the sort", () => {
     expect(hasActiveFilters({ q: "bell", category: "" })).toBe(true);
     expect(hasActiveFilters({ q: "", category: "event" })).toBe(true);
-    expect(hasActiveFilters({ q: "", category: "", sort: "oldest" })).toBe(false);
+    expect(hasActiveFilters({ q: " ", category: "", sort: "oldest" })).toBe(false);
   });
 });

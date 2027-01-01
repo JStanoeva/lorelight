@@ -50,6 +50,7 @@ export const ICONS = {
   book: { path: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1z M12 6v14" },
   globe: { path: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0z M3 12h18 M12 3q-8 9 0 18 8-9 0-18z" },
   sort: { path: "M3 6h12 M3 11h9 M3 16h6 M18 5v15 M14 16l4 4 4-4" },
+  filter: { path: "M3 6h18 M3 12h18 M3 18h18 M7 4v4 M16 10v4 M9 16v4" },
   grid: { path: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" },
   list: { path: "M8 5h13 M8 12h13 M8 19h13 M3 5h.7 M3 12h.7 M3 19h.7" },
   moon: { path: "M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11z" },

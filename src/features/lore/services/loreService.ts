@@ -1,10 +1,10 @@
 import type { TablesInsert } from "../../../lib/database.types.ts";
 import { supabase } from "../../../lib/supabase.ts";
 import { authService } from "../../auth/services/authService.ts";
+import { compareNames } from "../../../shared/utils/compareNames.ts";
 import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { ALL_CATEGORIES } from "../constants/categories.ts";
-import { DEFAULT_SORT } from "../constants/sortOptions.ts";
 import { LORE_LIST_COLUMNS, withAppreciationCount } from "../utils/loreRows.ts";
 import type { CatalogFilters } from "../utils/catalogFilters.ts";
 import type { LorePayload } from "../utils/loreChanges.ts";
@@ -13,6 +13,9 @@ import { toSearchTerm } from "../utils/searchTerm.ts";
 // A project's own list also knows the places its writer gave the entries, and enough to show the top
 // of an entry's page before its words have arrived
 const PROJECT_LORE_COLUMNS = `${LORE_LIST_COLUMNS}, position, hides_cover` as const;
+
+// Nobody's id, for a guest, who can't have appreciated anything
+const NO_USER_ID = "00000000-0000-0000-0000-000000000000";
 
 // What a link to an entry shows
 const LINK_COLUMNS =
@@ -28,10 +31,6 @@ const SAVE_TIMEOUT_MS = 30_000;
 // The database's own code for "somebody saved a newer version in the meantime"
 const NEWER_VERSION = "PT409";
 
-export interface PublicLoreQuery extends Partial<CatalogFilters> {
-  limit?: number;
-}
-
 // Read from the queries below, so the types always match the columns they select.
 export type PublicLoreEntry = Awaited<ReturnType<typeof getPublicLore>>[number];
 export type ProjectLoreEntry = Awaited<ReturnType<typeof getLoreByProject>>[number];
@@ -40,18 +39,21 @@ export type LinkedLore = Awaited<ReturnType<typeof getLinkedLore>>[number];
 export type AuthorLoreEntry = Awaited<ReturnType<typeof getLoreByAuthor>>[number];
 
 // Row Level Security would also return the user's own private entries, so both public rules are
-// explicit filters; `!inner` drops entries whose project is filtered out.
-async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit }: PublicLoreQuery = {}) {
+// explicit filters; `!inner` drops entries whose project is filtered out. `mine` is the viewer's own
+// appreciation.
+async function getPublicLore({ q, category, sort }: CatalogFilters, limit: number, viewerId: string | null) {
   let query = supabase
     .from("lore_entries")
     .select(
-      `${LORE_LIST_COLUMNS},
+      `${LORE_LIST_COLUMNS}, hides_cover,
       project:projects!lore_entries_project_id_fkey!inner(id, title),
       author:profiles!lore_entries_author_id_fkey(id, username, display_name),
-      appreciations(count)`,
+      appreciations(count),
+      mine:appreciations(id)`,
     )
     .eq("is_public", true)
-    .eq("project.is_public", true);
+    .eq("project.is_public", true)
+    .eq("mine.user_id", viewerId ?? NO_USER_ID);
 
   if (ALL_CATEGORIES.some((item) => item.value === category)) {
     query = query.eq("category", category);
@@ -72,21 +74,23 @@ async function getPublicLore({ q = "", category = "", sort = DEFAULT_SORT, limit
     query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%${tagFilter}`);
   }
 
+  query = sort === "title" ? query.order("title") : query.order("created_at", { ascending: sort === "oldest" });
+
   // Entries saved in one statement share the same created_at; ordering by id after it keeps
   // them in the same order on every request.
-  query = query.order("created_at", { ascending: sort === "oldest" }).order("id");
-
-  if (limit) {
-    query = query.limit(limit);
-  }
-
-  const { data, error } = await query;
+  const { data, error } = await query.order("id").limit(limit);
 
   if (error) {
     throw error;
   }
 
-  return data.map(withAppreciationCount);
+  const entries = data.map(({ mine, ...entry }) => ({
+    ...withAppreciationCount(entry),
+    is_appreciated: mine.length > 0,
+  }));
+
+  // The database puts "Chapter 10" before "Chapter 2"
+  return sort === "title" ? entries.toSorted((a, b) => compareNames(a.title, b.title)) : entries;
 }
 
 // Row Level Security decides what comes back: everything for the owner, public lore for visitors.

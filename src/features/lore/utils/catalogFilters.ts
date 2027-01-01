@@ -1,4 +1,4 @@
-import { ALL_CATEGORIES } from "../constants/categories.ts";
+import { ALL_CATEGORIES, LORE_CATEGORIES } from "../constants/categories.ts";
 import { DEFAULT_SORT, SORT_OPTIONS } from "../constants/sortOptions.ts";
 import type { LoreSort } from "../constants/sortOptions.ts";
 
@@ -15,11 +15,18 @@ export function getCategoryFilter(searchParams: URLSearchParams) {
   return ALL_CATEGORIES.some((item) => item.value === category) ? category : "";
 }
 
+// An old link can still ask for a category that writers can't choose any more
+export function getCategoryOptions(chosen: string) {
+  const categories = ALL_CATEGORIES.filter((item) => LORE_CATEGORIES.includes(item) || item.value === chosen);
+  return [{ value: "", label: "All categories" }, ...categories.map(({ value, label }) => ({ value, label }))];
+}
+
 export function getCatalogFilters(searchParams: URLSearchParams): CatalogFilters {
   const sort = (searchParams.get("sort") ?? "").toLowerCase();
 
   return {
-    q: (searchParams.get("q") ?? "").trim(),
+    // Not trimmed: the search field shows it, and a space has to survive between two words
+    q: searchParams.get("q") ?? "",
     category: getCategoryFilter(searchParams),
     sort: SORT_OPTIONS.find((option) => option.value === sort)?.value ?? DEFAULT_SORT,
   };
@@ -46,5 +53,5 @@ export function toCatalogSearchParams({ q, category, sort }: CatalogFilters) {
 
 // Search and category narrow the results; the sort order only changes their order.
 export function hasActiveFilters({ q, category }: { q: string; category: string; sort?: LoreSort }) {
-  return Boolean(q || category);
+  return Boolean(q.trim() || category);
 }

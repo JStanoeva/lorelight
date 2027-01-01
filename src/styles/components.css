@@ -70,8 +70,6 @@
     }
   }
 
-  /* Shared by the Lore Catalog and My Constellation, so their titles sit at the same height and
-     nothing jumps when switching between them. */
   .page-hero {
     padding-top: 3rem;
     text-align: center;

@@ -118,6 +118,24 @@
     color: var(--color-accent);
   }
 
+  /* With two menus there's no room left for the search beside them */
+  @media (width < 51rem) {
+    .list-toolbar:has(.list-select + .list-select) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.625rem;
+      margin-bottom: 1rem;
+    }
+
+    .list-toolbar:has(.list-select + .list-select) .list-search {
+      width: 100%;
+    }
+
+    .list-toolbar:has(.list-select + .list-select) .list-tools {
+      justify-content: space-between;
+    }
+  }
+
   @media (width < 42.5625rem) {
     .list-toolbar {
       flex-wrap: wrap;

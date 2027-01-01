@@ -36,9 +36,9 @@ Characters, places, factions, relics, creatures, wars: every **Lore Entry** belo
 
 Nothing leaves your desk until you say so. New worlds and entries start private, and an entry steps into the light only when both the entry and its Project are public. Some things can stay yours even then: mark any piece of an entry as **Only me**, and readers never learn it was there. If an entry goes private again, it quietly leaves every Constellation.
 
-## ✦ IV · Wander the Catalog
+## ✦ IV · Wander the Catalogue
 
-Public lore from every world gathers in the **Lore Catalog**. Search by title, text or tag, follow a single category, sort by newest or oldest, and see what other creators are dreaming up. Anyone can wander in; appreciating, saving and writing need an account.
+Public lore from every world gathers in the **Lore Catalogue**, where every entry greets you with its picture and its opening lines. Search by title, text or tag, follow a single category, sort by newest, oldest or title, and see what other creators are dreaming up. Anyone can wander in; appreciating, saving and writing need an account.
 
 ## ✦ V · Gather a Constellation
 
@@ -57,7 +57,7 @@ Every creator has a profile: a framed avatar, a star colour of their choosing, a
   </tr>
   <tr>
     <td><img src="docs/screenshots/lore-details.webp" alt="A lore entry beside its world's folders"><br><sub><b>Lore Details</b> · an entry with its world beside it</sub></td>
-    <td><img src="docs/screenshots/catalog.webp" alt="The Lore Catalog, a grid of public lore cards"><br><sub><b>Lore Catalog</b> · public lore from every world</sub></td>
+    <td><img src="docs/screenshots/catalog.webp" alt="The Lore Catalogue, a grid of public lore cards"><br><sub><b>Lore Catalogue</b> · public lore from every world</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/constellation.webp" alt="My Constellation, a pin board of saved lore joined by threads of stardust"><br><sub><b>My Constellation</b> · saved lore, joined by category</sub></td>
@@ -152,7 +152,7 @@ src/
 ├── features/
 │   ├── auth/           # AuthContext, route guards, Login and Register, auth service
 │   ├── home/           # Home page sections and their animations (no data)
-│   ├── lore/           # catalog, lore page and its editor, lore service
+│   ├── lore/           # catalogue, lore page and its editor, lore service
 │   ├── projects/       # project pages, sidebar, folders, project service
 │   ├── constellation/  # Save button and My Constellation
 │   ├── appreciation/   # Appreciate button, hook and service
@@ -178,7 +178,7 @@ A feature folder can have:
 
 Unit tests sit next to the file they test and end in `.test.ts` (for example `src/features/lore/utils/tags.test.ts`). They check plain helper functions, such as the validation rules, without a browser or Supabase.
 
-`lore/` is its own feature next to `projects/` because lore also appears in the catalog, the Constellation and profiles. `shared/` never imports from `features/`.
+`lore/` is its own feature next to `projects/` because lore also appears in the catalogue, the Constellation and profiles. `shared/` never imports from `features/`.
 
 ### Data Flow
 

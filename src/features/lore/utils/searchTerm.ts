@@ -1,4 +1,4 @@
-export const SEARCH_TERM_MAX = 100;
+const SEARCH_TERM_MAX = 100;
 
 // Characters with a meaning in Supabase's filter syntax or LIKE patterns become "_" (any one
 // character), so no search text can break the query. "50%" may then also find "500".

@@ -6,10 +6,11 @@ import "../styles/creator-link.css";
 interface CreatorLinkProps {
   userId: string;
   profile: Pick<Tables<"profiles">, "username" | "display_name"> | null;
+  hasHandle?: boolean;
 }
 
 // `profile` is the joined profiles row, or null when it couldn't be read.
-export default function CreatorLink({ userId, profile }: CreatorLinkProps) {
+export default function CreatorLink({ userId, profile, hasHandle = true }: CreatorLinkProps) {
   const name = profile?.display_name ?? "Unknown creator";
 
   return (
@@ -20,7 +21,7 @@ export default function CreatorLink({ userId, profile }: CreatorLinkProps) {
       <span className="creator-name" {...getTextAttributes(name)}>
         {name}
       </span>
-      {profile && <span className="creator-handle">@{profile.username}</span>}
+      {profile && hasHandle && <span className="creator-handle">@{profile.username}</span>}
     </Link>
   );
 }

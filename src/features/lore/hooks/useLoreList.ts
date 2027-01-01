@@ -1,50 +1,73 @@
 import { useCallback, useEffect, useState } from "react";
+import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.ts";
+import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { loreService } from "../services/loreService.ts";
-import type { PublicLoreEntry, PublicLoreQuery } from "../services/loreService.ts";
+import type { PublicLoreEntry } from "../services/loreService.ts";
+import type { CatalogFilters } from "../utils/catalogFilters.ts";
 
 interface LoreListResult {
   key: string | null;
-  data: PublicLoreEntry[];
+  // Null before the first answer and after an error
+  entries: PublicLoreEntry[] | null;
   error: unknown;
 }
 
-// Only public lore comes back, the same for every visitor, so the viewer isn't in the request key.
-export function useLoreList({ q, category, sort, limit }: PublicLoreQuery) {
-  const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState<LoreListResult>({ key: null, data: [], error: null });
+const SEARCH_DELAY_MS = 300;
+const NOTHING_LOADED: LoreListResult = { key: null, entries: null, error: null };
 
-  // Plain values, not the filters object (new on every render). q comes last: the values before
-  // it never contain "|", so two filter sets never share a key.
-  const requestKey = `${category}|${sort}|${limit}|${reloadCount}|${q}`;
+// Back from an entry shows its list at once and in the same place, and loads it again behind the page
+let lastResult = NOTHING_LOADED;
+
+// `entries` stay those of the filters before while isLoading, so the page doesn't jump
+export function useLoreList({ q, category, sort }: CatalogFilters, limit: number) {
+  const viewerKey = useViewerKey();
+  const search = q.trim();
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
+  // Emptying the search doesn't wait
+  const isTyping = search !== "" && search !== debouncedSearch;
+
+  // The viewer, because the list marks what they have appreciated. The search comes last: nothing
+  // before it contains "|", so two lists never share a key.
+  const requestKey = viewerKey && !isTyping ? `${viewerKey}|${category}|${sort}|${limit}|${search}` : null;
+
+  const [result, setResult] = useState(lastResult.key === requestKey ? lastResult : NOTHING_LOADED);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    let isStale = false;
+    if (!viewerKey || !requestKey) {
+      return;
+    }
 
-    loreService.getPublicLore({ q, category, sort, limit }).then(
-      (data) => {
-        if (!isStale) setResult({ key: requestKey, data, error: null });
+    let isStale = false;
+    const viewerId = viewerKey === "guest" ? null : viewerKey;
+
+    loreService.getPublicLore({ q: search, category, sort }, limit, viewerId).then(
+      (entries) => {
+        if (isStale) return;
+        lastResult = { key: requestKey, entries, error: null };
+        setResult(lastResult);
       },
       (error) => {
-        if (!isStale) setResult({ key: requestKey, data: [], error });
+        if (isStale) return;
+        // A list that's already there can still be read
+        setResult((current) =>
+          current.key === requestKey && current.entries ? current : { key: requestKey, entries: null, error },
+        );
       },
     );
 
     return () => {
       isStale = true;
     };
-  }, [q, category, sort, limit, requestKey]);
+  }, [search, category, sort, limit, viewerKey, requestKey, reloadCount]);
 
-  const refetch = useCallback(() => setReloadCount((count) => count + 1), []);
+  const refetch = useCallback(() => {
+    setResult(NOTHING_LOADED);
+    setReloadCount((count) => count + 1);
+  }, []);
 
-  // Loading is derived, so the effect never calls setState synchronously.
-  const isLoading = result.key !== requestKey;
+  // Derived, so the effect never calls setState synchronously
+  const isLoading = !requestKey || result.key !== requestKey;
 
-  return {
-    entries: isLoading ? [] : result.data,
-    // The last loaded entries, which the catalog keeps on screen while new filters load
-    previousEntries: result.data,
-    error: isLoading ? null : result.error,
-    isLoading,
-    refetch,
-  };
+  return { entries: result.entries, error: isLoading ? null : result.error, isLoading, refetch };
 }
