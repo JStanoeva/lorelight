@@ -1,6 +1,9 @@
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../../../lib/supabase.ts";
 
+// Renewing the login can take forever when a laptop has just woken up
+const LOGIN_TIMEOUT_MS = 15_000;
+
 interface Credentials {
   email: string;
   password: string;
@@ -58,6 +61,22 @@ async function signOut() {
   }
 }
 
+// When a login can't be renewed, a request goes out as a guest's, and the answer lacks what only the
+// writer may read without saying so. The next save would delete it. `userId`: only for this one.
+async function checkLogin(userId?: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lateAnswer = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new TypeError("The login wasn't renewed in time.")), LOGIN_TIMEOUT_MS);
+  });
+  const { data, error } = await Promise.race([supabase.auth.getSession(), lateAnswer]).finally(() => clearTimeout(timer));
+  if (error) {
+    throw error;
+  }
+  if (userId && data.session?.user.id !== userId) {
+    throw new Error("The writer isn't logged in any more.");
+  }
+}
+
 async function isUsernameTaken(username: string) {
   // Usernames are saved in lowercase, so this check ignores letter case.
   const { data, error } = await supabase
@@ -75,4 +94,4 @@ async function isUsernameTaken(username: string) {
   return data !== null;
 }
 
-export const authService = { onAuthChange, signIn, signUp, signOut, isUsernameTaken };
+export const authService = { onAuthChange, signIn, signUp, signOut, checkLogin, isUsernameTaken };

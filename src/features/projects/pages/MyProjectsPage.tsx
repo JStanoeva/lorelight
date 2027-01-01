@@ -56,7 +56,10 @@ export default function MyProjectsPage() {
     setCreateError("");
 
     try {
-      const project = await projectService.createProject(toProjectPayload(NEW_PROJECT_VALUES), user.id);
+      const project = await projectService.createProject(
+        { ...toProjectPayload(NEW_PROJECT_VALUES), is_public: false },
+        user.id,
+      );
       // The writer may have followed a link in the meantime
       if (button.isConnected) {
         navigate(`/projects/${project.id}/edit`);

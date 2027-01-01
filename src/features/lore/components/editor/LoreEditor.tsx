@@ -1,17 +1,19 @@
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, SubmitEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { constellationService } from "../../../constellation/services/constellationService.ts";
 import { useProjects } from "../../../projects/hooks/useProjects.ts";
 import type { LoreFolder } from "../../../projects/services/folderService.ts";
 import { getFolderLabel, getFoldersInOrder } from "../../../projects/utils/projectContents.ts";
+import ChoiceNeeded from "../../../../shared/components/ChoiceNeeded.tsx";
 import CreatorLink from "../../../../shared/components/CreatorLink.tsx";
 import DoneButtons from "../../../../shared/components/DoneButtons.tsx";
 import ErrorMessage from "../../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../../shared/components/Icon.tsx";
 import InlineChoice from "../../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../../shared/components/InlineText.tsx";
+import RevealDialog from "../../../../shared/components/RevealDialog.tsx";
 import { useForm } from "../../../../shared/hooks/useForm.ts";
 import { useImageCheck } from "../../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../../shared/hooks/useSaveShortcut.ts";
@@ -59,7 +61,6 @@ import HideDialog from "./HideDialog.tsx";
 import InsertButton from "./InsertButton.tsx";
 import LinkDialog from "./LinkDialog.tsx";
 import PictureDialog from "./PictureDialog.tsx";
-import RevealDialog from "./RevealDialog.tsx";
 import TagsEditor from "./TagsEditor.tsx";
 import WebLinkDialog from "./WebLinkDialog.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
@@ -371,9 +372,10 @@ export default function LoreEditor(props: LoreEditorProps) {
   }
 
   function closeEditor() {
-    saving.close();
-    showEntry();
-    onClosed();
+    if (saving.close()) {
+      showEntry();
+      onClosed();
+    }
   }
 
   // What was hidden in another tab stays hidden when these words are saved over it
@@ -410,7 +412,7 @@ export default function LoreEditor(props: LoreEditorProps) {
   }
 
   function handleCancelPress() {
-    if (isPublic && !opening.start.hasReaderNames && saving.hasChanged()) {
+    if (saving.wouldReveal()) {
       setIsRevealing(true);
     } else {
       handleCancel();
@@ -461,7 +463,8 @@ export default function LoreEditor(props: LoreEditorProps) {
 
   function handleVisibilityChoice(value: string) {
     setWantsPublic(value === "public");
-    if (value === "private" && entry.is_public) {
+    // Publish can have arrived without an answer
+    if (value === "private" && (entry.is_public || saving.isUnsure())) {
       void choose({ is_public: false });
     }
   }
@@ -469,8 +472,9 @@ export default function LoreEditor(props: LoreEditorProps) {
   function handleProjectChoice(projectId: string) {
     const newProject = projects.find(({ id }) => id === projectId);
     if (newProject && projectId !== entry.project_id) {
-      const { id, title, is_public } = newProject;
-      void choose({ project_id: id, folder_id: null, position: null }, { project: { id, title, is_public }, folder: null });
+      const { id, title, is_public, updated_at } = newProject;
+      const facts = { project: { id, title, is_public, updated_at }, folder: null };
+      void choose({ project_id: id, folder_id: null, position: null }, facts);
     }
   }
 
@@ -646,28 +650,13 @@ export default function LoreEditor(props: LoreEditorProps) {
             </div>
           )}
           {newerEntry && (
-            <div role="alert" className="alert-error">
-              {isNewlyPublic ? (
-                <p>
-                  Others can read this entry now. Your latest changes are from before that, so they haven&apos;t been
-                  saved yet.
-                </p>
-              ) : (
-                <p>
-                  This entry was changed somewhere else while you were writing, maybe in another tab. Nothing has been
-                  saved over it, and your words are still here.
-                  {hasNewlyHidden && " What was hidden there is marked “Only me” here now, too."}
-                </p>
-              )}
-              <div className="mt-3 flex flex-wrap items-center gap-4">
-                <button type="button" className="btn btn-ghost" onClick={handleKeepMine}>
-                  {isNewlyPublic ? "Save my changes" : "Save mine instead"}
-                </button>
-                <Link to={`/lore/${entry.id}`} target="_blank">
-                  {isNewlyPublic ? "Show what others read" : "Show the other version"}
-                </Link>
-              </div>
-            </div>
+            <ChoiceNeeded
+              noun="entry"
+              path={`/lore/${entry.id}`}
+              isNewlyPublic={isNewlyPublic}
+              hasNewlyHidden={hasNewlyHidden}
+              onKeepMine={handleKeepMine}
+            />
           )}
         </div>
 
@@ -888,7 +877,7 @@ export default function LoreEditor(props: LoreEditorProps) {
           onCancel={() => setHidingChoice(null)}
         />
       )}
-      {isRevealing && <RevealDialog onConfirm={handleCancel} onCancel={() => setIsRevealing(false)} />}
+      {isRevealing && <RevealDialog noun="entry" onConfirm={handleCancel} onCancel={() => setIsRevealing(false)} />}
     </>
   );
 }

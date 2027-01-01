@@ -59,6 +59,9 @@ async function isSaved(loreId: string, userId: string | null) {
   return data !== null;
 }
 
+// The page's other buttons wait for these two answers
+const QUESTION_TIMEOUT_MS = 15_000;
+
 // Before an entry turns private: the database then takes it out of everybody's Constellation
 async function isSavedByOthers(loreId: string, authorId: string) {
   const { data, error } = await supabase
@@ -66,7 +69,25 @@ async function isSavedByOthers(loreId: string, authorId: string) {
     .select("id")
     .eq("lore_id", loreId)
     .neq("user_id", authorId)
-    .limit(1);
+    .limit(1)
+    .abortSignal(AbortSignal.timeout(QUESTION_TIMEOUT_MS));
+
+  if (error) {
+    throw error;
+  }
+
+  return data.length > 0;
+}
+
+// The same before a whole project turns private
+async function isProjectSavedByOthers(projectId: string, ownerId: string) {
+  const { data, error } = await supabase
+    .from("constellation_saves")
+    .select("id, lore:lore_entries!constellation_saves_lore_id_fkey!inner(project_id)")
+    .eq("lore.project_id", projectId)
+    .neq("user_id", ownerId)
+    .limit(1)
+    .abortSignal(AbortSignal.timeout(QUESTION_TIMEOUT_MS));
 
   if (error) {
     throw error;
@@ -109,4 +130,11 @@ async function unsaveLore(loreId: string, userId: string) {
   }
 }
 
-export const constellationService = { getConstellation, isSaved, isSavedByOthers, saveLore, unsaveLore };
+export const constellationService = {
+  getConstellation,
+  isSaved,
+  isSavedByOthers,
+  isProjectSavedByOthers,
+  saveLore,
+  unsaveLore,
+};

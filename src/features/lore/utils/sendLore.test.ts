@@ -27,7 +27,7 @@ const entry: LoreDetails = {
   body: { version: 1, rows: [[{ id: "a", type: "detail", label: "Height", value: "40 m" }]] },
   whole: null,
   author: { id: "u1", username: "keeper", display_name: "The Keeper" },
-  project: { id: "p1", title: "The Long Road", is_public: true },
+  project: { id: "p1", title: "The Long Road", is_public: true, updated_at: "2026-12-01T00:00:00Z" },
   folder: null,
   appreciation_count: 0,
 };

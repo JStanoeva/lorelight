@@ -153,6 +153,12 @@
     white-space: nowrap;
   }
 
+  /* Room for the longest status, so the choices beside it never move to another line */
+  .ws-meta .edit-status {
+    justify-content: end;
+    min-width: 7.25rem;
+  }
+
   .edit-status.has-problem {
     color: var(--color-text);
   }
@@ -174,16 +180,7 @@
     background: var(--color-hover);
   }
 
-  .edit-cancel svg {
-    display: none;
-  }
-
-  /* Wide enough for "Saving…", so the button keeps its width */
-  .edit-save {
-    min-width: 6.75rem;
-  }
-
-  /* And for "Publish" */
+  /* Wide enough for "Publish", so the button keeps its width */
   .edit-done {
     min-width: 6.25rem;
   }
@@ -195,7 +192,7 @@
       padding: 0;
     }
 
-    .edit-buttons :is(.edit-cancel:not(:has(svg)), .is-publishing) {
+    .edit-buttons :is(.edit-cancel, .is-publishing) {
       padding-inline: 0.625rem;
     }
 
@@ -203,14 +200,12 @@
       display: none;
     }
 
-    .edit-cancel svg {
-      display: block;
-    }
-
     /* Always as wide, so nothing around it moves */
-    .edit-status {
+    .edit-status,
+    .ws-meta .edit-status {
       justify-content: center;
       width: 0.9375rem;
+      min-width: 0;
       margin-inline-end: 0;
     }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getProjectChanges,
+  getSaveableChanges,
   NEW_PROJECT_VALUES,
   toProjectFormValues,
   toProjectPayload,
@@ -80,7 +81,6 @@ describe("toProjectPayload", () => {
       cover_art: "",
       format: "novel",
       genre: "",
-      is_public: true,
     };
 
     expect(toProjectPayload(values)).toEqual({
@@ -90,7 +90,6 @@ describe("toProjectPayload", () => {
       cover_art: null,
       format: "novel",
       genre: null,
-      is_public: true,
     });
   });
 });
@@ -112,13 +111,9 @@ describe("getProjectChanges", () => {
   });
 
   it("returns only the changed columns, as they are saved", () => {
-    const values = { ...validProject, description: " Two suns. ", genre: "fantasy", is_public: true };
+    const values = { ...validProject, description: " Two suns. ", genre: "fantasy" };
 
-    expect(getProjectChanges(values, savedProject)).toEqual({
-      description: "Two suns.",
-      genre: "fantasy",
-      is_public: true,
-    });
+    expect(getProjectChanges(values, savedProject)).toEqual({ description: "Two suns.", genre: "fantasy" });
   });
 
   it("empties a column whose field was cleared", () => {
@@ -126,10 +121,24 @@ describe("getProjectChanges", () => {
 
     expect(getProjectChanges(validProject, project)).toEqual({ genre: null, cover_url: null });
   });
+
+  it("leaves a space alone that's in the database already", () => {
+    const project = { ...savedProject, description: "Two suns. " };
+    expect(getProjectChanges(toProjectFormValues(project), project)).toEqual({});
+  });
+});
+
+describe("getSaveableChanges", () => {
+  it("holds back only what can't be saved as it is", () => {
+    const savedProject = toProjectPayload(validProject);
+    const values = { ...validProject, title: " ", description: "x".repeat(1001), genre: "fantasy" };
+    expect(getSaveableChanges(values, savedProject)).toEqual({ genre: "fantasy" });
+    expect(getSaveableChanges({ ...values, title: "New" }, savedProject)).toEqual({ title: "New", genre: "fantasy" });
+  });
 });
 
 describe("NEW_PROJECT_VALUES", () => {
-  it("can be saved as they are, and start a private project", () => {
+  it("can be saved as they are", () => {
     expect(validateProject(NEW_PROJECT_VALUES)).toEqual({});
     expect(toProjectPayload(NEW_PROJECT_VALUES)).toEqual({
       title: "New Project",
@@ -138,7 +147,6 @@ describe("NEW_PROJECT_VALUES", () => {
       cover_art: null,
       format: "novel",
       genre: null,
-      is_public: false,
     });
   });
 });

@@ -28,7 +28,8 @@ export function getShownEntry(
     return { entry: isRefreshing ? null : entry, areWordsMissing: false };
   }
 
-  const ownProject = { id: project.id, title: project.title, is_public: project.is_public };
+  const { id, title, is_public, updated_at } = project;
+  const ownProject = { id, title, is_public, updated_at };
   if (entry) {
     // Renamed or moved in the sidebar. The words keep their own date: saving asks for newer ones.
     const news = isNewer(listed, entry) ? { ...listed, updated_at: entry.updated_at } : null;

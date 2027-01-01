@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
+import type { ProjectDetails } from "../services/projectService.ts";
 import {
   filterEntries,
   getFolderLabel,
@@ -11,9 +12,11 @@ import {
   withEntryOrder,
   withFolderOrder,
   withNewEntry,
+  withNewerProject,
   withoutFolder,
   withSavedEntry,
   withSavedFolder,
+  withSavedProject,
 } from "./projectContents.ts";
 import type { FolderNode } from "./projectContents.ts";
 
@@ -210,5 +213,43 @@ describe("a saved order", () => {
     const after = withSavedEntry(data, makeEntry("winter", "The Winter", { project_id: "p2" }));
 
     expect(after.entries.map((entry) => entry.title)).toEqual(["Iria", "The Ferryman", "Old Tam"]);
+  });
+});
+
+describe("a project that was changed", () => {
+  const { owner, ...saved }: ProjectDetails = {
+    id: "p1",
+    owner_id: "u1",
+    title: "The Long Road",
+    description: null,
+    cover_url: null,
+    cover_art: null,
+    genre: null,
+    format: "novel",
+    is_public: false,
+    created_at: DATE,
+    updated_at: "2026-01-02T00:00:00+00:00",
+    owner: { id: "u1", username: "keeper", display_name: "The Keeper" },
+  };
+  const project = { ...saved, owner };
+  const data = { project, entries, folders };
+
+  it("takes what was saved, and keeps the rest", () => {
+    const newer = { ...saved, title: "The Longer Road", updated_at: "2026-01-03T00:00:00+00:00" };
+    expect(withSavedProject(data, newer)).toEqual({ ...data, project: { ...newer, owner } });
+  });
+
+  it("follows what an entry was told about it, but not as if it had loaded everything", () => {
+    const answered = { id: "p1", title: "The Longer Road", is_public: true, updated_at: "2026-01-03T00:00:00+00:00" };
+    const followed = withNewerProject(data, answered);
+    expect(followed.project).toEqual({ ...project, title: "The Longer Road", is_public: true });
+    expect(withNewerProject(data, { ...answered, updated_at: DATE })).toBe(data);
+    expect(withNewerProject(data, { ...answered, id: "p2" })).toBe(data);
+  });
+
+  it("keeps the newest version when an older answer arrives late", () => {
+    const late = { ...saved, title: "The Short Road", updated_at: "2026-01-01T00:00:00+00:00" };
+    expect(withSavedProject(data, late)).toBe(data);
+    expect(withSavedProject({ ...data, project: null }, late).project).toBe(null);
   });
 });

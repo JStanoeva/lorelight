@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { waitForSave } from "../../../shared/utils/autosaver.ts";
+import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { projectService } from "../services/projectService.ts";
 import type { ProjectSummary } from "../services/projectService.ts";
 
@@ -6,6 +8,14 @@ interface ProjectsResult {
   key: string | null;
   data: ProjectSummary[];
   error: unknown;
+}
+
+const SAVE_WAIT_MS = 3000;
+
+// Their writer can come here right after the last letter
+async function loadProjects(ownerId: string | undefined) {
+  await waitForSave(getDraftKey(String(ownerId), "projects", ""), SAVE_WAIT_MS);
+  return projectService.getProjectsByOwner(ownerId);
 }
 
 export function useProjects(ownerId: string | undefined) {
@@ -18,7 +28,7 @@ export function useProjects(ownerId: string | undefined) {
   useEffect(() => {
     let isStale = false;
 
-    projectService.getProjectsByOwner(ownerId).then(
+    loadProjects(ownerId).then(
       (data) => {
         if (!isStale) setResult({ key: requestKey, data, error: null });
       },

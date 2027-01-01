@@ -5,6 +5,7 @@ import { countCharacters, getLinkError } from "../../../shared/utils/validators.
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
 
+// What's written on the project's page. Who can read it isn't here, so it's never saved by itself.
 export interface ProjectValues {
   title: string;
   description: string;
@@ -12,7 +13,6 @@ export interface ProjectValues {
   cover_art: string;
   format: string;
   genre: string;
-  is_public: boolean;
 }
 
 // The columns users are allowed to update
@@ -20,6 +20,7 @@ export type ProjectPayload = Pick<
   Tables<"projects">,
   "title" | "description" | "cover_url" | "cover_art" | "format" | "genre" | "is_public"
 >;
+export type ProjectWords = Omit<ProjectPayload, "is_public">;
 
 // The same limits as the database check constraints
 export const PROJECT_TITLE_MAX = 80;
@@ -33,7 +34,6 @@ export const NEW_PROJECT_VALUES: ProjectValues = {
   cover_art: "",
   format: "novel",
   genre: "",
-  is_public: false,
 };
 
 export function getProjectTitleError(title: string) {
@@ -76,7 +76,7 @@ export function validateProject(values: ProjectValues) {
 }
 
 // Empty optional fields become null: the database rejects "" as a cover or genre
-export function toProjectPayload(values: ProjectValues): ProjectPayload {
+export function toProjectPayload(values: ProjectValues): ProjectWords {
   return {
     title: cleanText(values.title),
     description: cleanText(values.description) || null,
@@ -84,20 +84,28 @@ export function toProjectPayload(values: ProjectValues): ProjectPayload {
     cover_art: values.cover_art || null,
     format: values.format,
     genre: values.genre || null,
-    is_public: values.is_public,
   };
 }
 
-// Only what's different, so nothing changed elsewhere in the meantime is written over
-export function getProjectChanges(values: ProjectValues, project: ProjectPayload): Partial<ProjectPayload> {
+// Only what's different, so nothing changed elsewhere in the meantime is written over. Both as
+// they'd be saved: a space at the end that's in the database already is no change.
+export function getProjectChanges(values: ProjectValues, project: ProjectWords): Partial<ProjectWords> {
   const payload = toProjectPayload(values);
-  const columns = Object.keys(payload) as (keyof ProjectPayload)[];
-  const changed = columns.filter((column) => payload[column] !== project[column]);
+  const saved = toProjectPayload(toProjectFormValues(project));
+  const columns = Object.keys(payload) as (keyof ProjectWords)[];
+  const changed = columns.filter((column) => payload[column] !== saved[column]);
   return Object.fromEntries(changed.map((column) => [column, payload[column]]));
 }
 
+// The same without what can't be saved as it is, like a title that's too long
+export function getSaveableChanges(values: ProjectValues, project: ProjectWords): Partial<ProjectWords> {
+  const errors = validateProject(values);
+  const changes = Object.entries(getProjectChanges(values, project));
+  return Object.fromEntries(changes.filter(([column]) => !errors[column as keyof ProjectValues]));
+}
+
 // null becomes "", since controlled inputs need strings
-export function toProjectFormValues(project: ProjectPayload): ProjectValues {
+export function toProjectFormValues(project: ProjectWords): ProjectValues {
   return {
     title: project.title,
     description: project.description ?? "",
@@ -105,6 +113,5 @@ export function toProjectFormValues(project: ProjectPayload): ProjectValues {
     cover_art: project.cover_art ?? "",
     format: project.format,
     genre: project.genre ?? "",
-    is_public: project.is_public,
   };
 }

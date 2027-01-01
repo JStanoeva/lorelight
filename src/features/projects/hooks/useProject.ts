@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { loreService } from "../../lore/services/loreService.ts";
 import type { ProjectLoreEntry } from "../../lore/services/loreService.ts";
+import { waitForSave } from "../../../shared/utils/autosaver.ts";
+import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { folderService } from "../services/folderService.ts";
 import type { LoreFolder } from "../services/folderService.ts";
 import { projectService } from "../services/projectService.ts";
 import type { ProjectDetails } from "../services/projectService.ts";
+import { withSavedProject } from "../utils/projectContents.ts";
 
 export interface ProjectData {
   project: ProjectDetails | null;
@@ -20,8 +23,11 @@ interface ProjectResult {
 }
 
 const EMPTY_RESULT: ProjectData = { project: null, entries: [], folders: [] };
+const SAVE_WAIT_MS = 5000;
 
-async function loadProject(projectId: string | null | undefined): Promise<ProjectData> {
+// Its writer can come back before the last words have arrived
+async function loadProject(projectId: string | null | undefined, viewerKey: string): Promise<ProjectData> {
+  await waitForSave(getDraftKey(viewerKey, "projects", String(projectId)), SAVE_WAIT_MS);
   const [project, entries, folders] = await Promise.all([
     projectService.getProjectById(projectId),
     loreService.getLoreByProject(projectId),
@@ -51,13 +57,13 @@ export function useProject(projectId: string | null | undefined) {
   const isLoaded = Boolean(requestKey) && result.key === requestKey;
 
   useEffect(() => {
-    if (!requestKey || isLoaded) {
+    if (!viewerKey || !requestKey || isLoaded) {
       return;
     }
 
     let isStale = false;
 
-    loadProject(projectId).then(
+    loadProject(projectId, viewerKey).then(
       (data) => {
         if (!isStale) setResult({ key: requestKey, data, error: null });
       },
@@ -69,12 +75,12 @@ export function useProject(projectId: string | null | undefined) {
     return () => {
       isStale = true;
     };
-  }, [projectId, requestKey, isLoaded]);
+  }, [projectId, viewerKey, requestKey, isLoaded]);
 
   // Then the page can change to it without a loading screen. If it fails, it's loaded as usual.
   async function preload(id: string) {
     try {
-      setPreloaded({ key: getKey(id), data: await loadProject(id), error: null });
+      setPreloaded({ key: getKey(id), data: await loadProject(id, String(viewerKey)), error: null });
     } catch {
       setPreloaded(null);
     }
@@ -90,6 +96,16 @@ export function useProject(projectId: string | null | undefined) {
     [requestKey],
   );
 
+  // Asks again behind the page, and says nothing when it fails or the project is gone
+  const refresh = useCallback(async () => {
+    try {
+      const project = await projectService.getProjectById(projectId);
+      if (project) updateData((data) => withSavedProject(data, project));
+    } catch {
+      // What's on the page can still be read
+    }
+  }, [projectId, updateData]);
+
   // Loading is derived, so the effect never calls setState synchronously.
   const isLoading = !isLoaded;
   const data = isLoading ? EMPTY_RESULT : result.data;
@@ -101,6 +117,7 @@ export function useProject(projectId: string | null | undefined) {
     error: isLoading ? null : result.error,
     isLoading,
     refetch,
+    refresh,
     preload,
     updateData,
   };

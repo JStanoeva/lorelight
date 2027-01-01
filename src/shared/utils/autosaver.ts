@@ -81,7 +81,6 @@ export function createAutosaver({ key, save, onStatus }: AutosaverOptions) {
       if (!isStopped) scheduleChange();
     } else {
       setStatus(result === "nothing" ? (hasSaved ? "saved" : "") : result);
-      if (isLeft) stop();
     }
   }
 
@@ -130,14 +129,23 @@ export function createAutosaver({ key, save, onStatus }: AutosaverOptions) {
     if (savers.get(key) === saver) savers.delete(key);
   }
 
-  // The page was left: what's still open is saved at once
+  // The page was left: what's still open is saved at once. Its writer can have chosen something
+  // right before, so it goes on listening until the page is opened again.
   function leave() {
     isLeft = true;
     if (changedAt !== null) void run();
-    else if (!running) stop();
   }
 
-  const saver = { change, flush, leave, stop, isBusy: () => changedAt !== null || running !== null };
+  const saver = {
+    change,
+    flush,
+    leave,
+    stop,
+    getStatus: () => status,
+    isBusy: () => changedAt !== null || running !== null,
+    // The same page was opened again, and saves itself from there
+    isReplaced: () => savers.has(key) && savers.get(key) !== saver,
+  };
   savers.get(key)?.stop();
   savers.set(key, saver);
   window.addEventListener("online", handleOnline);
@@ -145,13 +153,13 @@ export function createAutosaver({ key, save, onStatus }: AutosaverOptions) {
 }
 
 // Whoever reads something right after leaving its page would get it without its last words. Whether
-// they've arrived, or can't: then the browser still has them. `ms`: the longest to wait.
+// they've all arrived. `key`: of one page, or how the keys of several begin. `ms`: the longest to wait.
 export async function waitForSave(key: string, ms: number) {
-  const saver = savers.get(key);
-  if (!saver?.isBusy()) return true;
+  const busySavers = [...savers].filter(([name, saver]) => name.startsWith(key) && saver.isBusy());
+  if (busySavers.length === 0) return true;
 
   return Promise.race([
-    saver.flush().then(() => true),
+    Promise.all(busySavers.map(([, saver]) => saver.flush())).then(() => busySavers.every(([, saver]) => !saver.isBusy())),
     new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms)),
   ]);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useOutletContext } from "react-router";
+import { useNavigate, useOutletContext } from "react-router";
 import AuthGuard from "../../auth/guards/AuthGuard.tsx";
 import OwnerGuard from "../../auth/guards/OwnerGuard.tsx";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
@@ -8,25 +8,43 @@ import Loader from "../../../shared/components/Loader.tsx";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { useHasDraft } from "../../../shared/hooks/useHasDraft.ts";
-import { getDraftKey } from "../../../shared/utils/editDraft.ts";
+import { usePageReturn } from "../../../shared/hooks/usePageReturn.ts";
+import { getDraftKey, writeDraft } from "../../../shared/utils/editDraft.ts";
+import { readCancelled, readSession, removeCancelled } from "../../../shared/utils/editSession.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProjectEditor from "../components/ProjectEditor.tsx";
 import ProjectHeader from "../components/ProjectHeader.tsx";
 import ProjectLoreSection from "../components/ProjectLoreSection.tsx";
 import type { WorkspaceContext } from "../components/ProjectWorkspaceLayout.tsx";
 import type { SavedProject } from "../services/projectService.ts";
+import { withSavedProject } from "../utils/projectContents.ts";
 
 // ProjectWorkspaceLayout loads the project and shows the sidebar beside this page. Its two routes
 // show the same page, so everything around the title stays in place when the owner starts to edit.
-export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: boolean }) {
+export default function ProjectDetailsPage({ isEditing: isEditAddress = false }: { isEditing?: boolean }) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { projectState, order, onOrderChange, retryFocus, dragging, editing } = useOutletContext<WorkspaceContext>();
   const { project, entries, isLoading, error } = projectState;
   const { headingRef, retry } = retryFocus;
   const editLinkRef = useRef<HTMLAnchorElement>(null);
-  const wasEditing = useRef(isEditing);
   const isOwner = user !== null && user.id === project?.owner_id;
-  const isUnsaved = useHasDraft(isOwner && project && !isEditing ? getDraftKey(user.id, "projects", project.id) : null);
+  const draftKey = isOwner && project ? getDraftKey(user.id, "projects", project.id) : null;
+  // Like an entry, a project stays in editing until Done or Cancel, also while other pages are open
+  const isInEditing = draftKey !== null && readSession(draftKey) !== null;
+  const isEditing = isEditAddress || isInEditing;
+  const wasEditing = useRef(isEditing);
+  const isUnsaved = useHasDraft(isEditing ? null : draftKey);
+  const cancelled = draftKey && !isEditing ? readCancelled(draftKey) : null;
+  usePageReturn(isOwner ? projectState.refresh : null);
+
+  const editPath = `/projects/${project?.id}/edit`;
+  const isAddressMissing = isInEditing && !isEditAddress;
+  useEffect(() => {
+    if (isAddressMissing) {
+      navigate(editPath, { replace: true });
+    }
+  }, [isAddressMissing, editPath, navigate]);
 
   // The button that ended the editing is gone, so the focus returns to the one that started it
   useEffect(() => {
@@ -68,7 +86,16 @@ export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: 
   }
 
   function handleSaved(saved: SavedProject) {
-    projectState.updateData((data) => ({ ...data, project: data.project && { ...data.project, ...saved } }));
+    projectState.updateData((data) => withSavedProject(data, saved));
+  }
+
+  // As words that aren't saved yet, which the editor saves at once
+  function handleBringBack() {
+    if (draftKey && cancelled) {
+      writeDraft(draftKey, cancelled);
+      removeCancelled(draftKey);
+      navigate(editPath, { replace: true });
+    }
   }
 
   return (
@@ -85,6 +112,7 @@ export default function ProjectDetailsPage({ isEditing = false }: { isEditing?: 
           project={project}
           isOwner={isOwner}
           isUnsaved={isUnsaved}
+          onBringBack={cancelled ? handleBringBack : undefined}
         />
       )}
       <ProjectLoreSection

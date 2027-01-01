@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePageReturn } from "../../../shared/hooks/usePageReturn.ts";
 import { waitForSave } from "../../../shared/utils/autosaver.ts";
 import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
@@ -18,7 +19,6 @@ interface LoadedEntry {
 type RememberedEntries = Record<string, (LoadedEntry & { error: unknown }) | undefined>;
 
 const NOTHING_LOADED: LoadedEntry = { data: null, linkedLore: [], linksError: null };
-const RETURN_PAUSE_MS = 5000;
 const SAVE_WAIT_MS = 5000;
 
 // The links come together with the entry, so no name turns into a link while somebody reads.
@@ -131,26 +131,7 @@ export function useLoreEntry(entryId: string | undefined) {
 
   // Its writer may have changed it in another tab, or on another device
   const isOwn = Boolean(entryKey && remembered[entryKey]?.data?.author_id === viewerKey);
-  const askedAtRef = useRef(0);
-  useEffect(() => {
-    if (!isOwn) {
-      return;
-    }
-
-    function handleReturn() {
-      if (!document.hidden && Date.now() - askedAtRef.current > RETURN_PAUSE_MS) {
-        askedAtRef.current = Date.now();
-        void refresh();
-      }
-    }
-
-    window.addEventListener("focus", handleReturn);
-    document.addEventListener("visibilitychange", handleReturn);
-    return () => {
-      window.removeEventListener("focus", handleReturn);
-      document.removeEventListener("visibilitychange", handleReturn);
-    };
-  }, [isOwn, refresh]);
+  usePageReturn(isOwn ? refresh : null);
 
   // Saved on its page, which may have been left in the meantime
   const remember = useCallback(

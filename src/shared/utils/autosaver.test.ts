@@ -189,7 +189,23 @@ describe("createAutosaver", () => {
     await vi.advanceTimersByTimeAsync(1600);
     expect(page.sent).toEqual(["one", "one two"]);
     expect(saver.isBusy()).toBe(false);
-    expect(listeners.size).toBe(0);
+  });
+
+  it("still saves what was chosen right before its page was left", async () => {
+    const { page, saver } = start();
+    saver.leave();
+    page.words = "private";
+    saver.change(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page.sent).toEqual(["private"]);
+
+    const second = start();
+    expect([saver.isReplaced(), second.saver.isReplaced()]).toEqual([true, false]);
+    saver.change(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(page.sent).toEqual(["private"]);
+    second.saver.stop();
+    expect([saver.isReplaced(), listeners.size]).toEqual([false, 0]);
   });
 
   it("goes on trying after its page was left without a connection", async () => {
@@ -219,6 +235,29 @@ describe("createAutosaver", () => {
     expect(answers).toEqual([true, false]);
     await vi.advanceTimersByTimeAsync(500);
     expect(answers).toEqual([true, false, true]);
+  });
+
+  it("says when words couldn't be saved yet", async () => {
+    const { page, write } = start();
+    page.result = "failed";
+    write("one");
+    const isSaved = waitForSave("bell", 5000);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await isSaved).toBe(false);
+  });
+
+  it("waits for all pages whose keys begin alike", async () => {
+    for (const [key, answerMs] of [["keeper/one", 100], ["keeper/two", 300], ["other/three", 900]] as const) {
+      const { saver, write } = start({ key, answerMs });
+      write("words");
+      saver.leave();
+    }
+    let hasAnswer = false;
+    void waitForSave("keeper/", 5000).then(() => (hasAnswer = true));
+    await vi.advanceTimersByTimeAsync(299);
+    expect(hasAnswer).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(hasAnswer).toBe(true);
   });
 
   it("doesn't wait longer and longer with something that others shouldn't read", async () => {

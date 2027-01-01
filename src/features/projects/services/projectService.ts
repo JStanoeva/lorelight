@@ -1,7 +1,11 @@
 import { supabase } from "../../../lib/supabase.ts";
+import { authService } from "../../auth/services/authService.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
 import { getLastEditedAt } from "../utils/projectList.ts";
 import type { ProjectPayload } from "../utils/projectValidation.ts";
+
+// The next save waits for the one before it
+const SAVE_TIMEOUT_MS = 30_000;
 
 const PROJECT_COLUMNS =
   "id, owner_id, title, description, cover_url, cover_art, genre, format, is_public, created_at, updated_at";
@@ -9,7 +13,7 @@ const PROJECT_COLUMNS =
 // Read from the queries below, so the types always match the columns they select.
 export type ProjectSummary = Awaited<ReturnType<typeof getProjectsByOwner>>[number];
 export type ProjectDetails = NonNullable<Awaited<ReturnType<typeof getProjectById>>>;
-export type SavedProject = NonNullable<Awaited<ReturnType<typeof updateProject>>>;
+export type SavedProject = NonNullable<Awaited<ReturnType<typeof saveProject>>>;
 
 interface ListRow {
   updated_at: string;
@@ -49,22 +53,29 @@ async function getProjectsByOwner(ownerId: string | undefined) {
 }
 
 // Returns null when the project doesn't exist or is someone else's private project
-async function getProjectById(id: string | null | undefined) {
+async function getProjectById(id: string | null | undefined, signal?: AbortSignal) {
   if (!isValidUuid(id)) {
     return null;
   }
 
-  const { data, error } = await supabase
+  const query = supabase
     .from("projects")
     .select(`${PROJECT_COLUMNS}, owner:profiles!projects_owner_id_fkey(id, username, display_name)`)
-    .eq("id", id)
-    .maybeSingle();
+    .eq("id", id);
+  // With a signal it's the autosave that asks, and it tries again itself
+  const { data, error } = await (signal ? query.abortSignal(signal).retry(false) : query).maybeSingle();
 
   if (error) {
     throw error;
   }
 
   return data;
+}
+
+// While the project is being edited, where nothing else could be saved until there's an answer
+async function getLatestProject({ id, owner_id }: Pick<ProjectDetails, "id" | "owner_id">) {
+  await authService.checkLogin(owner_id);
+  return getProjectById(id, AbortSignal.timeout(SAVE_TIMEOUT_MS));
 }
 
 async function createProject(payload: ProjectPayload, ownerId: string) {
@@ -81,17 +92,23 @@ async function createProject(payload: ProjectPayload, ownerId: string) {
   return data;
 }
 
-// Returns null when no row was updated: the project doesn't exist or isn't the user's
-async function updateProject(id: string, changes: Partial<ProjectPayload>) {
-  if (!isValidUuid(id)) {
-    return null;
-  }
+// Saves only over this version of the project. Null when there's a newer one by now, or when the
+// project is gone.
+async function saveProject(
+  { id, owner_id, updated_at, is_public }: ProjectDetails,
+  changes: Partial<ProjectPayload>,
+) {
+  await authService.checkLogin(owner_id);
 
   const { data, error } = await supabase
     .from("projects")
     .update(changes)
     .eq("id", id)
+    .eq("updated_at", updated_at)
+    // A page that's wrong about its readers never matches
+    .eq("is_public", is_public)
     .select(PROJECT_COLUMNS)
+    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .maybeSingle();
 
   if (error) {
@@ -101,7 +118,8 @@ async function updateProject(id: string, changes: Partial<ProjectPayload>) {
   return data;
 }
 
-// Returns null like updateProject
+// Returns null when no row was updated: the project doesn't exist or isn't the user's. The whole row
+// comes back, because a new date with older words beside it would be saved over newer ones.
 async function renameProject(id: string, title: string) {
   if (!isValidUuid(id)) {
     return null;
@@ -111,7 +129,7 @@ async function renameProject(id: string, title: string) {
     .from("projects")
     .update({ title })
     .eq("id", id)
-    .select("title, updated_at")
+    .select(PROJECT_COLUMNS)
     .maybeSingle();
 
   if (error) {
@@ -170,8 +188,9 @@ async function moveLoreAndDeleteProject(id: string, targetProjectId: string) {
 export const projectService = {
   getProjectsByOwner,
   getProjectById,
+  getLatestProject,
   createProject,
-  updateProject,
+  saveProject,
   renameProject,
   deleteProject,
   moveLoreAndDeleteProject,

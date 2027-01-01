@@ -1,10 +1,12 @@
 import type { LoreDetails, ProjectLoreEntry } from "../../lore/services/loreService.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
+import { isNewer } from "../../lore/utils/shownEntry.ts";
 import { cleanText } from "../../../shared/utils/cleanText.ts";
 import { compareNames } from "../../../shared/utils/compareNames.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
 import type { ProjectData } from "../hooks/useProject.ts";
 import type { LoreFolder } from "../services/folderService.ts";
+import type { SavedProject } from "../services/projectService.ts";
 
 export interface FolderNode {
   folder: LoreFolder;
@@ -114,13 +116,21 @@ export function withSavedFolder(data: ProjectData, savedFolder: LoreFolder): Pro
   };
 }
 
-// As an entry of it was just told about its project
-export function withNewerProject(data: ProjectData, { id, title, is_public }: LoreDetails["project"]): ProjectData {
+// Answers can arrive in another order than they were asked for, and the newest one stays
+export function withSavedProject(data: ProjectData, saved: SavedProject): ProjectData {
   const { project } = data;
-  if (project?.id !== id || (project.title === title && project.is_public === is_public)) {
+  return !project || isNewer(project, saved) ? data : { ...data, project: { ...project, ...saved } };
+}
+
+// As an entry of it was just told about its project
+export function withNewerProject(data: ProjectData, answered: LoreDetails["project"]): ProjectData {
+  const { project } = data;
+  if (project?.id !== answered.id || !isNewer(answered, project)) {
     return data;
   }
 
+  // The answer has nothing else of it, so the project keeps its date: saving asks for newer words
+  const { title, is_public } = answered;
   return { ...data, project: { ...project, title, is_public } };
 }
 

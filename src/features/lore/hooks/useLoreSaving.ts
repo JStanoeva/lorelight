@@ -339,6 +339,8 @@ export function useLoreSaving(options: LoreSavingOptions) {
       if (isStopped()) return "nothing";
       if (choice) {
         choice.error = error;
+        // Private stays chosen until it has arrived
+        if (choice.changes.is_public === false && !isRefused(error)) page.choice ??= choice;
       } else if (isRefused(error)) {
         setProblem(getLoreSaveErrorMessage(error));
         return "kept";
@@ -377,6 +379,13 @@ export function useLoreSaving(options: LoreSavingOptions) {
     return !hasSameContent(page, { values: page.startValues, rows: page.beginning });
   }
 
+  // Cancel would show others words from a time when only the writer could read them
+  function wouldReveal() {
+    const page = pageRef.current;
+    const isNews = !hasSameContent(toContent(page), { values: page.startValues, rows: page.beginning });
+    return isEffectivelyPublic(page.savedEntry) && !opening.start.hasReaderNames && isNews;
+  }
+
   const noticeChange = useEffectEvent(() => {
     const page = pageRef.current;
     const saver = saverRef.current;
@@ -387,7 +396,8 @@ export function useLoreSaving(options: LoreSavingOptions) {
     }
     // Nothing is sent until the writer has chosen which words to keep
     if (page.newerEntry) return;
-    if (saver?.isBusy() || !isAllSaved(page)) saver?.change();
+    // "kept": what couldn't be saved can have been taken back
+    if (saver?.isBusy() || saver?.getStatus() === "kept" || !isAllSaved(page)) saver?.change();
   });
   useEffect(() => {
     noticeChange();
@@ -418,7 +428,7 @@ export function useLoreSaving(options: LoreSavingOptions) {
   // Whether everything is saved now
   async function finish() {
     setProblem("");
-    if (!isAllSaved(pageRef.current)) saveNow();
+    saveNow();
     const result = await saverRef.current?.flush();
     if (result === "failed") {
       setProblem("Your words couldn't be saved yet. This page keeps trying, so please leave it open.");
@@ -426,7 +436,7 @@ export function useLoreSaving(options: LoreSavingOptions) {
     return result === "" || result === "saved";
   }
 
-  // Whether it's saved. Otherwise the writer reads why, and it isn't tried again later.
+  // Whether it's saved. Otherwise the writer reads why. Only Private is tried again later.
   async function choose(changes: LorePayload, facts?: Choice["facts"]) {
     const page = pageRef.current;
     // With Private there's nothing left to ask
@@ -456,7 +466,11 @@ export function useLoreSaving(options: LoreSavingOptions) {
     }
     await page.moving;
     if (!choice.isSaved) page.hasReaders &&= isEffectivelyPublic(page.savedEntry);
-    if (!choice.isSaved && choice.error) setProblem(getLoreSaveErrorMessage(choice.error));
+    if (!choice.isSaved && page.choice) {
+      setProblem("The entry couldn't be made private yet. This page keeps trying, so please leave it open.");
+    } else if (!choice.isSaved && choice.error) {
+      setProblem(getLoreSaveErrorMessage(choice.error));
+    }
     return choice.isSaved;
   }
 
@@ -469,10 +483,12 @@ export function useLoreSaving(options: LoreSavingOptions) {
     page.values = newValues;
     setValues(() => newValues);
     updateBase({ savedEntry, savedRows });
-    page.hasReaders = isEffectivelyPublic(savedEntry);
-    setConflict(null);
+    // That others can read it by now is a question of its own
+    const isAgreed = page.hasReaders || isNewlyPublic || !isEffectivelyPublic(savedEntry);
+    page.hasReaders = isEffectivelyPublic(savedEntry) && isAgreed;
+    setConflict(isAgreed ? null : savedEntry, !isAgreed);
     setProblem("");
-    saveNow();
+    if (isAgreed) saveNow();
   }
 
   // `takeBack`: puts the beginning back on the page
@@ -499,13 +515,16 @@ export function useLoreSaving(options: LoreSavingOptions) {
     return finish();
   }
 
-  // Nothing is written here from now on
+  // Nothing is written here from now on. False: the writer has left and come back, and is writing on
+  // in another editor.
   function close() {
-    const page = pageRef.current;
-    page.isClosed = true;
+    if (saverRef.current?.isReplaced()) return false;
+
+    pageRef.current.isClosed = true;
     saverRef.current?.stop();
     closeDraft();
     endSession(draftKey);
+    return true;
   }
 
   return {
@@ -516,7 +535,8 @@ export function useLoreSaving(options: LoreSavingOptions) {
     newerEntry,
     isNewlyPublic,
     isKept,
-    hasChanged,
+    isUnsure: () => pageRef.current.isUnsure,
+    wouldReveal,
     setProblem,
     saveNow,
     finish,

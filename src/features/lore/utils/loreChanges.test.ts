@@ -34,7 +34,7 @@ const entry: LoreDetails = {
   body: null,
   whole: null,
   author: { id: "u1", username: "keeper", display_name: "The Keeper" },
-  project: { id: "p1", title: "The Long Road", is_public: false },
+  project: { id: "p1", title: "The Long Road", is_public: false, updated_at: "2026-12-01T00:00:00Z" },
   folder: { id: "towers", name: "Towers" },
   appreciation_count: 0,
 };

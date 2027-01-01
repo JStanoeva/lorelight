@@ -188,7 +188,7 @@ Page (or its layout route) → custom hook → service → Supabase
 
 Example: `/lore/:entryId` → `ProjectWorkspaceLayout` (the layout route around `LoreDetailsPage`) → `useLoreEntry(entryId)` → `loreService.getLoreById()` → Supabase. `LoreDetailsPage` then gets the entry through `useOutletContext()`.
 
-Most changes skip the hook: the page or component calls the service directly (for example `MyProjectsPage` → `projectService.createProject()` → Supabase). A lore entry saves itself while it's written, through a hook of its own (`LoreEditor` → `useLoreSaving` → `loreService.saveLore()` → Supabase).
+Most changes skip the hook: the page or component calls the service directly (for example `MyProjectsPage` → `projectService.createProject()` → Supabase). Lore entries and projects save themselves while they're edited, each through a hook of its own (for example `LoreEditor` → `useLoreSaving` → `loreService.saveLore()` → Supabase).
 
 Services contain no React code, and pages contain no Supabase code.
 

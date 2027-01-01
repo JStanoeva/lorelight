@@ -7,6 +7,7 @@ import { getEntryTitle } from "../../lore/utils/entryTitle.ts";
 import { withHiddenFields } from "../../lore/utils/loreBody.ts";
 import { NEW_LORE } from "../../lore/utils/loreChanges.ts";
 import { isObject } from "../../lore/utils/readJson.ts";
+import { waitForSave } from "../../../shared/utils/autosaver.ts";
 import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { forgetEdits } from "../../../shared/utils/forgetEdits.ts";
 import type { EntryOrder } from "../constants/entryOrders.ts";
@@ -29,6 +30,7 @@ import {
   withoutFolder,
   withSavedEntry,
   withSavedFolder,
+  withSavedProject,
 } from "../utils/projectContents.ts";
 import type { ProjectData } from "./useProject.ts";
 
@@ -38,6 +40,7 @@ const ENTRY_GONE = "This entry no longer exists.";
 // What `waitingId` is while a new entry is made, which has no id yet
 export const NEW_ENTRY = "new-entry";
 
+const SAVE_WAIT_MS = 5000;
 const STILL_SAVING = "Another change is still being saved. Try again in a moment.";
 
 type OpenForm = { type: "rename"; id: string } | { type: "create"; parentId: string | null };
@@ -122,13 +125,16 @@ export function useProjectEditing({
 
   function renameProject(title: string) {
     return save(project.id, async () => {
+      // A title that's still on its way from the page is older than this one
+      await waitForSave(getDraftKey(project.owner_id, "projects", project.id), SAVE_WAIT_MS);
       const saved = await projectService.renameProject(project.id, title);
       if (!saved) {
         return PROJECT_GONE;
       }
 
-      onProjectChange((data) => ({ ...data, project: data.project && { ...data.project, ...saved } }));
-      onEntryChange((entry) => ({ ...entry, project: entry.project && { ...entry.project, title: saved.title } }));
+      onProjectChange((data) => withSavedProject(data, saved));
+      const { id, title: savedTitle, is_public, updated_at } = saved;
+      onEntryChange((entry) => ({ ...entry, project: { id, title: savedTitle, is_public, updated_at } }));
       finishForm(project.id, "Project renamed.");
     });
   }

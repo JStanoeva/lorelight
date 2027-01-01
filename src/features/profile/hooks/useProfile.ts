@@ -8,6 +8,8 @@ import { loreService } from "../../lore/services/loreService.ts";
 import type { AuthorLoreEntry } from "../../lore/services/loreService.ts";
 import { projectService } from "../../projects/services/projectService.ts";
 import type { ProjectSummary } from "../../projects/services/projectService.ts";
+import { waitForSave } from "../../../shared/utils/autosaver.ts";
+import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { profileService } from "../services/profileService.ts";
 import type { Profile } from "../services/profileService.ts";
 
@@ -31,7 +33,14 @@ interface ProfileResult {
   error: unknown;
 }
 
+const SAVE_WAIT_MS = 3000;
 const EMPTY_RESULT: ProfileData = { profile: null, projects: [], lore: [], constellation: [], appreciated: [] };
+
+async function loadProjects(userId: string | undefined) {
+  // Of the writer's own projects one can still be on its way
+  await waitForSave(getDraftKey(String(userId), "projects", ""), SAVE_WAIT_MS);
+  return projectService.getProjectsByOwner(userId);
+}
 
 // Row Level Security gives the owner all of their projects and lore and visitors only the public
 // ones, so the viewer is part of the request key.
@@ -53,7 +62,7 @@ export function useProfile(userId: string | undefined) {
 
     Promise.all([
       profileService.getProfileById(userId),
-      projectService.getProjectsByOwner(userId),
+      loadProjects(userId),
       loreService.getLoreByAuthor(userId),
       constellationService.getConstellation(userId),
       appreciationService.getAppreciatedLore(userId),

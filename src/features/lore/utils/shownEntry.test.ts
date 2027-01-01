@@ -5,7 +5,7 @@ import { getShownEntry, isNewer } from "./shownEntry.ts";
 const OLD = "2026-12-01T00:00:00+00:00";
 const NEW = "2026-12-29T18:00:00.123456+00:00";
 const owner = { id: "u1", username: "keeper", display_name: "The Keeper" };
-const project = { id: "p1", title: "Emberfall", is_public: true, owner };
+const project = { id: "p1", title: "Emberfall", is_public: true, updated_at: OLD, owner };
 
 const listed: ProjectLoreEntry = {
   id: "bell",
@@ -31,7 +31,7 @@ const entry: LoreDetails = {
   whole: null,
   appreciation_count: 3,
   author: owner,
-  project: { id: "p1", title: "Emberfall", is_public: true },
+  project: { id: "p1", title: "Emberfall", is_public: true, updated_at: OLD },
   folder: { id: "towers", name: "Towers" },
 };
 

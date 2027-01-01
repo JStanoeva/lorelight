@@ -1,28 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, SubmitEvent } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import type { FocusEvent, KeyboardEvent, SubmitEvent } from "react";
+import { flushSync } from "react-dom";
+import { useLocation, useNavigate } from "react-router";
+import { constellationService } from "../../constellation/services/constellationService.ts";
 import VisibilityFlag from "../../lore/components/VisibilityFlag.tsx";
-import EditButtons from "../../../shared/components/EditButtons.tsx";
+import ChoiceNeeded from "../../../shared/components/ChoiceNeeded.tsx";
+import DoneButtons from "../../../shared/components/DoneButtons.tsx";
 import ErrorMessage from "../../../shared/components/ErrorMessage.tsx";
 import Icon from "../../../shared/components/Icon.tsx";
 import InlineChoice from "../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../shared/components/InlineText.tsx";
-import { useEditDraft } from "../../../shared/hooks/useEditDraft.ts";
+import RevealDialog from "../../../shared/components/RevealDialog.tsx";
 import { useForm } from "../../../shared/hooks/useForm.ts";
 import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../shared/hooks/useSaveShortcut.ts";
+import { isBlank } from "../../../shared/utils/cleanText.ts";
 import { getDraftKey, readDraft } from "../../../shared/utils/editDraft.ts";
+import { readSession } from "../../../shared/utils/editSession.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import { isComposing } from "../../../shared/utils/isComposing.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";
 import { PROJECT_FORMATS } from "../constants/projectFormats.ts";
-import { projectService } from "../services/projectService.ts";
+import { useProjectSaving } from "../hooks/useProjectSaving.ts";
 import type { ProjectDetails, SavedProject } from "../services/projectService.ts";
 import { openProject } from "../utils/projectDraft.ts";
-import type { ProjectDraft } from "../utils/projectDraft.ts";
 import { getFormatLabel, getGenreLabel } from "../utils/projectLabels.ts";
 import {
-  getProjectChanges,
   NEW_PROJECT_VALUES,
   PROJECT_DESCRIPTION_MAX,
   PROJECT_TITLE_MAX,
@@ -30,6 +33,7 @@ import {
   validateProject,
 } from "../utils/projectValidation.ts";
 import CoverDialog from "./CoverDialog.tsx";
+import HideProjectDialog from "./HideProjectDialog.tsx";
 import ProjectBanner from "./ProjectBanner.tsx";
 
 const GENRE_OPTIONS = [{ value: "", label: "No genre" }, ...PROJECT_GENRES];
@@ -40,48 +44,41 @@ const VISIBILITY_OPTIONS = [
 
 interface ProjectEditorProps {
   project: ProjectDetails;
+  // Also called after this page was left, once its last words have arrived
   onSaved: (project: SavedProject) => void;
 }
 
 // The top of the project page while its owner writes: the same picture and words, now editable
 export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const draftKey = getDraftKey(project.owner_id, "projects", project.id);
-  const [opening] = useState(() => openProject(project, readDraft(draftKey)?.content));
-  const { values, getShownError, handleChange, handleBlur, setValue, validateBeforeSubmit } = useForm(
+  const [opening] = useState(() =>
+    openProject(project, { draft: readDraft(draftKey)?.content, session: readSession(draftKey) }),
+  );
+  const { values, getShownError, handleChange, handleBlur, setValue, setValues, validateBeforeSubmit } = useForm(
     opening.values,
     validateProject,
   );
+  const saving = useProjectSaving({ draftKey, opening, project, values, setValues, onSaved });
+  const { problem, question, setProblem } = saving;
+  const { is_public: isPublic } = saving.project;
   const [isCoverOpen, setIsCoverOpen] = useState(false);
+  // The last words are on their way, and then the page closes
   const [isPending, setIsPending] = useState(false);
-  const [serverError, setServerError] = useState("");
+  // Who reads the project is being saved
+  const [isChoosing, setIsChoosing] = useState(false);
+  // Private would take its lore away from people who have saved it
+  const [isHiding, setIsHiding] = useState(false);
+  // Cancel would show others older words that only the writer has read
+  const [isRevealing, setIsRevealing] = useState(false);
+  // Public is chosen, and Publish does it
+  const [wantsPublic, setWantsPublic] = useState(false);
+  const isPublishing = wantsPublic && !isPublic;
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   useSaveShortcut(formRef);
   const coverStatus = useImageCheck(values.cover_url || null);
-
-  // Renamed in the sidebar meanwhile: the title here follows
-  const [savedTitle, setSavedTitle] = useState(project.title);
-  if (project.title !== savedTitle) {
-    setSavedTitle(project.title);
-    setValue("title", project.title);
-  }
-
-  const draft: ProjectDraft = useMemo(
-    () => ({ before: { ...opening.before, title: savedTitle }, values }),
-    [opening, savedTitle, values],
-  );
-  const { isKept, closeDraft } = useEditDraft({
-    key: draftKey,
-    content: draft,
-    getDraft: () => {
-      // Public is chosen anew
-      const changes = Object.entries(getProjectChanges(values, project));
-      const hasChanges = changes.some(([name, value]) => name !== "is_public" || !value);
-      return hasChanges ? { title: values.title.trim() || project.title, content: draft } : null;
-    },
-    isOutdated: !opening.isDraft,
-  });
 
   // Typing replaces the name every new project starts with, and continues any other
   useEffect(() => {
@@ -106,73 +103,116 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
     }
   }
 
-  // `replace`, so Back doesn't open the editor again
-  function showProject() {
-    navigate(`/projects/${project.id}`, { replace: true });
+  // A title that was taken away comes back
+  function restoreTitle() {
+    if (isBlank(values.title)) {
+      setValue("title", saving.project.title);
+    }
   }
 
-  function closeEditor() {
-    closeDraft();
-    showProject();
+  function handleTitleBlur(event: FocusEvent<HTMLTextAreaElement>) {
+    handleBlur(event);
+    restoreTitle();
   }
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // Saved now: after the await, event.currentTarget is already null
-    const form = event.currentTarget;
-
-    if (isPending) {
+  // Everything else saves itself, and this waits until all of it has arrived. `replace`, so Back
+  // doesn't open the editor again.
+  async function finish(close: () => Promise<boolean>) {
+    setIsPending(true);
+    const isDone = await close();
+    setIsPending(false);
+    if (!isDone || !saving.close()) {
       return;
     }
 
+    // The writer may have followed a link while it was saving
+    if (window.location.pathname === pathname) {
+      navigate(`/projects/${project.id}`, { replace: true });
+    }
+  }
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const { submitter } = event.nativeEvent;
+    if (isPending || isChoosing) {
+      return;
+    }
+
+    // With Ctrl+S the title can still have the focus. The form goes on once it has the old one again.
+    if (isBlank(values.title) && !isBlank(saving.project.title)) {
+      restoreTitle();
+      setTimeout(() => form.requestSubmit(submitter));
+      return;
+    }
     // Under a long description, its message could be below the window
     if (!validateBeforeSubmit(form)) {
       form.querySelector(".field-error")?.scrollIntoView({ block: "nearest" });
       return;
     }
 
-    const changes = getProjectChanges(values, project);
-    if (Object.keys(changes).length === 0) {
-      closeEditor();
+    // Ctrl+S never publishes: only the button does
+    const isPublishPressed = isPublishing && submitter !== null;
+    void finish(isPublishPressed ? () => saving.choose(true) : saving.finish);
+  }
+
+  function handleCancelPress() {
+    if (saving.wouldReveal()) {
+      setIsRevealing(true);
+    } else {
+      handleCancel();
+    }
+  }
+
+  function handleCancel() {
+    setIsRevealing(false);
+    setWantsPublic(false);
+    void finish(() => saving.cancel(() => flushSync(() => setValues(saving.start))));
+  }
+
+  async function makePrivate() {
+    setIsHiding(false);
+    setIsChoosing(true);
+    await saving.choose(false);
+    setIsChoosing(false);
+  }
+
+  // When others can no longer read its lore, the database takes it out of their Constellations
+  async function handleVisibilityChoice(value: string) {
+    setWantsPublic(value === "public");
+    // Publish can have arrived without an answer
+    if (value === "public" || (!isPublic && !saving.isUnsure())) {
       return;
     }
 
-    setIsPending(true);
-    setServerError("");
-
+    setIsChoosing(true);
     try {
-      const saved = await projectService.updateProject(project.id, changes);
-      if (!saved) {
-        setServerError("This project no longer exists. It may have been deleted.");
-        setIsPending(false);
-        return;
-      }
-
-      closeDraft();
-      onSaved(saved);
-      // The writer may have followed a link while it was saving
-      if (form.isConnected) {
-        showProject();
+      if (await constellationService.isProjectSavedByOthers(project.id, project.owner_id)) {
+        setIsHiding(true);
+      } else {
+        await makePrivate();
       }
     } catch (error) {
-      setServerError(getErrorMessage(error));
-      setIsPending(false);
+      setProblem(getErrorMessage(error));
     }
+    setIsChoosing(false);
+  }
+
+  // The message goes away with its button, so the focus moves to Done
+  function handleKeepMine() {
+    formRef.current?.querySelector<HTMLElement>("[type='submit']")?.focus({ preventScroll: true });
+    saving.keepMine();
   }
 
   const coverError = getShownError("cover_url");
   let note = "";
-  if (!isKept) {
-    note = "This browser has no room to keep unsaved words. Please save before you leave.";
-  } else if (opening.hasNewer) {
-    note = "Your unsaved changes are back. This project was also changed somewhere else, and Save puts yours in its place.";
+  if (!saving.isKept) {
+    note = "This browser has no room to keep unsaved words. Please stay on this page until they're saved.";
   } else if (coverStatus === "failed") {
     note = "This link doesn't open a picture, so the drawing is shown instead.";
-  } else if (values.is_public && !project.is_public) {
-    note = "Save to share this project and its public entries.";
-  } else if (!values.is_public && project.is_public) {
-    note = "Once you save, only you can see this project and its entries, public ones too.";
-  } else if (opening.isDraft) {
+  } else if (isPublishing) {
+    note = "Only you can see this project until you press Publish. Its public entries are shared with it.";
+  } else if (opening.isRecovered) {
     note = "Your unsaved changes are back.";
   }
 
@@ -180,7 +220,13 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
     <>
       <form ref={formRef} noValidate onSubmit={handleSubmit}>
         <ProjectBanner project={toProjectPayload(values)}>
-          <button type="button" className="ws-change-cover" aria-haspopup="dialog" onClick={() => setIsCoverOpen(true)}>
+          <button
+            type="button"
+            className="ws-change-cover"
+            aria-haspopup="dialog"
+            disabled={isPending}
+            onClick={() => setIsCoverOpen(true)}
+          >
             <Icon name="photo" />
             Change cover
           </button>
@@ -193,6 +239,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
               name="format"
               value={values.format}
               options={PROJECT_FORMATS}
+              disabled={isPending}
               onChange={handleChange}
             >
               {getFormatLabel(values.format)}
@@ -202,20 +249,29 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
               name="genre"
               value={values.genre}
               options={GENRE_OPTIONS}
+              disabled={isPending}
               onChange={handleChange}
             >
               {getGenreLabel(values.genre) || "Add genre"}
             </InlineChoice>
             <InlineChoice
               label="Visibility"
-              value={values.is_public ? "public" : "private"}
+              value={isPublic || isPublishing ? "public" : "private"}
               options={VISIBILITY_OPTIONS}
-              onChange={(event) => setValue("is_public", event.target.value === "public")}
+              disabled={isPending}
+              isWaiting={isChoosing}
+              onChange={(event) => void handleVisibilityChoice(event.target.value)}
             >
-              <VisibilityFlag visibility={values.is_public ? "public" : "private"} />
+              <VisibilityFlag visibility={isPublic || isPublishing ? "public" : "private"} />
             </InlineChoice>
           </div>
-          <EditButtons isPending={isPending} onCancel={closeEditor} />
+          <DoneButtons
+            status={isChoosing ? "waiting" : saving.status}
+            isKept={saving.isKept}
+            isWaiting={isPending || isChoosing}
+            isPublishing={isPublishing}
+            onCancel={handleCancelPress}
+          />
         </div>
 
         {/* Always rendered, so screen readers notice when its text changes */}
@@ -223,9 +279,19 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
           {note}
         </p>
         {coverError && <p className="field-error mb-4">{coverError}</p>}
-        {serverError && (
+        {problem && (
           <div className="mb-4">
-            <ErrorMessage message={serverError} />
+            <ErrorMessage message={problem} />
+          </div>
+        )}
+        {question && (
+          <div className="mb-4">
+            <ChoiceNeeded
+              noun="project"
+              path={`/projects/${project.id}`}
+              isNewlyPublic={question === "public"}
+              onKeepMine={handleKeepMine}
+            />
           </div>
         )}
 
@@ -243,7 +309,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
           autoComplete="off"
           spellCheck={false}
           onChange={handleChange}
-          onBlur={handleBlur}
+          onBlur={handleTitleBlur}
           onKeyDown={handleTitleKeyDown}
           error={getShownError("title")}
         />
@@ -272,6 +338,10 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
           }}
           onClose={() => setIsCoverOpen(false)}
         />
+      )}
+      {isHiding && <HideProjectDialog onConfirm={() => void makePrivate()} onCancel={() => setIsHiding(false)} />}
+      {isRevealing && (
+        <RevealDialog noun="project" onConfirm={handleCancel} onCancel={() => setIsRevealing(false)} />
       )}
     </>
   );
