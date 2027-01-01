@@ -1,8 +1,8 @@
-import { closeHistory } from "@tiptap/pm/history";
 import type { EditorState } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import type { LinkedLore } from "../services/loreService.ts";
+import { asOwnStep } from "./wordSteps.ts";
 
 const CHOICES_MAX = 50;
 
@@ -48,7 +48,7 @@ export function insertMention(editor: Editor, { from, to }: MentionQuery, lore: 
     const label = editor.extensionStorage.mention?.placedNames.get(lore.id) || lore.title;
     const attrs = { kind: "lore", id: lore.id, label };
     // One Ctrl+Z brings the typed letters back, and doesn't take the words before them too
-    closeHistory(tr).replaceWith(from, to, editor.schema.nodes.mention.create(attrs, null, tr.doc.resolve(to).marks()));
+    asOwnStep(tr).replaceWith(from, to, editor.schema.nodes.mention.create(attrs, null, tr.doc.resolve(to).marks()));
     return true;
   });
 }

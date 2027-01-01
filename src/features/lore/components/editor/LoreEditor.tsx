@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { FocusEvent, KeyboardEvent, SubmitEvent } from "react";
+import type { ChangeEvent, FocusEvent, KeyboardEvent, SubmitEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { constellationService } from "../../../constellation/services/constellationService.ts";
@@ -14,7 +14,7 @@ import Icon from "../../../../shared/components/Icon.tsx";
 import InlineChoice from "../../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../../shared/components/InlineText.tsx";
 import RevealDialog from "../../../../shared/components/RevealDialog.tsx";
-import { useForm } from "../../../../shared/hooks/useForm.ts";
+import { useFormErrors } from "../../../../shared/hooks/useFormErrors.ts";
 import { useImageCheck } from "../../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../../shared/hooks/useSaveShortcut.ts";
 import { isBlank } from "../../../../shared/utils/cleanText.ts";
@@ -25,6 +25,7 @@ import { isComposing } from "../../../../shared/utils/isComposing.ts";
 import { countCharacters } from "../../../../shared/utils/validators.ts";
 import { getTextAttributes } from "../../../../shared/utils/writingSystem.ts";
 import { LORE_CATEGORIES } from "../../constants/categories.ts";
+import { StepsContext } from "../../context/StepsContext.ts";
 import { useFieldDragging } from "../../hooks/useFieldDragging.ts";
 import { useFieldEditing } from "../../hooks/useFieldEditing.ts";
 import { useLoreNames } from "../../hooks/useLoreNames.ts";
@@ -37,7 +38,6 @@ import { readFieldLayout } from "../../utils/loreBody.ts";
 import type { LorePayload } from "../../utils/loreChanges.ts";
 import { openEntry } from "../../utils/loreDraft.ts";
 import { getLengthError, LORE_CHARACTERS_MAX, LORE_TITLE_MAX, validateLore } from "../../utils/loreValidation.ts";
-import type { LoreValues } from "../../utils/loreValidation.ts";
 import { withNamesForReaders } from "../../utils/placeNames.ts";
 import { countWords, getReadingMinutes } from "../../utils/readingMinutes.ts";
 import { readText } from "../../utils/readJson.ts";
@@ -61,6 +61,7 @@ import HideDialog from "./HideDialog.tsx";
 import InsertButton from "./InsertButton.tsx";
 import LinkDialog from "./LinkDialog.tsx";
 import PictureDialog from "./PictureDialog.tsx";
+import StepButtons from "./StepButtons.tsx";
 import TagsEditor from "./TagsEditor.tsx";
 import WebLinkDialog from "./WebLinkDialog.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
@@ -139,10 +140,11 @@ export default function LoreEditor(props: LoreEditorProps) {
   const addButtonRef = useRef<HTMLButtonElement>(null);
   // The last words are on their way, and then the page closes
   const [isPending, setIsPending] = useState(false);
-  const { rows, beginning, versions, origins, newFieldId, isUndoStopped, announcement, ...editing } = useFieldEditing({
+  const { rows, values, beginning, origins, newFieldId, announcement, steps, ...editing } = useFieldEditing({
     start: opening.history,
     firstFieldId: firstField?.id,
     isLocked: isPending,
+    textEditors,
     formRef,
     addButtonRef,
   });
@@ -158,9 +160,8 @@ export default function LoreEditor(props: LoreEditorProps) {
   // Public is chosen, and Publish does it
   const [wantsPublic, setWantsPublic] = useState(false);
   const isPublishing = wantsPublic && !entry.is_public;
-  const { values, getShownError, handleChange, handleBlur, setValue, setValues, validateBeforeSubmit } = useForm<LoreValues>(
-    opening.values,
-    (current) => validateLore(current, rows, isPublishing),
+  const { getShownError, handleBlur, validateBeforeSubmit } = useFormErrors(values, (current) =>
+    validateLore(current, rows, isPublishing),
   );
 
   const [openDialog, setOpenDialog] = useState<OpenDialog | null>(null);
@@ -199,7 +200,7 @@ export default function LoreEditor(props: LoreEditorProps) {
     words: { values, rows, beginning, origins, hidesTags },
     linkedLore: names.linkedLore,
     projects,
-    setValues,
+    setValues: editing.follow,
     loadProject,
     onSaved,
     onConflict: handleConflict,
@@ -263,10 +264,11 @@ export default function LoreEditor(props: LoreEditorProps) {
   }, [setOpenDialog]);
 
   // Inside of something hidden the new field is hidden too
-  const isHiddenPlace = insertPlace.point.at === "cursor" && isHiddenField(insertPlace.point.halves[1]);
+  const { point } = insertPlace;
+  const isHiddenPlace = point.at === "cursor" && rows.flat().some((field) => field.id === point.id && isHiddenField(field));
 
   function addField(type: string, fieldValues?: JsonObject) {
-    editing.add(createField(type, { ...fieldValues, ...(isHiddenPlace && { hidden: true }) }), insertPlace.point);
+    editing.add(createField(type, { ...fieldValues, ...(isHiddenPlace && { hidden: true }) }), point);
   }
 
   function openAddMenu(point: InsertPoint) {
@@ -322,10 +324,7 @@ export default function LoreEditor(props: LoreEditorProps) {
 
   // The pressed button can be gone afterwards, so the one that opens the dialog gets the focus
   function changeCover(imageUrl: string, hidesCover: boolean) {
-    flushSync(() => {
-      setValue("image_url", imageUrl);
-      setValue("hides_cover", hidesCover);
-    });
+    flushSync(() => editing.write({ image_url: imageUrl, hides_cover: hidesCover }));
     coverButtonRef.current?.focus();
   }
 
@@ -357,10 +356,9 @@ export default function LoreEditor(props: LoreEditorProps) {
     }
   }
 
-  function handleInput(target: EventTarget) {
-    if (target instanceof HTMLTextAreaElement) {
-      editing.markTyped(target.name === "tagsText" ? target.value : undefined);
-    }
+  // The title and the tags are typed, the category is chosen
+  function handleChange({ target }: ChangeEvent<HTMLTextAreaElement | HTMLSelectElement>) {
+    editing.write({ [target.name]: target.value }, target instanceof HTMLTextAreaElement ? target.name : undefined);
   }
 
   // `replace`, so Back doesn't open the editor again. The writer may have followed a link while it
@@ -390,10 +388,9 @@ export default function LoreEditor(props: LoreEditorProps) {
   }
 
   // A title that was taken away comes back
+  const hasLostTitle = isBlank(values.title) && !isBlank(saving.savedEntry.title);
   function restoreTitle() {
-    if (isBlank(values.title) && saving.savedEntry.title) {
-      setValue("title", saving.savedEntry.title);
-    }
+    if (hasLostTitle) editing.restoreTitle(saving.savedEntry.title);
   }
 
   function handleTitleBlur(event: FocusEvent<HTMLTextAreaElement>) {
@@ -424,8 +421,7 @@ export default function LoreEditor(props: LoreEditorProps) {
     void finish(() =>
       saving.cancel(() =>
         flushSync(() => {
-          editing.restart();
-          setValues(saving.startValues);
+          editing.restart(saving.startValues);
           setWantsPublic(false);
         }),
       ),
@@ -486,12 +482,17 @@ export default function LoreEditor(props: LoreEditorProps) {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    const { submitter } = event.nativeEvent;
     if (isPending || isChoosing) {
       return;
     }
 
-    // With Ctrl+S the title can still have the focus
-    flushSync(restoreTitle);
+    // With Ctrl+S the title can still have the focus. The form goes on once it has the old one again.
+    if (hasLostTitle) {
+      restoreTitle();
+      setTimeout(() => form.requestSubmit(submitter));
+      return;
+    }
     if (!validateBeforeSubmit(form)) {
       form.querySelector(".field-error")?.scrollIntoView({ block: "nearest" });
       return;
@@ -513,7 +514,7 @@ export default function LoreEditor(props: LoreEditorProps) {
     }
 
     // Ctrl+S never publishes: only the button does
-    const isPublishPressed = isPublishing && event.nativeEvent.submitter !== null;
+    const isPublishPressed = isPublishing && submitter !== null;
     void finish(isPublishPressed ? () => saving.choose({ is_public: true }) : saving.finish);
   }
 
@@ -527,9 +528,7 @@ export default function LoreEditor(props: LoreEditorProps) {
   const hasPicture = !values.hides_cover || (values.image_url !== "" && coverStatus !== "failed");
 
   let note = "";
-  if (isUndoStopped) {
-    note = "Undo stops here, because the next step would take away words you wrote since.";
-  } else if (!saving.isKept) {
+  if (!saving.isKept) {
     note = "This browser has no room to keep unsaved words. Please stay on this page until they're saved.";
   } else if (coverStatus === "failed") {
     note = "The link to the cover doesn't open a picture.";
@@ -554,7 +553,7 @@ export default function LoreEditor(props: LoreEditorProps) {
   );
 
   return (
-    <>
+    <StepsContext value={steps}>
       {projectSlot &&
         createPortal(
           <InlineChoice
@@ -578,7 +577,6 @@ export default function LoreEditor(props: LoreEditorProps) {
         className="lore-details lore-editor"
         noValidate
         aria-label="Entry"
-        onInput={(event) => handleInput(event.target)}
         onSubmit={handleSubmit}
       >
         <div className="lore-bar">
@@ -620,6 +618,7 @@ export default function LoreEditor(props: LoreEditorProps) {
                   <button
                     ref={coverButtonRef}
                     type="button"
+                    data-line="image_url hides_cover"
                     aria-haspopup="dialog"
                     disabled={isPending}
                     onClick={() => setOpenDialog({ type: "picture", field: null })}
@@ -630,6 +629,7 @@ export default function LoreEditor(props: LoreEditorProps) {
                   {restoreButton}
                 </div>
               )}
+              <StepButtons />
               <DoneButtons
                 status={isChoosing ? "waiting" : saving.status}
                 isKept={saving.isKept}
@@ -666,6 +666,7 @@ export default function LoreEditor(props: LoreEditorProps) {
               <button
                 ref={coverButtonRef}
                 type="button"
+                data-line="image_url hides_cover"
                 aria-haspopup="dialog"
                 disabled={isPending}
                 onClick={() => setOpenDialog({ type: "picture", field: null })}
@@ -749,7 +750,7 @@ export default function LoreEditor(props: LoreEditorProps) {
                 >
                   {row.map((field, index) => (
                     <FieldEditor
-                      key={`${field.id} ${versions[field.id] ?? 0}`}
+                      key={field.id}
                       field={field}
                       editors={textEditors}
                       share={shares[index]}
@@ -878,6 +879,6 @@ export default function LoreEditor(props: LoreEditorProps) {
         />
       )}
       {isRevealing && <RevealDialog noun="entry" onConfirm={handleCancel} onCancel={() => setIsRevealing(false)} />}
-    </>
+    </StepsContext>
   );
 }

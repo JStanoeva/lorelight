@@ -5,6 +5,7 @@ import { isComposing } from "../../../shared/utils/isComposing.ts";
 import type { LinkedLore } from "../services/loreService.ts";
 import { getMentionChoices, getMentionQuery, insertMention } from "../utils/mentionQuery.ts";
 import type { MentionQuery } from "../utils/mentionQuery.ts";
+import { isPutBack } from "../utils/wordSteps.ts";
 
 // The list of entries that opens while somebody types @ and a name. Moving the cursor closes it.
 // `isTabFree`: in a table, Tab goes on to the next cell.
@@ -28,7 +29,7 @@ export function useMentionMenu(editor: Editor, projectLore: LinkedLore[], isTabF
 
       const next = getMentionQuery(editor.state);
       if (!next) closedAtRef.current = null;
-      const isPut = ["paste", "drop"].includes(transaction.getMeta("uiEvent")) || transaction.getMeta("history$");
+      const isPut = ["paste", "drop"].includes(transaction.getMeta("uiEvent")) || isPutBack(transaction);
       const isTyped = transaction.docChanged && !isPut;
       setQuery(isTyped && next?.from !== closedAtRef.current ? next : null);
     }

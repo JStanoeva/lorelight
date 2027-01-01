@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { isShortcut } from "./isShortcut.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getShortcutName, isShortcut } from "./isShortcut.ts";
 
 const press = (key: string, code: string, more = {}) => ({
   key, code, ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, ...more,
@@ -20,5 +20,18 @@ describe("isShortcut", () => {
     expect(isShortcut(press("z", "KeyY"), "z")).toBe(true);
     expect(isShortcut(press("y", "KeyZ"), "z")).toBe(false);
     expect(isShortcut(press("з", "KeyZ"), "z")).toBe(true);
+  });
+});
+
+describe("getShortcutName", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("names the key that the device has", () => {
+    vi.stubGlobal("navigator", { platform: "Win32" });
+    expect(getShortcutName("Z")).toBe("Ctrl + Z");
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    expect(getShortcutName("Z")).toBe("⌘ Z");
   });
 });

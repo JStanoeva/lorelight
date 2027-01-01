@@ -3,7 +3,6 @@ import type { Ref } from "react";
 import type { JSONContent } from "@tiptap/react";
 import type { LoreNames } from "../../hooks/useLoreNames.ts";
 import { useWordEditor } from "../../hooks/useWordEditor.ts";
-import type { WordSource } from "../../utils/fieldHistory.ts";
 import { formatAll, getCommonLook, getUnalignedText, setLineSize } from "../../utils/formatText.ts";
 import type { LineSize } from "../../utils/formatText.ts";
 import { readRichText } from "../../utils/richText.ts";
@@ -18,6 +17,7 @@ import {
 } from "../../utils/textEditor.ts";
 import type { TextEditors } from "../../utils/textEditors.ts";
 import { getTextSpacing } from "../../utils/textSpacing.ts";
+import { isTyping } from "../../utils/wordSteps.ts";
 import RichText from "../body/RichText.tsx";
 import EditorFrame from "./EditorFrame.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
@@ -49,7 +49,7 @@ interface TextEditorProps {
   isUnderDivider: boolean;
   names: LoreNames;
   toolsRef: Ref<TextTools>;
-  onChange: (content: JSONContent, source: WordSource) => void;
+  onChange: (content: JSONContent, isTyped: boolean) => void;
   // "---" was typed, with this text before and after it
   onDivide: (parts: NonNullable<ReturnType<typeof splitAtDivider>>) => void;
   // Opens the dialog for a link to another site
@@ -88,10 +88,10 @@ function WritableText(props: TextEditorProps) {
     names,
     isLocked,
     shouldFocus,
-    onUpdate(newContent, source, { transaction }) {
-      onChange(newContent, source);
+    onUpdate(newContent, { transaction }) {
+      onChange(newContent, isTyping(transaction));
 
-      const canDivide = source === "typed" && !editor.view.composing && !isKeyHeldRef.current;
+      const canDivide = !editor.view.composing && !isKeyHeldRef.current;
       const parts = canDivide ? splitAtDivider(editor.state, transaction.before) : null;
       if (parts && (parts.head || !isUnderDivider)) onDivide(parts);
     },

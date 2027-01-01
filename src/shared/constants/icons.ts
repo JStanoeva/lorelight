@@ -20,6 +20,8 @@ export const ICONS = {
   arrowLeft: { path: "M20 12H4 M11 5l-7 7 7 7" },
   arrowRight: { path: "M3 12h18 M14 5l7 7-7 7" },
   arrowDown: { path: "M5 12l7 7 7-7 M12 19V4" },
+  undo: { path: "M8.5 5L4 9.5 8.5 14 M4 9.5h10a5 5 0 0 1 0 10h-3.5" },
+  redo: { path: "M15.5 5L20 9.5 15.5 14 M20 9.5H10a5 5 0 0 0 0 10h3.5" },
   page: { path: "M6 3h8l5 5v13H5V3h1 M14 3v6h5 M9 13h6 M9 17h5" },
   lock: { path: "M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3" },
   plus: { path: "M12 5v14 M5 12h14" },

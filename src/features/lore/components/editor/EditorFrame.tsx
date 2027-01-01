@@ -62,7 +62,7 @@ export default function EditorFrame(props: EditorFrameProps) {
       editLink();
     } else if (event.altKey && event.key === "F10") {
       event.preventDefault();
-      toolbarRef.current?.querySelector("button")?.focus();
+      toolbarRef.current?.querySelector<HTMLElement>(".format-buttons > button")?.focus();
     }
   }
 

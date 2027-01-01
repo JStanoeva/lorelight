@@ -1,4 +1,5 @@
 import { isBlank } from "../../../shared/utils/cleanText.ts";
+import { toComparable } from "../../../shared/utils/fingerprint.ts";
 import {
   alignField,
   duplicateField,
@@ -13,53 +14,43 @@ import {
   withKeys,
 } from "./arrangeFields.ts";
 import type { Destination, FieldStep, InsertPoint, PictureSpot, RowAlign } from "./arrangeFields.ts";
-import { isObject } from "./readJson.ts";
+import { isObject, readText } from "./readJson.ts";
 import type { JsonObject } from "./readJson.ts";
-import { isEmptyContent, isHiddenField } from "./storedFields.ts";
+import type { LoreValues } from "./loreValidation.ts";
+import { isHiddenField } from "./storedFields.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 
-const STEPS_MAX = 50;
+const STEPS_MAX = 100;
+export type StepType = "undo" | "redo";
 
 // The keys that say where a field stands and how it looks. All others are its words.
 const LOOK_KEYS = ["tone", "mark", "textAlign", "spacing"] as const;
 const LAYOUT_KEYS: string[] = ["cell", "width", "side", "place", "hidden", ...LOOK_KEYS];
+
 // What somebody types. All other keys are chosen.
-const TYPED_KEYS = ["content", "label", "value", "credit", "caption"];
+const WORD_KEYS = ["content", "label", "value", "credit", "caption"];
 
-// Whether words were typed, or taken back or brought again by the text they stand in
-export type WordSource = "typed" | "undo" | "redo";
-
-interface HistoryStep {
+// The entry at one moment. Who can read it, its project and its folder aren't part of it, so Ctrl+Z
+// never changes those.
+export interface EntryStep {
   rows: StoredRow[];
-  hasTyped: boolean;
-  // The fields that came with the step, as they were then
-  added: StoredField[];
-  // The words of the entry's tags back then
-  tagsText: string;
+  values: LoreValues;
 }
 
-export interface FieldHistory {
-  rows: StoredRow[];
+export interface FieldHistory extends EntryStep {
   // What Cancel goes back to: the fields from before anything was changed, but with everything hidden
   // that has been hidden since
   beginning: StoredRow[];
-  past: HistoryStep[];
-  future: HistoryStep[];
-  // Whether something was written since the last step. Then Ctrl+Z in a line of text belongs to the
-  // browser, which takes back the words.
-  hasTyped: boolean;
+  // The entry as it was before each step, and after each step that was taken back
+  past: EntryStep[];
+  future: EntryStep[];
+  // The place somebody is typing in. Until they pause or go on somewhere else, it's one step.
+  typedIn: string | null;
   // Dragging a corner changes a picture many times, but it's one step
   gesture: string | null;
-  // Fields whose words were taken back, as they were before. When such a field is drawn anew, its
-  // text has forgotten them.
-  undone: Record<string, StoredField>;
-  // Goes up when a field has to be drawn anew, because the editor of a text reads its words only once
-  versions: Record<string, number>;
   // The field that a copy, a half or one with another value was made from. All of them can hold the
   // same words, so whoever hides one hides the others in the steps before and after.
   origins: Record<string, string>;
-  // Tags are written outside of their field
-  tagsText: string;
 }
 
 export interface FieldResize {
@@ -109,27 +100,23 @@ export type Arrangement =
 
 export type FieldAction =
   | Arrangement
-  // Words, a picture's address, a link
-  | { type: "change"; id: string; changes: JsonObject; source?: WordSource }
+  // Words, a picture's address, a link. `typedIn`: the line or text somebody types in. Without it,
+  // it's a step of its own. `isComposing`: a keyboard is still putting a word together, and changes
+  // several letters at once.
+  | { type: "change"; id: string; changes: JsonObject; typedIn?: string; isComposing?: boolean }
+  // The same outside of the fields, like the title or the cover
+  | { type: "write"; changes: Partial<LoreValues>; typedIn?: string; isComposing?: boolean }
+  | { type: "pause" }
+  // Changed outside of this page, so there's nothing to take back here
+  | { type: "follow"; follow: (values: LoreValues) => LoreValues }
+  // An entry keeps its last title
+  | { type: "restoreTitle"; title: string }
   | Audience
-  // Something was written outside of the fields, like the title or the tags
-  | { type: "typed"; tagsText?: string }
-  | { type: "undo" | "redo" }
-  | { type: "restart" };
+  | { type: StepType }
+  | { type: "restart"; values: LoreValues };
 
-export function startHistory(rows: StoredRow[], beginning = rows): FieldHistory {
-  return {
-    rows,
-    beginning,
-    past: [],
-    future: [],
-    hasTyped: false,
-    gesture: null,
-    undone: {},
-    versions: {},
-    origins: {},
-    tagsText: "",
-  };
+export function startHistory(rows: StoredRow[], values: LoreValues, beginning = rows): FieldHistory {
+  return { rows, values, beginning, past: [], future: [], typedIn: null, gesture: null, origins: {} };
 }
 
 export function arrangeFields(rows: StoredRow[], action: Arrangement): StoredRow[] {
@@ -157,25 +144,11 @@ export function arrangeFields(rows: StoredRow[], action: Arrangement): StoredRow
   }
 }
 
-// The rows as they stood in that step, but with the words as they are now. A removed field comes
-// back with the words it had.
-function restoreRows(rows: StoredRow[], current: StoredRow[]) {
-  const currentFields = new Map(current.flat().map((field) => [field.id, field]));
-
-  return rows.map((row) =>
-    row.map((field) => {
-      const now = currentFields.get(field.id);
-      if (!now) return field;
-      if (LAYOUT_KEYS.every((key) => now[key] === field[key])) return now;
-
-      const words = Object.entries(now).filter(([key]) => !LAYOUT_KEYS.includes(key));
-      return { ...field, ...Object.fromEntries(words) };
-    }),
-  );
-}
-
-function isWithoutWords(value: unknown) {
-  return typeof value === "string" ? isBlank(value) : isEmptyContent(value);
+// The words of `source`, in the place and with the look that `field` has
+function withWordsOf(field: StoredField, source: StoredField): StoredField {
+  const words = Object.entries(source).filter(([key]) => !LAYOUT_KEYS.includes(key));
+  const layout = Object.entries(field).filter(([key]) => LAYOUT_KEYS.includes(key));
+  return { ...Object.fromEntries([...words, ...layout]), id: field.id, type: field.type };
 }
 
 // Going back or forward never changes who reads a field that's still there
@@ -242,56 +215,175 @@ export function hideLikeIn(rows: StoredRow[], older: StoredRow[], origins: Recor
 
 // In the steps that can bring the words back, and in the beginning
 function hideWords(state: FieldHistory, fields: StoredField[], shown: StoredField[]): FieldHistory {
-  const { past, future, origins } = state;
+  const { rows, values, past, future, origins } = state;
   const hidden = new Set(fields.map((field) => getOrigin(origins, field)));
-  const hideInStep = (step: HistoryStep) => ({ ...step, rows: hideOrigins(step.rows, hidden, origins) });
+  // A copy that others still read can have had the same words
+  const copies = rows.flat().filter((field) => !isHiddenField(field) && hidden.has(getOrigin(origins, field)));
+  const hideInStep = (step: EntryStep) =>
+    copies.reduce((words, copy) => forgetWords(words, copy, values), { ...step, rows: hideOrigins(step.rows, hidden, origins) });
 
   return {
     ...state,
     beginning: hideOrigins(state.beginning, hidden, origins, shown),
     past: past.map(hideInStep),
     future: future.map(hideInStep),
+    typedIn: null,
     gesture: null,
   };
 }
 
-function hasNewWords(field: StoredField, first: StoredField) {
-  return TYPED_KEYS.some((key) => !isWithoutWords(field[key]) && JSON.stringify(field[key]) !== JSON.stringify(first[key]));
+// Words that were taken out while nobody else could read them don't come back into the open
+function forgetWords({ rows, values }: EntryStep, shown: StoredField, { tagsText }: LoreValues): EntryStep {
+  return {
+    rows: rows.map((row) => row.map((field) => (field.id === shown.id ? withWordsOf(field, shown) : field))),
+    values: shown.type === "tags" ? { ...values, tagsText } : values,
+  };
 }
 
-// Whether going back would take away a field that was written in since it came
-export function isUndoBlocked({ rows, past, tagsText }: FieldHistory) {
-  const fields = rows.flat();
-  const step = past.at(-1);
-  return (step?.added ?? []).some((first) => {
-    const field = fields.find(({ id }) => id === first.id);
-    if (field?.type === "tags") return !isBlank(tagsText) && tagsText !== step?.tagsText;
-    // The name of a link is chosen with its entry
-    return field && field.type !== "link" && hasNewWords(field, first);
-  });
+// Of stored JSON, whose keys can have come back from the database in another order
+function isSame(one: unknown, other: unknown) {
+  return one === other || JSON.stringify(toComparable(one)) === JSON.stringify(toComparable(other));
 }
 
-function changeWords(state: FieldHistory, id: string, changes: JsonObject, source: WordSource): FieldHistory {
-  const field = state.rows.flat().find((item) => item.id === id);
-  if (!field) return state;
+function looksTheSame(one: EntryStep, other: EntryStep) {
+  const names = Object.keys(one.values) as (keyof LoreValues)[];
+  return (
+    names.every((name) => one.values[name] === other.values[name]) &&
+    one.rows.length === other.rows.length &&
+    one.rows.every(
+      (row, index) =>
+        row.length === other.rows[index].length && row.every((field, place) => isSame(field, other.rows[index][place])),
+    )
+  );
+}
 
-  const changed = { ...field, ...changes };
-  const rows = state.rows.map((row) => (row.includes(field) ? row.map((item) => (item === field ? changed : item)) : row));
-  const next = { ...state, rows, hasTyped: true, gesture: null };
+function withStep(state: FieldHistory): FieldHistory {
+  const { rows, values, past } = state;
+  return { ...state, past: [...past, { rows, values }].slice(-STEPS_MAX), future: [], typedIn: null, gesture: null };
+}
 
-  // As everywhere, Ctrl+Y ends with the first new word. Otherwise it could take that word away.
-  if (source === "typed") return { ...next, future: [], undone: {} };
-  if (source === "redo" || state.undone[id]) return next;
-  return { ...next, undone: { ...state.undone, [id]: field } };
+// In a line, or in all paragraphs of a text
+function countLetters(words: unknown): number {
+  if (Array.isArray(words)) return words.reduce<number>((sum, part) => sum + countLetters(part), 0);
+  return isObject(words) ? countLetters(words.text ?? words.content) : readText(words).length;
+}
+
+// Several letters that go at once, like a selected sentence. They're a step of their own, or a sentence
+// that was typed and deleted quickly would be gone for good. Two can be a single emoji.
+function isCut(words: JsonObject, changes: JsonObject) {
+  const before = Object.keys(changes).map((key) => words[key]);
+  return countLetters(before) - countLetters(Object.values(changes)) > 2;
+}
+
+function withWordStep(state: FieldHistory, typedIn: string | undefined, isNewStep: boolean): FieldHistory {
+  const goesOn = typedIn && typedIn === state.typedIn && !isNewStep;
+  return goesOn ? state : { ...withStep(state), typedIn: typedIn ?? null };
+}
+
+// In the entry and in all of its steps
+function changeEverywhere(state: FieldHistory, change: (words: EntryStep) => EntryStep): FieldHistory {
+  const { rows, values, past, future } = state;
+  return { ...state, ...change({ rows, values }), past: past.map(change), future: future.map(change) };
+}
+
+// The last one that looks different. Words can have been typed and deleted again, and then there's
+// nothing to see of that step.
+function findStep({ rows, values, past, future }: FieldHistory, type: StepType) {
+  const steps = type === "undo" ? past : future;
+  return steps.findLastIndex((step) => !looksTheSame({ ...step, rows: keepReaders(step.rows, rows) }, { rows, values }));
+}
+
+export function canStep(state: FieldHistory, type: StepType) {
+  return findStep(state, type) >= 0;
+}
+
+function takeStep(state: FieldHistory, type: StepType): FieldHistory {
+  const { rows, values, past, future } = state;
+  const [from, to] = type === "undo" ? [past, future] : [future, past];
+  const index = findStep(state, type);
+  if (index < 0) return state;
+
+  const rest = from.slice(0, index);
+  const passed = [...to, { rows, values }];
+  return {
+    ...state,
+    rows: keepReaders(from[index].rows, rows),
+    values: from[index].values,
+    past: type === "undo" ? rest : passed,
+    future: type === "undo" ? passed : rest,
+    typedIn: null,
+    gesture: null,
+  };
+}
+
+// What differs between two steps: something outside of the fields, or a field that's in both. `line`
+// is missing when its words are the same, and only its picture or its look has changed.
+export interface StepChange {
+  id?: string;
+  line?: string;
+  before?: unknown;
+  after?: unknown;
+}
+
+export function findChange(before: EntryStep, after: EntryStep): StepChange | null {
+  const names = Object.keys(before.values) as (keyof LoreValues)[];
+  const name = names.find((item) => before.values[item] !== after.values[item]);
+  if (name) return { line: name, before: before.values[name], after: after.values[name] };
+
+  const fields = new Map(before.rows.flat().map((field) => [field.id, field]));
+  for (const field of after.rows.flat()) {
+    const old = fields.get(field.id);
+    if (old && !isSame(old, field)) {
+      const line = WORD_KEYS.find((key) => !isSame(old[key], field[key]));
+      return line ? { id: field.id, line, before: old[line], after: field[line] } : { id: field.id };
+    }
+  }
+  return null;
 }
 
 export function changeFields(state: FieldHistory, action: FieldAction): FieldHistory {
-  const { rows, past, future, hasTyped, undone, versions } = state;
+  const { rows, values } = state;
 
   switch (action.type) {
-    case "typed": {
-      const { tagsText = state.tagsText } = action;
-      return hasTyped && tagsText === state.tagsText ? state : { ...state, tagsText, hasTyped: true, gesture: null };
+    case "change": {
+      const { id, changes, typedIn, isComposing } = action;
+      const field = rows.flat().find((item) => item.id === id);
+      const changed = field && { ...field, ...changes };
+      // The same picture chosen once more takes no step away from Ctrl+Y
+      if (!changed || (!typedIn && isSame(changed, field))) return state;
+
+      return {
+        ...withWordStep(state, typedIn && `${id} ${typedIn}`, !isComposing && isCut(field, changes)),
+        rows: rows.map((row) => (row.includes(field) ? row.map((item) => (item === field ? changed : item)) : row)),
+      };
+    }
+
+    case "write": {
+      const { changes, typedIn, isComposing } = action;
+      const changed = { ...values, ...changes };
+      if (!typedIn && isSame(changed, values)) return state;
+      return { ...withWordStep(state, typedIn, !isComposing && isCut({ ...values }, { ...changes })), values: changed };
+    }
+
+    case "pause":
+      return state.typedIn ? { ...state, typedIn: null } : state;
+
+    case "follow": {
+      const names = Object.keys(values) as (keyof LoreValues)[];
+      const followed = action.follow(values);
+      const changed = names.filter((name) => followed[name] !== values[name]).map((name) => [name, followed[name]]);
+      if (changed.length === 0) return state;
+
+      const changes: Partial<LoreValues> = Object.fromEntries(changed);
+      return changeEverywhere(state, (words) => ({ ...words, values: { ...words.values, ...changes } }));
+    }
+
+    case "restoreTitle": {
+      const { title } = action;
+      const restored = changeEverywhere(state, (words) =>
+        isBlank(words.values.title) ? { ...words, values: { ...words.values, title } } : words,
+      );
+      return { ...restored, typedIn: null };
     }
 
     case "hide": {
@@ -309,74 +401,28 @@ export function changeFields(state: FieldHistory, action: FieldAction): FieldHis
       return hideWords({ ...state, rows: hideOrigins(rows, hidden, state.origins, shown) }, fields, shown);
     }
 
-    // Its text begins anew, with a new object. Otherwise its own Ctrl+Z could bring back words that
-    // were taken out while nobody else could read them.
     case "show": {
-      const { id, content } = action.field;
-      const field = isObject(content) ? { ...action.field, content: { ...content } } : action.field;
-      return {
-        ...state,
-        rows: replaceField(rows, id, field),
-        gesture: null,
-        undone: {},
-        versions: { ...versions, [id]: (versions[id] ?? 0) + 1 },
-      };
-    }
-
-    case "change":
-      return changeWords(state, action.id, action.changes, action.source ?? "typed");
-
-    // Every text begins anew
-    case "restart": {
-      const ids = state.beginning.flat().map(({ id }) => id);
-      return {
-        ...startHistory(state.beginning),
-        origins: state.origins,
-        versions: { ...versions, ...Object.fromEntries(ids.map((id) => [id, (versions[id] ?? 0) + 1])) },
-      };
+      const { field } = action;
+      const known = changeEverywhere(state, (words) => forgetWords(words, field, values));
+      return { ...known, rows: replaceField(rows, field.id, field), typedIn: null, gesture: null };
     }
 
     case "undo":
-    case "redo": {
-      const isUndo = action.type === "undo";
-      const [from, to] = isUndo ? [past, future] : [future, past];
-      const step = from.at(-1);
-      if (!step || (isUndo && isUndoBlocked(state))) return state;
+    case "redo":
+      return takeStep(state, action.type);
 
-      const rest = from.slice(0, -1);
-      const allWords = restoreRows(rows, [Object.values(undone)]);
-      const saved = [...to, { ...step, rows: allWords, hasTyped }];
-      const returned = Object.keys(isUndo ? {} : undone).map((id) => [id, (versions[id] ?? 0) + 1]);
-      return {
-        ...state,
-        rows: keepReaders(restoreRows(step.rows, isUndo ? rows : allWords), rows),
-        past: isUndo ? rest : saved,
-        future: isUndo ? saved : rest,
-        hasTyped: step.hasTyped,
-        gesture: null,
-        undone: isUndo ? undone : {},
-        versions: { ...versions, ...Object.fromEntries(returned) },
-      };
-    }
+    case "restart":
+      return { ...startHistory(state.beginning, action.values), origins: state.origins };
 
     default: {
       const arranged = arrangeFields(rows, action);
-      if (arranged === rows) return state;
+      if (looksTheSame({ rows: arranged, values }, state)) return state;
 
       const gesture = (action.type === "resize" || action.type === "style") && action.gesture ? action.gesture : null;
       if (gesture && gesture === state.gesture) return { ...state, rows: arranged };
       const knownIds = new Set(rows.flat().map(({ id }) => id));
       const added = arranged.flat().filter(({ id }) => !knownIds.has(id));
-      return {
-        ...state,
-        rows: arranged,
-        past: [...past, { rows, hasTyped, added, tagsText: state.tagsText }].slice(-STEPS_MAX),
-        future: [],
-        hasTyped: false,
-        gesture,
-        undone: {},
-        origins: getOrigins(state, action, added),
-      };
+      return { ...withStep(state), rows: arranged, gesture, origins: getOrigins(state, action, added) };
     }
   }
 }

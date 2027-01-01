@@ -1,4 +1,4 @@
-import type { FormErrors } from "../../../shared/hooks/useForm.ts";
+import type { FormErrors } from "../../../shared/hooks/useFormErrors.ts";
 import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import type { ErrorLike } from "../../../shared/utils/getErrorMessage.ts";

@@ -158,6 +158,13 @@ describe("insertField", () => {
     expect(show(insertField(rows, added, { at: "below", id: "gone" }))).toEqual(["a", "b c", "new", "t"]);
   });
 
+  it("leaves both halves hidden when the text was hidden while the place was chosen", () => {
+    const text = field("s", { type: "text", content: "first second" });
+    const halves = splitField(text, ["first", "second"]);
+    const rows = insertField([[{ ...text, hidden: true }]], field("new"), { at: "cursor", id: "s", halves });
+    expect(rows.map(([item]) => [item.content, item.hidden])).toEqual([["first", true], [undefined, undefined], ["second", true]]);
+  });
+
   it("goes between the two halves of a text", () => {
     const text = { id: "s", type: "spoiler", label: "Who", tone: "rose", hidden: true, content: "whole", cell: { width: 40 } };
     const halves = splitField(text, ["first", "second"]);

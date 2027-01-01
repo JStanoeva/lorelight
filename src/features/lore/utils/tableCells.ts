@@ -3,6 +3,7 @@ import { Selection } from "@tiptap/pm/state";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { addColumn, addRow, cellAround, CellSelection, removeColumn, removeRow, TableMap } from "@tiptap/pm/tables";
 import type { Editor } from "@tiptap/react";
+import { asOwnStep } from "./wordSteps.ts";
 
 // The editor of a table holds that table and nothing else, so its own content starts at 1. Its rows
 // all have the same length, and no cell is merged with another one.
@@ -85,7 +86,7 @@ export function canDeleteColumn({ columnCount }: TableLook) {
 
 export function changeTable(editor: Editor, change: TableChange) {
   editor.commands.command(({ tr }) => {
-    applyTableChange(tr, change, getTableLook(tr));
+    applyTableChange(asOwnStep(tr), change, getTableLook(tr));
     return true;
   });
 }

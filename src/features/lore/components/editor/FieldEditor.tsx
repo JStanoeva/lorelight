@@ -8,7 +8,7 @@ import { HiddenFieldContext } from "../../context/HiddenFieldContext.ts";
 import { divideField, withKeys } from "../../utils/arrangeFields.ts";
 import type { InsertPoint } from "../../utils/arrangeFields.ts";
 import type { LoreNames } from "../../hooks/useLoreNames.ts";
-import type { FieldResize, WordSource } from "../../utils/fieldHistory.ts";
+import type { FieldResize } from "../../utils/fieldHistory.ts";
 import { getLineError, getLineLimit } from "../../utils/fieldLimits.ts";
 import { getFieldName } from "../../utils/fieldName.ts";
 import { getFieldSymbol, getFieldTone } from "../../utils/fieldStyle.ts";
@@ -37,9 +37,6 @@ import type { TextTools } from "./TextEditor.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
 
 const HAS_TONE = ["highlight", "spoiler", "quote"];
-
-// What the browser says about Ctrl+Z and Ctrl+Y in a line of text
-const WORD_SOURCES: Record<string, WordSource> = { historyUndo: "undo", historyRedo: "redo" };
 
 // The field whose menu is open
 export interface ArrangedField {
@@ -71,7 +68,8 @@ interface FieldEditorProps {
   names: LoreNames;
   // The words of the entry's last date
   lastDate: string;
-  onChange: (id: string, changes: JsonObject, source?: WordSource) => void;
+  // `typedIn`: the line or text somebody types in
+  onChange: (id: string, changes: JsonObject, typedIn?: string) => void;
   // With other words or another date, chosen with a button
   onReplace: (id: string, field: StoredField, label: string) => void;
   onRemove: (id: string, name: string, button: Element) => void;
@@ -194,12 +192,10 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
         // As on the page: a number reads from left to right in Arabic lore too
         dir={isNumeric ? "auto" : undefined}
         readOnly={isLocked}
+        data-line={key}
         // Nothing is cut off: a long pasted text stays until its writer has shortened it
         error={getLineError(field, key)}
-        onChange={({ target, nativeEvent }) => {
-          const source = nativeEvent instanceof InputEvent ? WORD_SOURCES[nativeEvent.inputType] : undefined;
-          onChange(field.id, { [key]: target.value }, source);
-        }}
+        onChange={({ target }) => onChange(field.id, { [key]: target.value }, key)}
       />
     );
   }
@@ -219,7 +215,7 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
         isUnderDivider={isUnderDivider}
         names={names}
         toolsRef={textRef}
-        onChange={(content, source) => onChange(field.id, { content }, source)}
+        onChange={(content, isTyped) => onChange(field.id, { content }, isTyped ? "content" : undefined)}
         onDivide={(parts) => {
           const divider = createField("divider", isHiddenField(field) ? { hidden: true } : {});
           const halves = divideField(field, parts);
@@ -346,7 +342,7 @@ function renderContent(props: FieldEditorProps, textRef: Ref<TextTools>) {
           isRtl={isRtl}
           isLocked={isLocked}
           shouldFocus={shouldFocus}
-          onChange={(content, source) => onChange(field.id, { content }, source)}
+          onChange={(content, isTyped) => onChange(field.id, { content }, isTyped ? "content" : undefined)}
           onEditLink={onEditLink}
         />
       );

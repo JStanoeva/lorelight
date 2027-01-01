@@ -33,6 +33,25 @@ describe("createTextEditors", () => {
     expect(toContent(other.getJSON())).toEqual(content);
   });
 
+  it("follows words that were changed by something else, with the cursor those words had", () => {
+    const editors = createTextEditors();
+    const first = makeText("One");
+    const editor = editors.open("a", first, OPTIONS);
+    editor.commands.setTextSelection(2);
+    editor.commands.insertContentAt(4, { type: "text", text: " bell" });
+    const second = toContent(editor.getJSON());
+    editors.remember("a", second);
+    editor.commands.setTextSelection({ from: 5, to: 9 });
+
+    editors.follow("a", first);
+    expect(toContent(editor.getJSON())).toEqual(first);
+    expect(editor.state.selection.anchor).toBe(2);
+    expect(editors.open("a", first, OPTIONS)).toBe(editor);
+
+    editors.follow("a", second);
+    expect(editor.state.selection).toMatchObject({ from: 5, to: 9 });
+  });
+
   it("closes them all with the page, but not when the page is entered again at once", () => {
     const editors = createTextEditors();
     const destroy = vi.spyOn(editors.open("a", makeText("One"), OPTIONS), "destroy");

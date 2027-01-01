@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Editor, EditorEvents, Extensions, JSONContent } from "@tiptap/react";
-import type { WordSource } from "../utils/fieldHistory.ts";
 import { drawMentions } from "../utils/mentionNode.ts";
 import type { MentionNames } from "../utils/mentionNode.ts";
-import { getWordSource, toContent } from "../utils/textEditor.ts";
+import { toContent } from "../utils/textEditor.ts";
 import type { TextEditors } from "../utils/textEditors.ts";
 
 interface WordEditorOptions {
@@ -18,8 +18,7 @@ interface WordEditorOptions {
   names: MentionNames;
   isLocked: boolean;
   shouldFocus: boolean;
-  // `source`: typed, or from Ctrl+Z and Ctrl+Y
-  onUpdate: (content: JSONContent, source: WordSource, event: EditorEvents["update"]) => void;
+  onUpdate: (content: JSONContent, event: EditorEvents["update"]) => void;
 }
 
 // ProseMirror scrolls to the cursor by itself and doesn't know the page's scroll-padding, so after an
@@ -35,8 +34,8 @@ const cursorRoom = {
   right: 0,
 };
 
-// What the editors of a text and of a table have in common. From here on the editor keeps the words
-// itself, and the page hears of each change.
+// What the editors of a text and of a table have in common. The editor keeps the words itself, and the
+// page hears of each change.
 export function useWordEditor(options: WordEditorOptions): Editor {
   const { id, editors, content, extensions, label, className, names, isLocked, shouldFocus, onUpdate } = options;
   const [isNew] = useState(shouldFocus);
@@ -64,7 +63,8 @@ export function useWordEditor(options: WordEditorOptions): Editor {
     // Not the transaction's text, which doesn't have the links yet that Tiptap makes of typed addresses
     const newContent = toContent(editor.getJSON());
     editors.remember(id, newContent);
-    onUpdate(newContent, getWordSource(event.transaction), event);
+    // At once, so the page never draws older words than those in the editor
+    flushSync(() => onUpdate(newContent, event));
   });
 
   useEffect(() => {
@@ -74,6 +74,8 @@ export function useWordEditor(options: WordEditorOptions): Editor {
       editor.off("update", listener);
     };
   }, [editor]);
+
+  useLayoutEffect(() => editors.follow(id, content), [editors, id, content]);
 
   useLayoutEffect(() => drawMentions(editor, names), [editor, names]);
 

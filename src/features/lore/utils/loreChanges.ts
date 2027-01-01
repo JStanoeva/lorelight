@@ -42,8 +42,8 @@ export interface SentWords {
   values: LoreValues;
 }
 
-// null becomes "" because form fields need strings. When something can't be saved, useForm focuses
-// the first invalid one in this order.
+// null becomes "" because form fields need strings. When something can't be saved, the first
+// invalid one in this order gets the focus.
 export function toLoreFormValues(entry: LoreDetails, rows: StoredRow[]): LoreValues {
   return {
     title: entry.title,

@@ -2,13 +2,13 @@ import { useLayoutEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import type { Editor } from "@tiptap/react";
 import Icon from "../../../../shared/components/Icon.tsx";
-import { isShortcut } from "../../../../shared/utils/isShortcut.ts";
 import { ALIGN_CHOICES, SIZE_CHOICES, TONE_CHOICES } from "../../constants/textChoices.ts";
 import { clearFormats, setLineAlign, setLineSize, setTone } from "../../utils/formatText.ts";
 import type { TextLook } from "../../utils/formatText.ts";
 import { getToolbarPlace } from "../../utils/toolbarPlace.ts";
 import { followWindow, measureWindow } from "../../utils/windowView.ts";
 import ChoiceRow from "./ChoiceRow.tsx";
+import StepButtons from "./StepButtons.tsx";
 
 type RowName = "size" | "tone" | "align";
 
@@ -81,13 +81,6 @@ export default function FormatToolbar({ ref, editor, look, hasHeadings, hasLists
 
   // Escape goes back one step: to the button of the open row, then to the text
   function handleKeyDown(event: KeyboardEvent) {
-    const isRedo = isShortcut(event, "y") || isShortcut(event, "z", true);
-    if (isRedo || isShortcut(event, "z")) {
-      event.preventDefault();
-      format(isRedo ? commands.redo : commands.undo);
-      return;
-    }
-
     if (event.key !== "Escape") {
       return;
     }
@@ -137,6 +130,7 @@ export default function FormatToolbar({ ref, editor, look, hasHeadings, hasLists
       onKeyDown={handleKeyDown}
     >
       <div className="format-buttons">
+        <StepButtons />
         {hasHeadings && renderRowButton("size", "Text or heading", <Icon name="heading" />)}
         {renderRowButton("tone", "Text colour", <span className="format-ink" data-tone={look.tone}>A</span>)}
         {renderButton("Bold", look.isBold, <b>B</b>, () => commands.toggleBold())}

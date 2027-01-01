@@ -1,5 +1,5 @@
 import type { Tables } from "../../../lib/database.types.ts";
-import type { FormErrors } from "../../../shared/hooks/useForm.ts";
+import type { FormErrors } from "../../../shared/hooks/useFormErrors.ts";
 import { cleanText, isBlank } from "../../../shared/utils/cleanText.ts";
 import { countCharacters, getLinkError } from "../../../shared/utils/validators.ts";
 import { PROJECT_GENRES } from "../constants/genres.ts";

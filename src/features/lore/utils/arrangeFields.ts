@@ -187,12 +187,13 @@ export function insertField(rows: StoredRow[], field: StoredField, point: Insert
     if (index !== -1 && point.at === "below") return rows.toSpliced(index + 1, 0, [field]);
     if (index !== -1 && point.at === "cursor") {
       const [head, tail] = point.halves;
-      // The row's widths can be newer than the halves
+      // The row's widths, and who reads the field, can be newer than the halves
+      const hidden = rows[index].find(({ id }) => id === point.id)?.hidden;
       const split = head
-        ? changeField(rows, point.id, ({ cell }) => withKeys(head, { cell }))
+        ? changeField(rows, point.id, ({ cell }) => withKeys(head, { cell, hidden }))
         : removeField(rows, point.id);
       const next = split.length < rows.length ? index : index + 1;
-      return split.toSpliced(next, 0, [field], [withoutCell(tail)]);
+      return split.toSpliced(next, 0, [field], [withKeys(withoutCell(tail), { hidden })]);
     }
   }
 

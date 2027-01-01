@@ -47,7 +47,6 @@ export interface LoreSession {
 
 // How the editor of an entry begins
 export interface LoreOpening extends LoreBase {
-  values: LoreValues;
   // Also holds the fields that Cancel goes back to
   history: FieldHistory;
   hidesTags: boolean;
@@ -197,18 +196,17 @@ export function openEntry(entry: LoreDetails, kept: KeptWords = {}): LoreOpening
     return shown.some((field) => field.id === savedId);
   });
   const history = changeFields(
-    { ...startHistory(work?.rows ?? entryRows, start.rows), origins },
+    { ...startHistory(work?.rows ?? entryRows, work?.values ?? saved.values, start.rows), origins },
     { type: "hideAll", fields: [...hidden, ...newlyHidden], shown: [...shown, ...made] },
   );
   const beginning = { start, sent: draft?.sent ?? session?.sent ?? [], hasNewlyHidden: newlyHidden.length > 0 };
 
   if (draft && work && !hasSameContent({ values: work.values, rows: history.rows }, saved)) {
-    const { values, savedEntry, savedRows } = work;
+    const { savedEntry, savedRows } = work;
     // Written while nobody else could read them
     const isNewlyPublic = isEffectivelyPublic(entry) && !draft.hasReaders;
     return {
       ...beginning,
-      values,
       savedEntry,
       savedRows,
       history,
@@ -227,12 +225,11 @@ export function openEntry(entry: LoreDetails, kept: KeptWords = {}): LoreOpening
   const firstField = rows.length === 0 && kept.begin ? createField("text") : null;
   return {
     ...beginning,
-    values: saved.values,
     savedEntry: entry,
     savedRows: entryRows,
     hidesTags: saved.hidesTags,
     hasReaderNames: saved.hasReaderNames,
-    history: { ...history, rows: firstField ? [[firstField]] : rows },
+    history: { ...history, rows: firstField ? [[firstField]] : rows, values: saved.values },
     firstField,
     isDraft: false,
     isRecovered: false,

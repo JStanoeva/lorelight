@@ -132,6 +132,8 @@ export function getTextFormats(kind: TextKind) {
       heading: kind === "text" ? HAS_HEADINGS : HAS_NO_HEADINGS,
       horizontalRule: false,
       trailingNode: false,
+      // The page has one list of steps for the whole entry
+      undoRedo: false,
       link: {
         openOnClick: false,
         defaultProtocol: "https",

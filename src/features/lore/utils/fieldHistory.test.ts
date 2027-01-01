@@ -1,26 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { splitField, withKeys } from "./arrangeFields.ts";
-import { changeFields, isUndoBlocked, startHistory } from "./fieldHistory.ts";
-import type { FieldAction, FieldHistory, WordSource } from "./fieldHistory.ts";
+import { canStep, changeFields, findChange, startHistory } from "./fieldHistory.ts";
+import type { FieldAction, FieldHistory } from "./fieldHistory.ts";
+import type { LoreValues } from "./loreValidation.ts";
 import { isHiddenField } from "./storedFields.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 
+const VALUES: LoreValues = { title: "The Last Bell", category: "history", tagsText: "bells", image_url: "", hides_cover: false };
 const text = (id: string, content = `words of ${id}`): StoredField => ({ id, type: "text", content });
 const show = (rows: StoredRow[]) => rows.map((row) => row.map(({ id }) => id).join(" "));
 const getWords = ({ rows }: FieldHistory, id: string) => rows.flat().find((field) => field.id === id)?.content;
 
-const write = (id: string, content: string, source?: WordSource): FieldAction => ({
-  type: "change",
-  id,
-  changes: { content },
-  source,
-});
+// As somebody types it, and a pause afterwards
+const write = (id: string, content: string): FieldAction[] => [
+  { type: "change", id, changes: { content }, typedIn: "content" },
+  { type: "pause" },
+];
+const writeTitle = (title: string): FieldAction[] => [{ type: "write", changes: { title }, typedIn: "title" }, { type: "pause" }];
 const addNew: FieldAction = { type: "insert", field: text("new", ""), point: { at: "start" } };
 const undo: FieldAction = { type: "undo" };
 const redo: FieldAction = { type: "redo" };
-const run = (state: FieldHistory, ...actions: FieldAction[]) => actions.reduce(changeFields, state);
+const run = (state: FieldHistory, ...actions: (FieldAction | FieldAction[])[]) => actions.flat().reduce(changeFields, state);
 
-const start = () => startHistory([[text("a")], [text("b")], [text("c")]]);
+const begin = (rows: StoredRow[], beginning?: StoredRow[]) => startHistory(rows, VALUES, beginning);
+const start = () => begin([[text("a")], [text("b")], [text("c")]]);
 
 const find = ({ rows }: FieldHistory, id: string) => rows.flat().find((field) => field.id === id);
 const hide = (state: FieldHistory, id: string) => changeFields(state, { type: "hide", id });
@@ -35,7 +38,58 @@ describe("changeFields", () => {
 
     expect(getWords(after, "a")).toBe("new");
     expect(after.rows[1]).toBe(before.rows[1]);
-    expect(after.past).toEqual([]);
+  });
+
+  it("takes back words, moves, the title and the cover in the order they were made", () => {
+    const state = run(
+      start(),
+      write("a", "first"),
+      { type: "move", id: "c", step: "up" },
+      writeTitle("The First Bell"),
+      { type: "write", changes: { image_url: "https://example.com/bell.webp" } },
+      write("b", "last"),
+    );
+    const look = (now: FieldHistory) => [show(now.rows), getWords(now, "a"), getWords(now, "b"), now.values.title, now.values.image_url !== ""];
+    const steps = [
+      [["a", "b", "c"], "words of a", "words of b", "The Last Bell", false],
+      [["a", "b", "c"], "first", "words of b", "The Last Bell", false],
+      [["a", "c", "b"], "first", "words of b", "The Last Bell", false],
+      [["a", "c", "b"], "first", "words of b", "The First Bell", false],
+      [["a", "c", "b"], "first", "words of b", "The First Bell", true],
+      [["a", "c", "b"], "first", "last", "The First Bell", true],
+    ];
+
+    let now = state;
+    for (const step of steps.toReversed()) {
+      expect(look(now)).toEqual(step);
+      now = run(now, undo);
+    }
+    for (const step of steps) {
+      expect(look(now)).toEqual(step);
+      now = run(now, redo);
+    }
+  });
+
+  it("counts what's typed without a pause as one step, and every other place as another", () => {
+    const type = (id: string, content: string): FieldAction => ({ type: "change", id, changes: { content }, typedIn: "content" });
+    const state = run(start(), type("a", "o"), type("a", "on"), type("a", "one"), type("b", "t"), type("b", "tw"), { type: "pause" }, type("b", "two"));
+    expect(state.past).toHaveLength(3);
+    expect(getWords(run(state, undo), "b")).toBe("tw");
+    expect(getWords(run(state, undo, undo), "b")).toBe("words of b");
+    expect(getWords(run(state, undo, undo), "a")).toBe("one");
+    expect(run(state, undo, undo, undo).rows).toEqual(start().rows);
+
+    // The lines of one field are places of their own
+    const line = (key: string, value: string): FieldAction => ({ type: "change", id: "d", changes: { [key]: value }, typedIn: key });
+    const detail = run(begin([[{ id: "d", type: "detail" }]]), line("label", "Age"), line("value", "30"));
+    expect(run(detail, undo).rows).toEqual([[{ id: "d", type: "detail", label: "Age" }]]);
+  });
+
+  it("counts a choice as a step of its own, also in the middle of typing", () => {
+    const type = (content: string): FieldAction => ({ type: "change", id: "a", changes: { content }, typedIn: "content" });
+    const state = run(start(), type("bell"), { type: "change", id: "a", changes: { content: "BELL" } }, type("BELLS"));
+    expect(getWords(run(state, undo), "a")).toBe("BELL");
+    expect(getWords(run(state, undo, undo), "a")).toBe("bell");
   });
 
   it("takes back a removed field with its words", () => {
@@ -45,100 +99,44 @@ describe("changeFields", () => {
     expect(getWords(run(removed, undo), "b")).toBe("written first");
   });
 
-  it("never takes back words that were written after a move", () => {
-    const state = run(
-      start(),
-      { type: "move", id: "c", step: "joinAbove" },
-      write("a", "written after"),
-      write("c", "this too"),
-      undo,
-    );
-
-    expect(show(state.rows)).toEqual(["a", "b", "c"]);
-    expect(getWords(state, "a")).toBe("written after");
-    expect(getWords(state, "c")).toBe("this too");
-  });
-
-  it("takes back an added field, and brings it again", () => {
-    const undone = run(start(), addNew, undo);
-    expect(show(undone.rows)).toEqual(["a", "b", "c"]);
-    expect(show(run(undone, redo).rows)).toEqual(["new", "a", "b", "c"]);
-    expect(show(run(undone, redo, undo).rows)).toEqual(["a", "b", "c"]);
-  });
-
-  it("stops before it takes away words that were written since", () => {
+  it("takes back an added field after its words, and brings both again", () => {
     const written = run(start(), addNew, write("new", "a page of words"));
-    expect(isUndoBlocked(written)).toBe(true);
-    expect(run(written, undo)).toBe(written);
-
-    // A move after that can be undone, but nothing before it
-    const moved = run(written, { type: "move", id: "new", step: "down" }, undo);
-    expect(show(moved.rows)).toEqual(["new", "a", "b", "c"]);
-    expect(run(moved, undo)).toBe(moved);
-  });
-
-  it("stops before it joins two halves when one of them was written in", () => {
-    const halves = splitField(text("a"), ["words", "of a"]);
-    const split = run(start(), { type: "insert", field: text("new", ""), point: { at: "cursor", id: "a", halves } });
-    expect(isUndoBlocked(run(split, write("a", "x")))).toBe(false);
-    expect(isUndoBlocked(run(split, write(halves[1].id, "of a and more")))).toBe(true);
-    expect(isUndoBlocked(run(split, write(halves[0].id, "")))).toBe(false);
-  });
-
-  it("stops before it takes away the field of new tags", () => {
-    const added = run(start(), { type: "insert", field: { id: "t", type: "tags" }, point: { at: "end" } });
-    const typed = run(added, { type: "typed", tagsText: "river" });
-    expect(isUndoBlocked(typed)).toBe(true);
-    expect(isUndoBlocked(run(typed, { type: "typed" }))).toBe(true);
-    expect(isUndoBlocked(run(typed, { type: "typed", tagsText: "" }))).toBe(false);
-    // They were there before their field came back
-    const back = run(typed, { type: "remove", id: "t" }, { type: "insert", field: { id: "t2", type: "tags" }, point: { at: "end" } });
-    expect(isUndoBlocked(back)).toBe(false);
-  });
-
-  it("doesn't stop for a picture or a link that was chosen since", () => {
-    const image = run(start(), { type: "insert", field: { id: "p", type: "image" }, point: { at: "end" } });
-    expect(isUndoBlocked(run(image, { type: "change", id: "p", changes: { url: "new", alt: "A bell" } }))).toBe(false);
-
-    const link = run(start(), { type: "insert", field: { id: "l", type: "link", label: "One" }, point: { at: "end" } });
-    expect(isUndoBlocked(run(link, { type: "change", id: "l", changes: { label: "Two" } }))).toBe(false);
-  });
-
-  it("finds words again that the text itself took back before its field went", () => {
-    const words = [write("new", "a page"), write("new", "a page of words"), write("new", "a page", "undo"), write("new", "", "undo")];
-    const undone = run(start(), addNew, ...words, undo);
-    expect(show(undone.rows)).toEqual(["a", "b", "c"]);
-    expect(getWords(run(undone, redo), "new")).toBe("a page of words");
-  });
-
-  it("finds them again in a field that stayed, and has it drawn anew", () => {
-    const paired: FieldAction = { type: "move", id: "c", step: "joinAbove" };
-    const undone = run(start(), paired, write("c", "more"), write("c", "words of c", "undo"), undo);
-    expect(getWords(undone, "c")).toBe("words of c");
-
-    const redone = run(undone, redo);
-    expect(show(redone.rows)).toEqual(["a", "b c"]);
-    expect(getWords(redone, "c")).toBe("more");
-    expect(redone.versions).toEqual({ c: 1 });
-    expect(redone.undone).toEqual({});
+    expect(getWords(run(written, undo), "new")).toBe("");
+    expect(show(run(written, undo, undo).rows)).toEqual(["a", "b", "c"]);
+    expect(run(written, undo, undo, redo, redo).rows).toEqual(written.rows);
   });
 
   it("can't bring anything again once something new was written", () => {
-    const removed: FieldAction = { type: "remove", id: "b" };
-    const state = run(start(), removed, undo, write("b", "new words"));
+    const state = run(start(), { type: "remove", id: "b" }, undo, write("b", "new words"));
     expect(run(state, redo)).toBe(state);
-
-    const halves = splitField(text("a"), ["words", "of a"]);
-    const split: FieldAction = { type: "insert", field: text("new", ""), point: { at: "cursor", id: "a", halves } };
-    const joined = run(start(), split, undo, write("a", "words of a, and more"));
-    expect(getWords(run(joined, redo), "a")).toBe("words of a, and more");
   });
 
-  it("forgets words that were taken back once something else is written or arranged", () => {
-    const moved: FieldAction = { type: "move", id: "a", step: "down" };
-    const takenBack = [write("c", "more"), write("c", "words of c", "undo")];
-    expect(getWords(run(start(), moved, ...takenBack, write("c", "other"), undo, redo), "c")).toBe("other");
-    expect(getWords(run(start(), ...takenBack, moved, undo, redo), "c")).toBe("words of c");
+  it("passes over a step that left nothing behind", () => {
+    const state = run(start(), write("a", "first"), write("b", "x"), write("b", "words of b"));
+    // Typed and deleted again in one go
+    const typed = run(start(), write("a", "first"), { type: "change", id: "b", changes: { content: "words of b" }, typedIn: "content" });
+    expect(getWords(run(typed, undo), "a")).toBe("words of a");
+    expect(getWords(run(state, undo), "b")).toBe("x");
+
+    const nothing = run(start(), { type: "write", changes: { title: VALUES.title }, typedIn: "title" });
+    expect(canStep(nothing, "undo")).toBe(false);
+    expect(changeFields(nothing, { type: "undo" })).toBe(nothing);
+  });
+
+  it("leaves alone what was changed outside of the page", () => {
+    const state = run(start(), writeTitle("The First Bell"), { type: "write", changes: { category: "artifact" } });
+    const followed = run(state, { type: "follow", follow: (values) => ({ ...values, title: "The Old Bell" }) });
+    expect(followed.past).toHaveLength(2);
+    expect(run(followed, undo).values).toEqual({ ...VALUES, title: "The Old Bell" });
+    expect(run(followed, undo, undo).values).toEqual({ ...VALUES, title: "The Old Bell" });
+    expect(run(state, { type: "follow", follow: (values) => values })).toBe(state);
+  });
+
+  it("gives an emptied title back, and never goes back to an empty one", () => {
+    const emptied = run(start(), write("a", "first"), writeTitle(""), { type: "restoreTitle", title: VALUES.title });
+    expect(emptied.values.title).toBe(VALUES.title);
+    const undone = run(emptied, undo);
+    expect([undone.values.title, getWords(undone, "a")]).toEqual([VALUES.title, "words of a"]);
   });
 
   it("puts a split text together again", () => {
@@ -149,31 +147,21 @@ describe("changeFields", () => {
     expect(run(split, undo).rows).toEqual(start().rows);
   });
 
-  it("puts sizes and sides back, and nothing else", () => {
+  it("puts sizes and sides back", () => {
     const picture = { id: "p", type: "image", url: "old", width: 60, place: "center" };
-    const state = run(
-      startHistory([[picture], [text("a")]]),
-      { type: "picture", id: "p", spot: "wrapEnd" },
-      { type: "change", id: "p", changes: { url: "new" } },
-      undo,
-    );
-    expect(state.rows[0][0]).toEqual({ ...picture, url: "new" });
-    expect(run(state, redo).rows[0][0]).toEqual({ id: "p", type: "image", url: "new", width: 60, side: "end" });
+    const state = run(begin([[picture], [text("a")]]), { type: "picture", id: "p", spot: "wrapEnd" }, { type: "change", id: "p", changes: { url: "new" } });
+    expect(state.rows[0][0]).toEqual({ id: "p", type: "image", url: "new", width: 60, side: "end" });
+    expect(run(state, undo).rows[0][0]).toEqual({ id: "p", type: "image", url: "old", width: 60, side: "end" });
+    expect(run(state, undo, undo).rows[0][0]).toEqual(picture);
   });
 
   it("counts a dragged corner as one step, and the next one as another", () => {
     const resize = (width: number, gesture: string): FieldAction => ({ type: "resize", id: "p", width, gesture });
-    const state = run(startHistory([[{ id: "p", type: "image" }]]), resize(80, "1"), resize(60, "1"), resize(50, "2"), resize(40, "2"));
+    const state = run(begin([[{ id: "p", type: "image" }]]), resize(80, "1"), resize(60, "1"), resize(50, "2"), resize(40, "2"));
 
     expect(state.past).toHaveLength(2);
     expect(run(state, undo).rows[0][0].width).toBe(60);
     expect(run(state, undo, undo).rows[0][0]).toEqual({ id: "p", type: "image" });
-  });
-
-  it("takes back a colour without the words that were written since", () => {
-    const state = run(start(), { type: "style", id: "a", styles: { tone: "rose" } }, write("a", "written after"), undo);
-    expect(state.rows[0][0]).toEqual(text("a", "written after"));
-    expect(run(state, redo).rows[0][0]).toEqual({ ...text("a", "written after"), tone: "rose" });
   });
 
   it("counts one slider as one step, and every choice as its own", () => {
@@ -187,14 +175,6 @@ describe("changeFields", () => {
     expect(run(state, undo, undo, undo).rows).toEqual(start().rows);
   });
 
-  it("knows whether the last thing was a step or words", () => {
-    const moved = run(start(), write("a", "x"), { type: "move", id: "a", step: "down" });
-    expect(moved.hasTyped).toBe(false);
-    expect(run(moved, { type: "typed" }).hasTyped).toBe(true);
-    // Before the move there were words
-    expect(run(moved, undo).hasTyped).toBe(true);
-  });
-
   it("does nothing when there's nothing to do", () => {
     const state = start();
     expect(run(state, undo, redo)).toBe(state);
@@ -205,25 +185,23 @@ describe("changeFields", () => {
     const state = run(start(), { type: "move", id: "a", step: "down" }, undo, { type: "move", id: "c", step: "up" });
     expect(state.future).toEqual([]);
 
-    const moves = Array.from({ length: 60 }, (_, index): FieldAction => ({ type: "move", id: "a", step: index % 2 ? "up" : "down" }));
-    expect(run(start(), ...moves).past).toHaveLength(50);
+    const moves = Array.from({ length: 120 }, (_, index): FieldAction => ({ type: "move", id: "a", step: index % 2 ? "up" : "down" }));
+    expect(run(start(), ...moves).past).toHaveLength(100);
   });
 });
 
 describe("Cancel", () => {
-  const restart: FieldAction = { type: "restart" };
+  const restart: FieldAction = { type: "restart", values: VALUES };
 
   it("goes back to the beginning, however much was changed", () => {
-    const changed = run(start(), write("a", "new"), { type: "remove", id: "b" }, addNew, undo);
+    const changed = run(start(), write("a", "new"), writeTitle("Other"), { type: "remove", id: "b" }, addNew, undo);
     const back = run(changed, restart);
-    expect(back.rows).toEqual(start().rows);
-    expect([back.past, back.future, back.hasTyped]).toEqual([[], [], false]);
-    // Each text is drawn anew, with the words of back then
-    expect(back.versions).toEqual({ a: 1, b: 1, c: 1 });
+    expect([back.rows, back.values]).toEqual([start().rows, VALUES]);
+    expect([back.past, back.future]).toEqual([[], []]);
   });
 
   it("knows the beginning after a refresh too", () => {
-    const refreshed = startHistory([[text("a", "new")]], start().rows);
+    const refreshed = begin([[text("a", "new")]], start().rows);
     expect(run(refreshed, write("a", "newer"), restart).rows).toEqual(start().rows);
   });
 
@@ -243,7 +221,7 @@ describe("Cancel", () => {
 describe("hidden fields", () => {
   it("stay hidden when an older step is taken back", () => {
     const moved = run(start(), { type: "move", id: "c", step: "up" });
-    const undone = run(hide(moved, "a"), write("a", "secret"), undo);
+    const undone = run(hide(moved, "a"), write("a", "secret"), undo, undo);
     expect(show(undone.rows)).toEqual(["a", "b", "c"]);
     expect(isHidden(undone, "a")).toBe(true);
     expect(isHidden(run(undone, redo), "a")).toBe(true);
@@ -265,7 +243,7 @@ describe("hidden fields", () => {
     const divided = run(start(), { type: "insert", field: text("new", ""), point: { at: "cursor", id: "b", halves } });
     expect(isHidden(run(hide(divided, halves[1].id), undo), "b")).toBe(true);
     // Its words can be gone by then
-    expect(isHidden(run(hide(divided, halves[1].id), write(halves[1].id, ""), undo), "b")).toBe(true);
+    expect(isHidden(run(hide(divided, halves[1].id), write(halves[1].id, ""), undo, undo), "b")).toBe(true);
     // Hiding the new field between them says nothing about the words around it
     expect(isHidden(run(hide(divided, "new"), undo), "b")).toBe(false);
 
@@ -284,14 +262,14 @@ describe("hidden fields", () => {
 
     // A date that was taken away leaves an empty field
     const date = { id: "d", type: "date", value: "4 September 476" };
-    const cleared = run(startHistory([[date]]), { type: "replace", id: "d", field: { id: "d2", type: "date" } });
+    const cleared = run(begin([[date]]), { type: "replace", id: "d", field: { id: "d2", type: "date" } });
     expect(isHidden(run(hide(cleared, "d2"), undo), "d")).toBe(true);
   });
 
   it("hide the tags wherever they come back, because an entry has them only once", () => {
     const tags = (id: string): StoredField => ({ id, type: "tags" });
     const add = (id: string): FieldAction => ({ type: "insert", field: tags(id), point: { at: "end" } });
-    const added = run(startHistory([[text("a")], [tags("t1")]]), { type: "remove", id: "t1" }, add("t2"));
+    const added = run(begin([[text("a")], [tags("t1")]]), { type: "remove", id: "t1" }, add("t2"));
     expect(isHidden(run(hide(added, "t2"), undo, undo), "t1")).toBe(true);
     expect(isHidden(run(hide(run(added, undo, undo), "t1"), redo, redo), "t2")).toBe(true);
   });
@@ -324,16 +302,30 @@ describe("hidden fields", () => {
   });
 
   it("forget what was taken out of them as soon as they're shown", () => {
-    const content = { type: "doc" };
-    const state = hide(startHistory([[{ id: "a", type: "text", content }]]), "a");
-    expect(state.versions).toEqual({});
+    const secret = run(hide(start(), "a"), write("a", "secret"), write("a", "open"), { type: "style", id: "a", styles: { tone: "rose" } });
+    const shown = run(showAgain(secret, "a"), write("a", "more"));
+    const seen = [undo, undo, undo, undo].map((_, index) => find(run(shown, ...Array(index + 1).fill(undo)), "a"));
+    expect(seen).toEqual([text("a", "open"), text("a", "open"), text("a", "open"), text("a", "open")].map((field, index) => (index === 0 ? { ...field, tone: "rose" } : field)));
 
-    const shown = showAgain(run(state, { type: "change", id: "a", changes: { content }, source: "undo" }), "a");
-    expect(shown.versions).toEqual({ a: 1 });
-    expect(shown.undone).toEqual({});
-    // With the same object, its editor would come back with all it can still take back
-    expect(find(shown, "a")?.content).toEqual(content);
-    expect(find(shown, "a")?.content).not.toBe(content);
+    const taken = run(secret, undo, undo);
+    expect(getWords(taken, "a")).toBe("secret");
+    expect(getWords(run(showAgain(run(taken, undo), "a"), redo, redo, redo), "a")).toBe("words of a");
+  });
+
+  it("don't come back in a copy that others still read", () => {
+    const copied = run(start(), { type: "duplicate", id: "a", copyId: "a2" }, write("a2", "open"));
+    const hidden = run(hide(copied, "a"), undo);
+    // The step before the copy, because its words from back then are hidden now
+    expect(show(hidden.rows)).toEqual(["a", "b", "c"]);
+    expect(isHidden(hidden, "a")).toBe(true);
+  });
+
+  it("forget the tags that were taken out of them", () => {
+    const writeTags = (tagsText: string): FieldAction[] => [{ type: "write", changes: { tagsText }, typedIn: "tagsText" }, { type: "pause" }];
+    const hidden = run(hide(begin([[{ id: "t", type: "tags" }], [text("a")]]), "t"), writeTags("bells, traitor"), writeTags("bells, iron"));
+    expect(run(hidden, undo).values.tagsText).toBe("bells, traitor");
+    const shown = run(showAgain(hidden, "t"), writeTags("bells, iron, old"));
+    expect([1, 2, 3].map((count) => run(shown, ...Array(count).fill(undo)).values.tagsText)).toEqual(Array(3).fill("bells, iron"));
   });
 
   // Whatever is done, in any order: hidden words can only be read again after a field that has them
@@ -346,15 +338,12 @@ describe("hidden fields", () => {
     };
 
     for (let round = 0; round < 400; round += 1) {
-      let state = start();
+      let state = begin(["a", "b", "c"].map((id) => [text(id, `${id}1 ${id}2`)]));
       let count = 0;
       const secrets = new Set<string>();
       const readOpenWords = () =>
         state.rows.flat().filter((item) => !isHiddenField(item)).flatMap(({ content }) => String(content).split(" "));
       const getWordsOf = (id: string) => String(find(state, id)?.content ?? "").split(" ").filter(Boolean);
-      state.rows.flat().forEach(({ id }) => {
-        state = changeFields(state, write(id, `${id}1 ${id}2`));
-      });
 
       for (let step = 0; step < 40; step += 1) {
         const fields = state.rows.flat();
@@ -365,19 +354,18 @@ describe("hidden fields", () => {
         if (!field || kind < 3) state = changeFields(state, kind === 0 ? redo : undo);
         else if (kind === 3) {
           state = hide(state, field.id);
-          // An open copy next to it is still there to read, also with a word that Ctrl+Y gives back to it
-          const takenBack = Object.values(state.undone).flatMap(({ content }) => String(content).split(" "));
-          const open = [...readOpenWords(), ...takenBack];
+          // An open copy next to it is still there to read
+          const open = readOpenWords();
           getWordsOf(field.id).filter((word) => !open.includes(word)).forEach((word) => secrets.add(word));
         } else if (kind === 4) {
           state = showAgain(state, field.id);
           getWordsOf(field.id).forEach((word) => secrets.delete(word));
         } else if (kind === 5) {
-          state = changeFields(state, write(field.id, [...getWordsOf(field.id), `w${count}`].join(" ")));
+          state = run(state, write(field.id, [...getWordsOf(field.id), `w${count}`].join(" ")));
           if (isHiddenField(field)) secrets.add(`w${count}`);
         } else if (kind === 6) {
           const words = getWordsOf(field.id).slice(0, -1).join(" ");
-          state = changeFields(state, write(field.id, words, random(2) ? "undo" : "typed"));
+          state = run(state, write(field.id, words));
         } else if (kind === 7) {
           const words = getWordsOf(field.id);
           const halves = splitField(field, [words.slice(0, 1).join(" "), words.slice(1).join(" ")]);
@@ -391,5 +379,87 @@ describe("hidden fields", () => {
         expect(readOpenWords().filter((word) => secrets.has(word))).toEqual([]);
       }
     }
+  });
+});
+
+describe("findChange", () => {
+  it("is the line or the text where the words of two steps differ", () => {
+    const written = run(start(), write("b", "x"));
+    expect(findChange(written, run(written, undo))).toEqual({ id: "b", line: "content", before: "x", after: "words of b" });
+
+    const renamed = run(start(), writeTitle("The First Bell"));
+    expect(findChange(renamed, run(renamed, undo))).toEqual({
+      line: "title",
+      before: "The First Bell",
+      after: "The Last Bell",
+    });
+  });
+
+  it("has no line when only the look has changed, and is null when a field has moved", () => {
+    const styled = run(start(), { type: "style", id: "b", styles: { textAlign: "center" } });
+    expect(findChange(styled, run(styled, undo))).toEqual({ id: "b" });
+    const moved = run(start(), { type: "move", id: "b", step: "up" });
+    expect(findChange(moved, run(moved, undo))).toBeNull();
+  });
+});
+
+describe("the steps of Ctrl+Z", () => {
+  const type = (id: string, ...words: string[]): FieldAction[] =>
+    words.map((content) => ({ type: "change", id, changes: { content }, typedIn: "content" }));
+
+  it("keep a sentence that was deleted right after it was typed", () => {
+    const state = run(start(), type("a", "One", "One bell", "", "T", "Two"));
+    expect(getWords(run(state, undo), "a")).toBe("One bell");
+    expect(getWords(run(state, undo, undo), "a")).toBe("words of a");
+
+    const renamed = run(start(), { type: "write", changes: { title: "Bells" }, typedIn: "title" });
+    const emptied = run(renamed, { type: "write", changes: { title: "" }, typedIn: "title" });
+    expect(run(emptied, undo).values.title).toBe("Bells");
+  });
+
+  it("take letters that go one by one as one step, and a word that a keyboard is still putting together", () => {
+    const state = run(start(), type("a", "words of ", "words of", "words o"));
+    expect(getWords(run(state, undo), "a")).toBe("words of a");
+
+    const composed = run(start(), type("a", "words of a とうきょう"), {
+      type: "change", id: "a", changes: { content: "words of a 東京" }, typedIn: "content", isComposing: true,
+    });
+    expect(getWords(run(composed, undo), "a")).toBe("words of a");
+  });
+
+  it("take deleted lines as one step too, as long as the letters go one by one", () => {
+    const lines = (...words: string[]) => ({
+      type: "doc",
+      content: words.map((word) => ({ type: "paragraph", ...(word && { content: [{ type: "text", text: word }] }) })),
+    });
+    const state = begin([[{ id: "a", type: "text", content: lines("One", "b", "c") }]]);
+    const shorter = [lines("One", "b", ""), lines("One", "b"), lines("One", ""), lines("One"), lines("On")];
+    const deleted = run(
+      state,
+      shorter.map((content) => ({ type: "change", id: "a", changes: { content }, typedIn: "content" })),
+    );
+    expect(deleted.past).toHaveLength(1);
+
+    const cut = run(deleted, { type: "change", id: "a", changes: { content: lines("") }, typedIn: "content" });
+    expect(cut.past).toHaveLength(1);
+    const pasted = run(state, { type: "change", id: "a", changes: { content: lines("One more line") }, typedIn: "content" });
+    expect(run(pasted, { type: "change", id: "a", changes: { content: lines("") }, typedIn: "content" }).past).toHaveLength(2);
+  });
+
+  it("aren't lost for Ctrl+Y by choosing what's chosen already", () => {
+    const state = run(start(), write("a", "new"), undo);
+    const same: FieldAction[] = [
+      { type: "change", id: "a", changes: { content: "words of a" } },
+      { type: "write", changes: { title: VALUES.title } },
+      { type: "style", id: "a", styles: { textAlign: undefined } },
+      { type: "move", id: "a", step: "up" },
+    ];
+    same.forEach((action) => expect(getWords(run(state, action, redo), "a")).toBe("new"));
+  });
+
+  it("don't count when only the keys of the stored words have changed places", () => {
+    const state = begin([[{ id: "a", type: "text", content: { type: "doc", text: "One" } }]]);
+    const typed = run(state, { type: "change", id: "a", changes: { content: { text: "One", type: "doc" } }, typedIn: "content" });
+    expect(canStep(typed, "undo")).toBe(false);
   });
 });

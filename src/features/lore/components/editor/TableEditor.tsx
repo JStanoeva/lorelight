@@ -3,11 +3,11 @@ import { useEditorState } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/react";
 import type { LoreNames } from "../../hooks/useLoreNames.ts";
 import { useWordEditor } from "../../hooks/useWordEditor.ts";
-import type { WordSource } from "../../utils/fieldHistory.ts";
 import { readTable } from "../../utils/loreBody.ts";
 import { getTableLook } from "../../utils/tableCells.ts";
 import { canEditTable, TABLE_EXTENSIONS } from "../../utils/tableEditor.ts";
 import type { TextEditors } from "../../utils/textEditors.ts";
+import { isTyping } from "../../utils/wordSteps.ts";
 import LoreTable from "../body/LoreTable.tsx";
 import EditorFrame from "./EditorFrame.tsx";
 import TableTools from "./TableTools.tsx";
@@ -23,7 +23,7 @@ interface TableEditorProps {
   isRtl: boolean;
   isLocked: boolean;
   shouldFocus: boolean;
-  onChange: (content: JSONContent, source: WordSource) => void;
+  onChange: (content: JSONContent, isTyped: boolean) => void;
   onEditLink: (link: EditedLink) => void;
 }
 
@@ -56,7 +56,7 @@ function WritableTable(props: TableEditorProps) {
     names,
     isLocked,
     shouldFocus,
-    onUpdate: onChange,
+    onUpdate: (newContent, { transaction }) => onChange(newContent, isTyping(transaction)),
   });
   const look = useEditorState({ editor, selector: (state) => getTableLook(state.editor.state) });
 

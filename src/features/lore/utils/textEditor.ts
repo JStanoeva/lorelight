@@ -1,18 +1,18 @@
 import type { Node, ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import type { EditorState, Transaction } from "@tiptap/pm/state";
+import type { EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { Extension, getSchema } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/react";
 import { isBlank } from "../../../shared/utils/cleanText.ts";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
-import type { WordSource } from "./fieldHistory.ts";
 import { LIST_TYPES } from "./formatText.ts";
 import { isObject, readList } from "./readJson.ts";
 import { DEEPEST_LIST, readTextAlign } from "./richText.ts";
 import { getTextFormats } from "./textFormats.ts";
 import { getBlockSpacing } from "./textSpacing.ts";
 import type { TextSpacing } from "./textSpacing.ts";
+import { isPutBack } from "./wordSteps.ts";
 
 // A paragraph that wasn't changed is still the same object, so it isn't read again
 const attributesByBlock = new WeakMap<Node, ReturnType<typeof getTextAttributes>>();
@@ -116,7 +116,9 @@ const ListDepthLimit = Extension.create({
     return [
       new Plugin({
         filterTransaction: (transaction, state) =>
-          !transaction.docChanged || getListDepth(transaction.doc) <= Math.max(DEEPEST_LIST, getListDepth(state.doc)),
+          !transaction.docChanged ||
+          isPutBack(transaction) ||
+          getListDepth(transaction.doc) <= Math.max(DEEPEST_LIST, getListDepth(state.doc)),
       }),
     ];
   },
@@ -242,13 +244,6 @@ export function toContent({ type, attrs, content, ...node }: JSONContent): JSONC
     ...node,
     ...(marks && { marks }),
   } as JSONContent;
-}
-
-// Tiptap marks what comes from its own Ctrl+Z and Ctrl+Y
-export function getWordSource(transaction: Transaction): WordSource {
-  const step = transaction.getMeta("history$");
-  if (!step) return "typed";
-  return step.redo ? "redo" : "undo";
 }
 
 const isOrderedList = (node: Node) => node.type.name === "orderedList";

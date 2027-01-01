@@ -7,3 +7,8 @@ export function isShortcut(event: Keys, letter: string, withShift = false) {
   const isLatin = /^[a-z]$/i.test(event.key);
   return isCommand && (isLatin ? event.key.toLowerCase() === letter : event.code === `Key${letter.toUpperCase()}`);
 }
+
+// As it's written on a button
+export function getShortcutName(letter: string) {
+  return /Mac|iPhone|iPad/.test(navigator.platform) ? `⌘ ${letter}` : `Ctrl + ${letter}`;
+}

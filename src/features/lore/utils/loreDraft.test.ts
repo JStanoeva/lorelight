@@ -66,9 +66,8 @@ describe("openEntry", () => {
     unusable.push({ ...content, savedEntry: { ...entry, project: undefined } });
     for (const draft of unusable) {
       const opening = openEntry(entry, { draft, session: draft });
-      expect(opening).toMatchObject({ savedEntry: entry, values, isDraft: false, newerEntry: null, firstField: null });
-      expect(opening.history.rows).toEqual(getStoredRows(entry));
-      expect(opening.history.beginning).toEqual(getStoredRows(entry));
+      expect(opening).toMatchObject({ savedEntry: entry, isDraft: false, newerEntry: null, firstField: null });
+      expect(opening.history).toMatchObject({ rows: getStoredRows(entry), values, beginning: getStoredRows(entry) });
       expect(opening.start.values).toEqual(values);
     }
   });
@@ -87,7 +86,7 @@ describe("openEntry", () => {
 
     expect(opening).toMatchObject({ savedEntry: entry, isDraft: true, newerEntry: null });
     expect(opening.history.rows).toEqual(written);
-    expect(opening.values.title).toBe("The Bell");
+    expect(opening.history.values.title).toBe("The Bell");
     // After a closed tab, Cancel goes back to what's saved
     expect(opening.history.beginning).toEqual(getStoredRows(entry));
     expect(opening.start.values.title).toBe(entry.title);
@@ -99,14 +98,14 @@ describe("openEntry", () => {
     const old = { openedEntry: entry, openedRows: rows, rows: written, values: changed, known: values, origins: {} };
 
     const opening = openEntry(entry, { draft: old });
-    expect(opening).toMatchObject({ isDraft: true, hasReaderNames: true, values: { ...values, title: "The Bell" } });
-    expect(opening.values).not.toHaveProperty("is_public");
+    expect(opening).toMatchObject({ isDraft: true, hasReaderNames: true, history: { values: { ...values, title: "The Bell" } } });
+    expect(opening.history.values).not.toHaveProperty("is_public");
     expect(opening.history.rows).toEqual(written);
   });
 
   it("brings back changed tags", () => {
     const opening = openEntry(entry, { draft: keep({ values: { ...values, tagsText: "bells, iron" } }) });
-    expect(opening).toMatchObject({ isDraft: true, values: { tagsText: "bells, iron" } });
+    expect(opening).toMatchObject({ isDraft: true, history: { values: { tagsText: "bells, iron" } } });
   });
 
   it("keeps the ids of a text from before there were fields", () => {
@@ -122,7 +121,7 @@ describe("openEntry", () => {
     const opening = openEntry(renamed, { draft });
 
     expect(opening).toMatchObject({ newerEntry: null, savedEntry: renamed });
-    expect(opening.values).toMatchObject({ title: "The Last Bell", category: "artifact" });
+    expect(opening.history.values).toMatchObject({ title: "The Last Bell", category: "artifact" });
   });
 
   it("knows at once when other words were saved meanwhile", () => {
@@ -166,7 +165,7 @@ describe("openEntry", () => {
 
     const opening = openEntry(saved, { draft: keep({ ...here, sent }) });
     expect(opening).toMatchObject({ newerEntry: null, savedEntry: saved, isDraft: true });
-    expect(opening.values.title).toBe("The Bells");
+    expect(opening.history.values.title).toBe("The Bells");
     expect(opening.history.rows).toEqual(longer);
   });
 
@@ -252,7 +251,7 @@ describe("openEntry", () => {
     const rows = [[detail("a", "41 m"), "words", { id: 7, type: "text" }], "row", []] as unknown as StoredRow[];
     const opening = openEntry(entry, { draft: keep({ rows, values: { title: 7, category: "artifact" } as never }) });
     expect(opening.history.rows).toEqual([[detail("a", "41 m")]]);
-    expect(opening.values).toEqual({ ...values, category: "artifact" });
+    expect(opening.history.values).toEqual({ ...values, category: "artifact" });
   });
 });
 
@@ -262,8 +261,8 @@ describe("what Cancel goes back to", () => {
   it("is the version from before Edit, however often the entry was saved since", () => {
     const opening = openEntry(entry, { session: keepSession({ start }) });
 
-    expect(opening).toMatchObject({ isDraft: false, savedEntry: entry, values });
-    expect(opening.history).toMatchObject({ rows: getStoredRows(entry), beginning: start.rows });
+    expect(opening).toMatchObject({ isDraft: false, savedEntry: entry });
+    expect(opening.history).toMatchObject({ rows: getStoredRows(entry), values, beginning: start.rows });
     expect(opening.start.values.title).toBe("The First Bell");
 
     const withDraft = openEntry(entry, { draft: keep({ rows: written }), session: keepSession({ start }) });
