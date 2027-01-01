@@ -244,7 +244,7 @@ export default function Calendar({ date, start, onChoose }: CalendarProps) {
               ),
             )}
           </div>
-          <label className="calendar-year">
+          <label className="calendar-year" data-own-undo>
             Go to year
             <input
               type="text"

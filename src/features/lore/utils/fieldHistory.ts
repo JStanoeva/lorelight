@@ -1,5 +1,6 @@
 import { isBlank } from "../../../shared/utils/cleanText.ts";
 import { toComparable } from "../../../shared/utils/fingerprint.ts";
+import type { StepType } from "../../../shared/utils/valueHistory.ts";
 import {
   alignField,
   duplicateField,
@@ -21,7 +22,6 @@ import { isHiddenField } from "./storedFields.ts";
 import type { StoredField, StoredRow } from "./storedFields.ts";
 
 const STEPS_MAX = 100;
-export type StepType = "undo" | "redo";
 
 // The keys that say where a field stands and how it looks. All others are its words.
 const LOOK_KEYS = ["tone", "mark", "textAlign", "spacing"] as const;

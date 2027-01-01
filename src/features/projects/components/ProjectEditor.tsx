@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FocusEvent, KeyboardEvent, SubmitEvent } from "react";
+import type { ChangeEvent, FocusEvent, KeyboardEvent, SubmitEvent } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { constellationService } from "../../constellation/services/constellationService.ts";
@@ -11,9 +11,11 @@ import Icon from "../../../shared/components/Icon.tsx";
 import InlineChoice from "../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../shared/components/InlineText.tsx";
 import RevealDialog from "../../../shared/components/RevealDialog.tsx";
-import { useForm } from "../../../shared/hooks/useForm.ts";
+import StepButtons from "../../../shared/components/StepButtons.tsx";
+import { useFormErrors } from "../../../shared/hooks/useFormErrors.ts";
 import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../shared/hooks/useSaveShortcut.ts";
+import { useValueHistory } from "../../../shared/hooks/useValueHistory.ts";
 import { isBlank } from "../../../shared/utils/cleanText.ts";
 import { getDraftKey, readDraft } from "../../../shared/utils/editDraft.ts";
 import { readSession } from "../../../shared/utils/editSession.ts";
@@ -56,16 +58,27 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
   const [opening] = useState(() =>
     openProject(project, { draft: readDraft(draftKey)?.content, session: readSession(draftKey) }),
   );
-  const { values, getShownError, handleChange, handleBlur, setValue, setValues, validateBeforeSubmit } = useForm(
-    opening.values,
-    validateProject,
-  );
-  const saving = useProjectSaving({ draftKey, opening, project, values, setValues, onSaved });
+  // The last words are on their way, and then the page closes
+  const [isPending, setIsPending] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const { values, announcement, steps, ...editing } = useValueHistory({
+    start: opening.values,
+    formRef,
+    isLocked: isPending,
+  });
+  const { getShownError, handleBlur, validateBeforeSubmit } = useFormErrors(values, validateProject);
+  const saving = useProjectSaving({
+    draftKey,
+    opening,
+    project,
+    values,
+    onFollow: editing.follow,
+    onForgetSteps: () => editing.restart(),
+    onSaved,
+  });
   const { problem, question, setProblem } = saving;
   const { is_public: isPublic } = saving.project;
   const [isCoverOpen, setIsCoverOpen] = useState(false);
-  // The last words are on their way, and then the page closes
-  const [isPending, setIsPending] = useState(false);
   // Who reads the project is being saved
   const [isChoosing, setIsChoosing] = useState(false);
   // Private would take its lore away from people who have saved it
@@ -75,7 +88,6 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
   // Public is chosen, and Publish does it
   const [wantsPublic, setWantsPublic] = useState(false);
   const isPublishing = wantsPublic && !isPublic;
-  const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   useSaveShortcut(formRef);
   const coverStatus = useImageCheck(values.cover_url || null);
@@ -92,6 +104,11 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
     field.setSelectionRange(isNew ? 0 : field.value.length, field.value.length);
   }, []);
 
+  function handleChange(event: ChangeEvent<HTMLTextAreaElement | HTMLSelectElement>) {
+    saving.prepareToWrite();
+    editing.handleChange(event);
+  }
+
   // Enter ends the title
   function handleTitleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !isComposing(event)) {
@@ -103,11 +120,9 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
     }
   }
 
-  // A title that was taken away comes back
+  // A title that was taken away comes back, and Undo never brings an empty one
   function restoreTitle() {
-    if (isBlank(values.title)) {
-      setValue("title", saving.project.title);
-    }
+    editing.restore("title", saving.project.title);
   }
 
   function handleTitleBlur(event: FocusEvent<HTMLTextAreaElement>) {
@@ -167,7 +182,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
   function handleCancel() {
     setIsRevealing(false);
     setWantsPublic(false);
-    void finish(() => saving.cancel(() => flushSync(() => setValues(saving.start))));
+    void finish(() => saving.cancel(() => flushSync(() => editing.restart(saving.start))));
   }
 
   async function makePrivate() {
@@ -223,6 +238,7 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
           <button
             type="button"
             className="ws-change-cover"
+            data-line="cover_art cover_url"
             aria-haspopup="dialog"
             disabled={isPending}
             onClick={() => setIsCoverOpen(true)}
@@ -265,18 +281,24 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
               <VisibilityFlag visibility={isPublic || isPublishing ? "public" : "private"} />
             </InlineChoice>
           </div>
-          <DoneButtons
-            status={isChoosing ? "waiting" : saving.status}
-            isKept={saving.isKept}
-            isWaiting={isPending || isChoosing}
-            isPublishing={isPublishing}
-            onCancel={handleCancelPress}
-          />
+          <div className="ws-edit-tools">
+            <StepButtons {...steps} />
+            <DoneButtons
+              status={isChoosing ? "waiting" : saving.status}
+              isKept={saving.isKept}
+              isWaiting={isPending || isChoosing}
+              isPublishing={isPublishing}
+              onCancel={handleCancelPress}
+            />
+          </div>
         </div>
 
         {/* Always rendered, so screen readers notice when its text changes */}
         <p role="status" className="ws-edit-note">
           {note}
+        </p>
+        <p role="status" className="sr-only">
+          <span key={announcement.count}>{announcement.text}</span>
         </p>
         {coverError && <p className="field-error mb-4">{coverError}</p>}
         {problem && (
@@ -332,9 +354,9 @@ export default function ProjectEditor({ project, onSaved }: ProjectEditorProps) 
         <CoverDialog
           cover={values}
           genre={values.genre}
-          onChoose={({ cover_art, cover_url }) => {
-            setValue("cover_art", cover_art);
-            setValue("cover_url", cover_url);
+          onChoose={(cover) => {
+            saving.prepareToWrite();
+            editing.write(cover);
           }}
           onClose={() => setIsCoverOpen(false)}
         />

@@ -16,7 +16,7 @@ import { forgetEdits } from "../../../shared/utils/forgetEdits.ts";
 import { getErrorMessage, isRefused } from "../../../shared/utils/getErrorMessage.ts";
 import { projectService } from "../services/projectService.ts";
 import type { ProjectDetails, SavedProject } from "../services/projectService.ts";
-import { followProject, getProjectQuestion, hasWordsToSave } from "../utils/projectDraft.ts";
+import { followInStep, followProject, getProjectQuestion, hasWordsToSave } from "../utils/projectDraft.ts";
 import type { ProjectDraft, ProjectOpening, ProjectSession, ProjectWork } from "../utils/projectDraft.ts";
 import { getSaveableChanges, toProjectFormValues, toProjectPayload, validateProject } from "../utils/projectValidation.ts";
 import type { ProjectValues } from "../utils/projectValidation.ts";
@@ -66,7 +66,10 @@ interface ProjectSavingOptions {
   // As it's known outside of the editor
   project: ProjectDetails;
   values: ProjectValues;
-  setValues: (change: (values: ProjectValues) => ProjectValues) => void;
+  // Changed somewhere else: for what's on the page, and for every step of its history
+  onFollow: (follow: (step: ProjectValues, current: ProjectValues) => ProjectValues) => void;
+  // Undo and Redo can't go back any further than this
+  onForgetSteps: () => void;
   onSaved: (project: SavedProject) => void;
 }
 
@@ -77,7 +80,8 @@ function toDraft({ project, before, values, sent, hasReaders }: LivePage): Proje
 
 // Saves a project while it's edited. What was changed here and somewhere else is never written over
 // until the writer has chosen.
-export function useProjectSaving({ draftKey, opening, project, values, setValues, onSaved }: ProjectSavingOptions) {
+export function useProjectSaving(options: ProjectSavingOptions) {
+  const { draftKey, opening, project, values, onFollow, onForgetSteps, onSaved } = options;
   const [status, setStatus] = useState<SaveStatus>("");
   const [problem, setProblem] = useState("");
   const [cancelledBefore] = useState(() => readCancelled(draftKey));
@@ -91,9 +95,11 @@ export function useProjectSaving({ draftKey, opening, project, values, setValues
   if (project !== knownProject) {
     setKnownProject(project);
     if (isNewer(project, saved.project)) {
-      const { before, start, values: followed } = followProject({ ...saved, values }, project);
-      setSaved({ ...saved, project, before, start, hadReaders: saved.hadReaders && project.is_public });
-      setValues(() => followed);
+      const { before, start } = followProject({ ...saved, values }, project);
+      const hasReaders = saved.hasReaders && project.is_public;
+      const hadReaders = saved.hadReaders && project.is_public;
+      setSaved({ ...saved, project, before, start, hasReaders, hadReaders });
+      onFollow((step, current) => followInStep(step, { ...saved, values: current }, project));
     }
   }
 
@@ -125,11 +131,15 @@ export function useProjectSaving({ draftKey, opening, project, values, setValues
     return getProjectQuestion(pageRef.current, pageRef.current.project);
   }
 
-  // Once nothing waits from the time before, whatever is written is meant for the readers too
-  function updateReaders() {
-    const { project: current, values: written, hasReaders } = pageRef.current;
-    const knowsReaders = current.is_public && (hasReaders || !hasWordsToSave(written, current));
-    if (knowsReaders !== hasReaders) updateSaved({ hasReaders: knowsReaders });
+  // Before something is written: with no question open, the writer goes on from what's on the page,
+  // for its readers too. Not for Undo and Redo: words from a private time still have to ask.
+  function prepareToWrite() {
+    const { project: current, before, hasReaders } = pageRef.current;
+    if (getQuestion()) return;
+    if (current.is_public && !hasReaders) onForgetSteps();
+    if (current.is_public !== hasReaders || hasWordsToSave(before, current)) {
+      updateSaved({ before: toProjectFormValues(current), hasReaders: current.is_public });
+    }
   }
 
   const content = useMemo(() => ({ values, saved }), [values, saved]);
@@ -166,18 +176,17 @@ export function useProjectSaving({ draftKey, opening, project, values, setValues
   function follow(latest: ProjectDetails) {
     const page = pageRef.current;
     const { before, start, sent, hadReaders } = page;
-    const followValues = (current: ProjectValues) => followProject({ before, start, sent, values: current }, latest).values;
     const followed = followProject(page, latest);
     page.values = followed.values;
     page.noticed = followed.values;
-    setValues(followValues);
+    onFollow((step, current) => followInStep(step, { before, start, sent, values: current }, latest));
     updateSaved({
       project: latest,
       before: followed.before,
       start: followed.start,
+      hasReaders: page.hasReaders && latest.is_public,
       hadReaders: hadReaders && latest.is_public,
     });
-    updateReaders();
     onSaved(latest);
   }
 
@@ -303,7 +312,6 @@ export function useProjectSaving({ draftKey, opening, project, values, setValues
   }
 
   const noticeProject = useEffectEvent(() => {
-    updateReaders();
     const { values: written, project: current } = pageRef.current;
     const hasChanges = Object.keys(getSaveableChanges(written, current)).length > 0;
     // What the page was asking about can have been undone somewhere else
@@ -324,7 +332,6 @@ export function useProjectSaving({ draftKey, opening, project, values, setValues
       page.cancelled = null;
       removeCancelled(draftKey);
     }
-    updateReaders();
     // Nothing is sent until the writer has chosen
     if (isWritten && !getQuestion()) saver?.change();
   });
@@ -388,6 +395,8 @@ export function useProjectSaving({ draftKey, opening, project, values, setValues
     const { project: current, hasReaders } = pageRef.current;
     // That others can read it by now is a question of its own
     const isAgreed = hasReaders || getQuestion() === "public";
+    // These words, but not the ones before them
+    if (isAgreed && !hasReaders) onForgetSteps();
     updateSaved({ before: toProjectFormValues(current), hasReaders: current.is_public && isAgreed });
     setProblem("");
     saveNow();
@@ -427,6 +436,7 @@ export function useProjectSaving({ draftKey, opening, project, values, setValues
     isKept,
     isUnsure: () => pageRef.current.isUnsure,
     wouldReveal,
+    prepareToWrite,
     setProblem,
     finish,
     choose,

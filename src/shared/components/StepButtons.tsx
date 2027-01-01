@@ -1,13 +1,18 @@
-import { useContext } from "react";
-import Icon from "../../../../shared/components/Icon.tsx";
-import { getShortcutName } from "../../../../shared/utils/isShortcut.ts";
-import { StepsContext } from "../../context/StepsContext.ts";
+import { getShortcutName } from "../utils/isShortcut.ts";
+import type { StepType } from "../utils/valueHistory.ts";
+import Icon from "./Icon.tsx";
+import "../styles/inline-editing.css";
+
+// Whether there's a step to take back or to make again
+export interface Steps {
+  canUndo: boolean;
+  canRedo: boolean;
+  onPress: (type: StepType) => void;
+}
 
 // The arrows for Ctrl+Z and Ctrl+Y.
 // aria-disabled, not disabled: a disabled button would drop keyboard focus to the page.
-export default function StepButtons() {
-  const { canUndo, canRedo, onPress } = useContext(StepsContext);
-
+export default function StepButtons({ canUndo, canRedo, onPress }: Steps) {
   return (
     // Writing goes on, because a press on a button doesn't take the focus out of the text
     <div role="group" aria-label="Changes" dir="ltr" className="step-buttons" onMouseDown={(event) => event.preventDefault()}>

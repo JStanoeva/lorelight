@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { flushSync } from "react-dom";
+import { useStepKeys } from "../../../shared/hooks/useStepKeys.ts";
 import { isBlank } from "../../../shared/utils/cleanText.ts";
-import { isShortcut } from "../../../shared/utils/isShortcut.ts";
+import { getChangeEnd } from "../../../shared/utils/getChangeEnd.ts";
+import type { StepType } from "../../../shared/utils/valueHistory.ts";
 import { WITH_RICH_TEXT } from "../constants/fieldKinds.ts";
 import { arrangeFields, canStep, changeFields, findChange } from "../utils/fieldHistory.ts";
-import type { Audience, FieldHistory, FieldMove, FieldResize, FieldStyle, StepChange, StepType } from "../utils/fieldHistory.ts";
+import type { Audience, FieldHistory, FieldMove, FieldResize, FieldStyle, StepChange } from "../utils/fieldHistory.ts";
 import { describePlace, getFieldName } from "../utils/fieldName.ts";
-import { getChangeEnd } from "../utils/getChangeEnd.ts";
 import type { LoreValues } from "../utils/loreValidation.ts";
 import { readText } from "../utils/readJson.ts";
 import type { JsonObject } from "../utils/readJson.ts";
@@ -17,8 +18,6 @@ import type { TextEditors } from "../utils/textEditors.ts";
 
 // In milliseconds. Words after a longer pause are a step of their own.
 const PAUSE = 500;
-// As the browser calls them, for example in its own menu
-const BROWSER_STEPS: Record<string, StepType> = { historyUndo: "undo", historyRedo: "redo" };
 
 interface FieldEditing {
   // The entry it begins with
@@ -39,8 +38,6 @@ export function useFieldEditing(options: FieldEditing) {
   const { rows, values, beginning, origins, typedIn } = history;
   // The field that takes the focus as soon as it's there
   const [newFieldId, setNewFieldId] = useState(firstFieldId);
-  // A step that waits until the keyboard of a phone has finished its word
-  const [waitingStep, setWaitingStep] = useState<StepType | null>(null);
   const isComposingRef = useRef(false);
   // For screen readers. The count: the same words are said again for another field.
   const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
@@ -248,70 +245,7 @@ export function useFieldEditing(options: FieldEditing) {
     }
   }
 
-  // With an arrow. The focus leaves the text for a moment, and with that the word is finished.
-  function pressStep(type: StepType) {
-    if (isLocked) {
-      return;
-    }
-
-    const active = document.activeElement;
-    if (isComposingRef.current && active instanceof HTMLElement) {
-      active.blur();
-      active.focus({ preventScroll: true });
-      setWaitingStep(type);
-    } else {
-      takeStep(type);
-    }
-  }
-
-  const stepAfterWaiting = useEffectEvent((type: StepType) => {
-    setWaitingStep(null);
-    takeStep(type);
-  });
-  useEffect(() => {
-    if (!waitingStep) {
-      return;
-    }
-
-    const timer = setTimeout(() => stepAfterWaiting(waitingStep), 60);
-    return () => clearTimeout(timer);
-  }, [waitingStep]);
-
-  const handleStep = useEffectEvent((event: Event, type: StepType | undefined) => {
-    const target = event.target as Element;
-    const isHere = target === document.body || formRef.current?.contains(target);
-    // The year in a calendar isn't a part of the entry
-    if (!type || !isHere || target.closest(".calendar-year")) {
-      return;
-    }
-
-    event.preventDefault();
-    // Not behind an open dialog
-    if (!document.querySelector("dialog[open]")) pressStep(type);
-  });
-  useEffect(() => {
-    // On its way down, before a text can use the key itself
-    const options = { capture: true };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const isRedo = isShortcut(event, "y") || isShortcut(event, "z", true);
-      if (!event.isComposing) handleStep(event, isRedo ? "redo" : isShortcut(event, "z") ? "undo" : undefined);
-    };
-    const handleInput = (event: InputEvent) => handleStep(event, BROWSER_STEPS[event.inputType]);
-    const handleComposition = (event: CompositionEvent) => {
-      isComposingRef.current = event.type !== "compositionend";
-    };
-    document.addEventListener("keydown", handleKeyDown, options);
-    document.addEventListener("beforeinput", handleInput, options);
-    document.addEventListener("compositionstart", handleComposition, options);
-    document.addEventListener("compositionend", handleComposition, options);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown, options);
-      document.removeEventListener("beforeinput", handleInput, options);
-      document.removeEventListener("compositionstart", handleComposition, options);
-      document.removeEventListener("compositionend", handleComposition, options);
-    };
-  }, []);
+  const pressStep = useStepKeys({ formRef, isLocked, isComposingRef, onStep: takeStep });
 
   useEffect(() => {
     if (!typedIn) {

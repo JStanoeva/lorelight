@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followProject, getProjectQuestion, hasWordsToSave, openProject } from "./projectDraft.ts";
+import { followInStep, followProject, getProjectQuestion, hasWordsToSave, openProject } from "./projectDraft.ts";
 import type { ProjectWork } from "./projectDraft.ts";
 import { NEW_PROJECT_VALUES, toProjectFormValues, toProjectPayload } from "./projectValidation.ts";
 import type { ProjectPayload, ProjectValues } from "./projectValidation.ts";
@@ -102,6 +102,34 @@ describe("followProject", () => {
     const values = toProjectFormValues(older);
     expect(hasWordsToSave(values, older)).toBe(false);
     expect(getProjectQuestion({ before: values, values, hasReaders: false }, older)).toBe(null);
+  });
+});
+
+describe("followInStep", () => {
+  const renamed = { ...project, title: "The Longer Road" };
+
+  it("has a new title in every step, so Undo doesn't take it back", () => {
+    const page = work({ genre: "horror" });
+    expect(followInStep(before, page, renamed)).toEqual({ ...before, title: "The Longer Road" });
+    // Also in a step that had another one
+    expect(followInStep({ ...before, title: "The Short Road" }, page, renamed).title).toBe("The Longer Road");
+  });
+
+  it("gives the other title back when the one typed here is undone", () => {
+    const page = work({ title: "The Short Road" });
+    expect(followInStep(page.values, page, renamed).title).toBe("The Short Road");
+    expect(followInStep(before, page, renamed).title).toBe("The Longer Road");
+  });
+
+  it("takes a cover as a whole", () => {
+    const newer = { ...project, cover_url: "https://example.com/theirs.png" };
+    const step = { ...before, cover_art: "landscape-lake" };
+    expect(followInStep(step, work({}), newer)).toEqual({ ...before, cover_url: newer.cover_url });
+  });
+
+  it("leaves steps alone when only what was sent from here has arrived", () => {
+    const page = work({ title: "The Short Road" }, { sent: [{ title: "The Short Road" }] });
+    expect(followInStep(before, page, { ...project, title: "The Short Road" })).toEqual(before);
   });
 });
 

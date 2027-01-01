@@ -1,14 +1,15 @@
-import { useLayoutEffect, useState } from "react";
+import { useContext, useLayoutEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import type { Editor } from "@tiptap/react";
 import Icon from "../../../../shared/components/Icon.tsx";
+import StepButtons from "../../../../shared/components/StepButtons.tsx";
 import { ALIGN_CHOICES, SIZE_CHOICES, TONE_CHOICES } from "../../constants/textChoices.ts";
+import { StepsContext } from "../../context/StepsContext.ts";
 import { clearFormats, setLineAlign, setLineSize, setTone } from "../../utils/formatText.ts";
 import type { TextLook } from "../../utils/formatText.ts";
 import { getToolbarPlace } from "../../utils/toolbarPlace.ts";
 import { followWindow, measureWindow } from "../../utils/windowView.ts";
 import ChoiceRow from "./ChoiceRow.tsx";
-import StepButtons from "./StepButtons.tsx";
 
 type RowName = "size" | "tone" | "align";
 
@@ -36,6 +37,7 @@ function measureWords({ view }: Editor, { from, to }: TextLook) {
 // Appears above the words that are selected in a text
 export default function FormatToolbar({ ref, editor, look, hasHeadings, hasLists, onEditLink }: FormatToolbarProps) {
   const [openRow, setOpenRow] = useState<RowName | null>(null);
+  const steps = useContext(StepsContext);
   const { commands } = editor;
 
   // `look` changes with the selected words and with their format, and both can move them
@@ -130,7 +132,7 @@ export default function FormatToolbar({ ref, editor, look, hasHeadings, hasLists
       onKeyDown={handleKeyDown}
     >
       <div className="format-buttons">
-        <StepButtons />
+        <StepButtons {...steps} />
         {hasHeadings && renderRowButton("size", "Text or heading", <Icon name="heading" />)}
         {renderRowButton("tone", "Text colour", <span className="format-ink" data-tone={look.tone}>A</span>)}
         {renderButton("Bold", look.isBold, <b>B</b>, () => commands.toggleBold())}

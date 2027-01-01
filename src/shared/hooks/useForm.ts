@@ -20,5 +20,5 @@ export function useForm<Values extends object>(
     setValues((current) => ({ ...current, [name]: value }));
   }
 
-  return { values, handleChange, setValue, setValues, ...errors };
+  return { values, handleChange, setValue, ...errors };
 }

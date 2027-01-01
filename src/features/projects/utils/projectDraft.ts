@@ -76,6 +76,17 @@ export function followProject(work: ProjectWork, project: ProjectWords): Project
   return { ...work, before, values, start };
 }
 
+// The same for a step that Undo or Redo can bring back. What's new on the page is new there too, so
+// nobody takes back what was done somewhere else.
+export function followInStep(step: ProjectValues, work: ProjectWork, project: ProjectWords): ProjectValues {
+  const { values } = followProject(work, project);
+  const news = PARTS.filter((part) => part.some((name) => values[name] !== work.values[name]));
+  return news.reduce(
+    (followed, part) => take(part, followed, values),
+    followProject({ ...work, values: step }, project).values,
+  );
+}
+
 export function hasWordsToSave(values: ProjectValues, project: ProjectWords) {
   return Object.keys(getProjectChanges(values, project)).length > 0;
 }

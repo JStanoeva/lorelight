@@ -135,6 +135,31 @@
     }
   }
 
+  /* The arrows for Ctrl+Z and Ctrl+Y */
+
+  .step-buttons {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .step-buttons button {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.375rem;
+    color: var(--color-text);
+  }
+
+  .step-buttons button:not([aria-disabled]):hover {
+    background: var(--color-hover);
+  }
+
+  .step-buttons button[aria-disabled] {
+    cursor: default;
+    opacity: 0.38;
+  }
+
   .edit-buttons {
     position: relative;
     display: flex;

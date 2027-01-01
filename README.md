@@ -170,7 +170,7 @@ A feature folder can have:
 - `components/`: UI pieces
 - `hooks/`: React logic and data loading
 - `services/`: all Supabase calls
-- `context/`: React Context (in `auth` and `home`)
+- `context/`: React Context (in `auth`, `home` and `lore`)
 - `guards/`: route guards (in `auth`)
 - `styles/`: the feature's CSS files
 - `shaders/`: the code that draws the Home page's animated sky (in `home`)

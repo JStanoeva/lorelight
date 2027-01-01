@@ -14,6 +14,7 @@ import Icon from "../../../../shared/components/Icon.tsx";
 import InlineChoice from "../../../../shared/components/InlineChoice.tsx";
 import InlineText from "../../../../shared/components/InlineText.tsx";
 import RevealDialog from "../../../../shared/components/RevealDialog.tsx";
+import StepButtons from "../../../../shared/components/StepButtons.tsx";
 import { useFormErrors } from "../../../../shared/hooks/useFormErrors.ts";
 import { useImageCheck } from "../../../../shared/hooks/useImageCheck.ts";
 import { useSaveShortcut } from "../../../../shared/hooks/useSaveShortcut.ts";
@@ -61,7 +62,6 @@ import HideDialog from "./HideDialog.tsx";
 import InsertButton from "./InsertButton.tsx";
 import LinkDialog from "./LinkDialog.tsx";
 import PictureDialog from "./PictureDialog.tsx";
-import StepButtons from "./StepButtons.tsx";
 import TagsEditor from "./TagsEditor.tsx";
 import WebLinkDialog from "./WebLinkDialog.tsx";
 import type { EditedLink } from "./WebLinkDialog.tsx";
@@ -629,7 +629,7 @@ export default function LoreEditor(props: LoreEditorProps) {
                   {restoreButton}
                 </div>
               )}
-              <StepButtons />
+              <StepButtons {...steps} />
               <DoneButtons
                 status={isChoosing ? "waiting" : saving.status}
                 isKept={saving.isKept}

@@ -531,6 +531,13 @@
     gap: 0.5rem clamp(0.75rem, 1.4vw, 1.375rem);
   }
 
+  .ws-edit-tools {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.9375rem;
+  }
+
   .ws-edit-note {
     margin-bottom: 0.9375rem;
     font-size: 0.875rem;
@@ -791,9 +798,18 @@
       row-gap: 0.375rem;
     }
 
+    .ws-meta:has(.ws-choices) {
+      flex-wrap: wrap;
+      row-gap: 0.25rem;
+    }
+
     .ws-choices {
       gap: 0.1875rem 0.75rem;
       font-size: 0.75rem;
+    }
+
+    .ws-edit-tools {
+      margin-inline-start: auto;
     }
 
     .ws-change-cover {
