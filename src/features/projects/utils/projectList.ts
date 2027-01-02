@@ -1,4 +1,5 @@
 import { compareNames } from "../../../shared/utils/compareNames.ts";
+import { matchesSearch } from "../../../shared/utils/matchesSearch.ts";
 import type { ProjectSummary } from "../services/projectService.ts";
 import { DEFAULT_PROJECT_SORT, PROJECT_SORTS } from "../constants/projectSorts.ts";
 import type { ProjectSort } from "../constants/projectSorts.ts";
@@ -27,19 +28,11 @@ export function toProjectListParams({ query, sort }: ProjectListFilters) {
   return params;
 }
 
-function toSearchable(text: string) {
-  return text.normalize("NFC").toLowerCase();
-}
-
 type SearchableProject = Pick<ProjectSummary, "title" | "description" | "format" | "genre">;
 
 export function searchProjects<Project extends SearchableProject>(projects: Project[], query: string) {
-  const term = toSearchable(query.trim());
-
   return projects.filter(({ title, description, format, genre }) =>
-    [title, description, getFormatLabel(format), getGenreLabel(genre)].some(
-      (text) => text && toSearchable(text).includes(term),
-    ),
+    matchesSearch([title, description, getFormatLabel(format), getGenreLabel(genre)], query),
   );
 }
 

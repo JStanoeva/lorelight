@@ -1,0 +1,60 @@
+@layer components {
+  .pin-star {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    color: var(--color-gold);
+  }
+
+  /* Above the title's link, which covers the whole entry */
+  button.pin-star {
+    position: relative;
+    z-index: 1;
+  }
+
+  button.pin-star:hover {
+    background: var(--color-hover);
+  }
+
+  .pin-star[data-pending] {
+    cursor: progress;
+  }
+
+  .pin-error {
+    flex-basis: 100%;
+    order: 1;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-danger);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pin-star[data-pending] svg {
+      animation: pin-star-breathe 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pin-star[data-pending] svg {
+      opacity: 0.45;
+    }
+  }
+
+  @media (forced-colors: active) {
+    button.pin-star {
+      border-color: ButtonText;
+    }
+  }
+}
+
+@keyframes pin-star-breathe {
+  to {
+    opacity: 0.3;
+    scale: 0.82;
+  }
+}

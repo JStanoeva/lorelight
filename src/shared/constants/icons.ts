@@ -1,5 +1,5 @@
 const HEART_PATH = "M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z";
-const STAR_PATH = "M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1-2.1 7.4-2.1-7.4L2.5 12l7.4-2.1z";
+const STAR_FIVE_PATH = "M12 2l3 6.4 7 1-5.1 5 .9 7-5.8-3.3-6 3.3 1-7-5-5 7-1z";
 
 export interface IconShape {
   path: string;
@@ -44,8 +44,7 @@ export const ICONS = {
   logout: { path: "M10 3.5H5.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2H10 M10 12h10.5 M15.5 7l5 5-5 5" },
   heart: { path: HEART_PATH },
   heartFilled: { path: HEART_PATH, filled: true },
-  star: { path: STAR_PATH, filled: true },
-  starOutline: { path: STAR_PATH },
+  star: { path: "M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1-2.1 7.4-2.1-7.4L2.5 12l7.4-2.1z", filled: true },
   eye: { path: "M2.5 12S6 5.75 12 5.75 21.5 12 21.5 12 18 18.25 12 18.25 2.5 12 2.5 12z M12 14.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5z" },
   book: { path: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1z M12 6v14" },
   globe: { path: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0z M3 12h18 M12 3q-8 9 0 18 8-9 0-18z" },
@@ -53,6 +52,9 @@ export const ICONS = {
   filter: { path: "M3 6h18 M3 12h18 M3 18h18 M7 4v4 M16 10v4 M9 16v4" },
   grid: { path: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" },
   list: { path: "M8 5h13 M8 12h13 M8 19h13 M3 5h.7 M3 12h.7 M3 19h.7" },
+  constellation: {
+    path: "M5 8l8 7 6-10 M7 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M15 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M21 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M4 18v4 M2 20h4 M10 3v4 M8 5h4 M20 16v4 M18 18h4",
+  },
   moon: { path: "M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11z" },
   sun: {
     path: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5",
@@ -67,7 +69,8 @@ export const ICONS = {
   starEight: { path: "M12 1l2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4z" },
   diamond: { path: "M12 4l7 8-7 8-7-8z" },
   focus: { path: "M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5" },
-  starFive: { path: "M12 2l3 6.4 7 1-5.1 5 .9 7-5.8-3.3-6 3.3 1-7-5-5 7-1z" },
+  starFive: { path: STAR_FIVE_PATH },
+  starFiveFilled: { path: STAR_FIVE_PATH, filled: true },
   mountain: { path: "M2 19l8-15 5 10 3-6 5 11z M7 10l3 2 3-2" },
   shield: { path: "M12 2q4 3 9 3v6q0 7-9 11-9-4-9-11V5q5 0 9-3z M12 5v14" },
   hourglass: { path: "M5 3h14 M5 21h14 M7 3v4l10 10v4 M17 3v4L7 17v4" },

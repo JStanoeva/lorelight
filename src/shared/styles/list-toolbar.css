@@ -161,6 +161,24 @@
       gap: 0.0625rem;
     }
 
+    /* Two menus and two buttons only fit in one row without the menus' icons */
+    .list-tools:has(.list-select + .list-select + .list-views) {
+      gap: 0.5rem;
+    }
+
+    .list-tools:has(.list-select + .list-select + .list-views) .list-select {
+      padding-left: 0;
+    }
+
+    .list-tools:has(.list-select + .list-select + .list-views) .list-select svg:first-child {
+      display: none;
+    }
+
+    .list-tools:has(.list-select + .list-select + .list-views) select {
+      padding-left: 0;
+      font-size: 0.8125rem;
+    }
+
     .list-views::before {
       display: none;
     }

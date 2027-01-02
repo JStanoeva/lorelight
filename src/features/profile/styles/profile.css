@@ -711,21 +711,6 @@
     padding: 1.75rem 1rem 0;
   }
 
-  /* The shared Constellation board brings its own column and the space under it */
-  .profile-page-board {
-    padding-bottom: 0;
-  }
-
-  .profile-board-actions {
-    display: flex;
-    justify-content: flex-end;
-    padding: 1.25rem 1rem 0;
-  }
-
-  .profile-board .catalog-index {
-    padding-top: 1rem;
-  }
-
   .profile-skeleton-bar {
     display: block;
     height: 0.875rem;
@@ -859,10 +844,6 @@
     }
 
     .profile-all-body {
-      padding-inline: 1.5rem;
-    }
-
-    .profile-board-actions {
       padding-inline: 1.5rem;
     }
 

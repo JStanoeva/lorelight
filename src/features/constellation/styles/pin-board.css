@@ -1,0 +1,159 @@
+@layer components {
+  .pin-board {
+    --board-thread: #9073a4;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    background:
+      radial-gradient(ellipse at 60% 48%, #faf3e6, transparent 58%),
+      linear-gradient(150deg, #e1dee9, #eee8e8 54%, #dadfeb);
+    color: var(--board-thread);
+  }
+
+  [data-theme="dark"] .pin-board {
+    --board-thread: #e5c4a4;
+    background:
+      radial-gradient(ellipse at 55% 60%, #41355b, transparent 65%),
+      linear-gradient(145deg, #22273f, #222237 55%, #191e32);
+  }
+
+  .board-stars,
+  .board-threads {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .board-threads path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 1 7;
+  }
+
+  .board-threads circle {
+    fill: currentColor;
+  }
+
+  .board-threads [data-lit] {
+    color: var(--color-gold);
+  }
+
+  .board-threads [data-lit] path {
+    stroke-width: 3;
+    stroke-dasharray: none;
+  }
+
+  /* Gaps wide enough for the threads, and room above each card for its star */
+  .pin-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5.25rem 8%;
+    padding: 2.875rem 7% 5.3125rem;
+  }
+
+  .pin-list > li {
+    --lift: 0rem;
+    position: relative;
+    display: grid;
+    width: 100%;
+    max-width: 15.875rem;
+    justify-self: center;
+    translate: 0 var(--lift);
+  }
+
+  /* Nobody hangs cards in straight lines */
+  .pin-list > :nth-child(6n + 1) {
+    --lift: 0.75rem;
+  }
+
+  .pin-list > :nth-child(6n + 2) {
+    --lift: 2.5625rem;
+  }
+
+  .pin-list > :nth-child(6n + 3) {
+    --lift: 0.125rem;
+  }
+
+  .pin-list > :nth-child(6n + 4) {
+    --lift: 2.3125rem;
+  }
+
+  .pin-list > :nth-child(6n + 5) {
+    --lift: 0.5rem;
+  }
+
+  .pin-list > :nth-child(6n) {
+    --lift: 2.25rem;
+  }
+
+  .pin-board-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.0625rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  @media (width < 71.9375rem) {
+    .pin-list {
+      gap: 4.9375rem 6%;
+      padding-inline: 5%;
+    }
+  }
+
+  @media (width < 62.5625rem) {
+    .pin-list {
+      column-gap: 4%;
+      padding-inline: 4%;
+    }
+  }
+
+  @media (width < 51rem) {
+    .pin-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4.0625rem 9%;
+      padding: 3rem 6% 5.3125rem;
+    }
+
+    .pin-list > :nth-child(n) {
+      --lift: 0rem;
+    }
+
+    .pin-list > :nth-child(odd) {
+      --lift: 1.5625rem;
+    }
+  }
+
+  @media (width < 42.5625rem) {
+    .pin-list {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 3.4375rem;
+      padding: 2.5rem 1.875rem;
+    }
+
+    .pin-list > li {
+      max-width: 18.125rem;
+    }
+
+    .pin-list > :nth-child(odd) {
+      --lift: 0rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .pin-board {
+      border: 1px solid CanvasText;
+    }
+
+    .board-threads [data-lit] {
+      color: Highlight;
+    }
+  }
+}

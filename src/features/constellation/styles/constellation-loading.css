@@ -1,0 +1,125 @@
+@layer components {
+  .pin-loading {
+    padding-top: 2.5rem;
+  }
+
+  .pin-ghosts {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  /* The lantern reaches each card --delay into the 4.5s loop */
+  .pin-ghost {
+    --delay: 0s;
+    position: relative;
+    width: 5.5rem;
+    height: 7.25rem;
+    border: 1px dashed var(--color-edge);
+    border-radius: 0.4375rem;
+    background: var(--color-panel);
+  }
+
+  .pin-ghost:nth-child(2) {
+    --delay: 1.5s;
+    translate: 0 1rem;
+  }
+
+  .pin-ghost:nth-child(3) {
+    --delay: 3s;
+  }
+
+  .pin-ghost::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    width: 0.625rem;
+    height: 0.625rem;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--color-gold);
+    opacity: 0.45;
+  }
+
+  /* The light is a layer of its own that only fades, so the card never moves */
+  .pin-ghost::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid var(--color-gold);
+    border-radius: inherit;
+    background: radial-gradient(
+      110% 70% at 50% 0%,
+      color-mix(in srgb, var(--color-gold) 30%, transparent),
+      transparent
+    );
+    opacity: 0;
+  }
+
+  /* Still (reduced motion): the lantern rests on the second card */
+  .pin-ghost:nth-child(2)::before,
+  .pin-ghost:nth-child(2)::after {
+    opacity: 0.85;
+  }
+
+  @media (width < 25.375rem) {
+    .pin-ghosts {
+      gap: 1rem;
+    }
+
+    .pin-ghost {
+      width: 4.75rem;
+      height: 6.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* "backwards" keeps a card dim until the lantern reaches it */
+    .pin-ghost::before {
+      animation: pin-ghost-star 4.5s ease-in-out var(--delay) infinite backwards;
+    }
+
+    .pin-ghost::after {
+      animation: pin-ghost-light 4.5s ease-in-out var(--delay) infinite backwards;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .pin-ghost::before {
+      background: CanvasText;
+    }
+
+    .pin-ghost::after {
+      background: none;
+    }
+  }
+}
+
+/* Each card is lit for about a quarter of the loop, then all of them rest for a moment */
+@keyframes pin-ghost-star {
+  0%,
+  27%,
+  100% {
+    opacity: 0.45;
+  }
+
+  11%,
+  16% {
+    opacity: 1;
+  }
+}
+
+@keyframes pin-ghost-light {
+  0%,
+  27%,
+  100% {
+    opacity: 0;
+  }
+
+  11%,
+  16% {
+    opacity: 1;
+  }
+}

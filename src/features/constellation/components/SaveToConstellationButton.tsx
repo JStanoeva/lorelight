@@ -1,5 +1,6 @@
 import ReactionButton from "../../../shared/components/ReactionButton.tsx";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
+import { forgetConstellation } from "../hooks/useConstellation.ts";
 import { useSaveStatus } from "../hooks/useSaveStatus.ts";
 import { constellationService } from "../services/constellationService.ts";
 import { getConstellationErrorMessage } from "../utils/constellationErrors.ts";
@@ -18,12 +19,13 @@ export default function SaveToConstellationButton({ loreId }: { loreId: string }
     } else {
       await constellationService.unsaveLore(loreId, user.id);
     }
+    forgetConstellation();
   }
 
   return (
     <ReactionButton
-      icon="starOutline"
-      activeIcon="star"
+      icon="starFive"
+      activeIcon="starFiveFilled"
       tone="gold"
       texts={{
         label: "Save to constellation",

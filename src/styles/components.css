@@ -70,31 +70,6 @@
     }
   }
 
-  .page-hero {
-    padding-top: 3rem;
-    text-align: center;
-  }
-
-  .page-hero-eyebrow {
-    margin: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--color-accent);
-  }
-
-  .page-hero-title {
-    margin: 0.625rem 0 0;
-    text-wrap: balance;
-  }
-
-  @media (width < 40rem) {
-    .page-hero {
-      padding-top: 2.25rem;
-    }
-  }
-
   /* aria-disabled looks like disabled: a waiting button uses it to keep keyboard focus.
      The see-through border turns visible in forced colours, which drop the backgrounds. */
   .btn {

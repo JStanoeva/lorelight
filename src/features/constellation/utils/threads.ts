@@ -1,125 +1,143 @@
-import { createRandom, hashString } from "../../../shared/utils/seededRandom.ts";
-import { ALL_CATEGORIES } from "../../lore/constants/categories.ts";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
 
-interface PinPoint extends Point {
-  id: string;
-}
-
-// Pin centres by entry id
-export type PinPositions = Record<string, Point>;
-
-interface CategorizedEntry {
-  id: string;
-  category: string;
+// Where everything is on the board, in pixels from its top left corner
+export interface BoardPlaces {
+  width: number;
+  pinWidth: number;
+  // The middle of each star, by entry id
+  pins: Record<string, Point>;
 }
 
 export interface Thread {
-  key: string;
   category: string;
-  colorClassName: string;
-  path: string;
+  // It touches the first and the last point of each part: two stars. Between them it turns.
+  parts: Point[][];
 }
 
-// The furthest a thread bows away from the straight line between its two pins, in pixels
-const MAX_BOW = 44;
+// Pins whose stars are this close in height hang in the same row
+const ROW_SLACK = 72;
+// How far two threads that run side by side keep apart
+const LANE_WIDTH = 14;
+const RAIL_WIDTH = 12;
 
-function round(value: number) {
-  return Math.round(value * 10) / 10;
+interface Pin extends Point {
+  order: number;
 }
 
-// { character: 3, location: 2 }; an unknown category counts as "Other" (getCategory)
-export function countByCategory(entries: Pick<CategorizedEntry, "category">[]) {
-  const counts: Record<string, number> = {};
-  entries.forEach((entry) => {
-    const { value } = getCategory(entry.category);
-    counts[value] = (counts[value] ?? 0) + 1;
+// Several threads can run down the same gap. Each gets a lane, and a lane is free again below the
+// last pin of its thread.
+function findLanes(groups: Pin[][]) {
+  const lastPins: number[] = [];
+
+  const lanes = groups.map((pins) => {
+    const free = lastPins.findIndex((order) => order < pins[0].order);
+    const lane = free === -1 ? lastPins.length : free;
+    lastPins[lane] = pins[pins.length - 1].order;
+    return lane;
   });
-  return counts;
+
+  return { lanes, count: lastPins.length };
 }
 
-// Prim's algorithm: each round joins the nearest unconnected point, so cards thread to near
-// neighbours without loops instead of zigzagging. Returns index pairs into `points`.
-function minimumSpanningTree(points: Point[]) {
-  const edges: [number, number][] = [];
-  const isConnected = points.map((_, index) => index === 0);
+// One column: the threads run down beside the cards, the first one left of them, the next one right
+function getRail(lane: number, count: number, columnX: number, { width, pinWidth }: BoardPlaces) {
+  const margin = Math.min(columnX, width - columnX) - pinWidth / 2;
+  const perSide = Math.ceil(count / 2);
+  const step = Math.min(RAIL_WIDTH, (margin - 10) / Math.max(perSide - 1, 1));
+  const fromMiddle = pinWidth / 2 + 8 + Math.floor(lane / 2) * step;
+  return columnX + (lane % 2 === 0 ? -fromMiddle : fromMiddle);
+}
 
-  for (let added = 1; added < points.length; added += 1) {
-    let best: { fromIndex: number; toIndex: number; length: number } | null = null;
-    for (let fromIndex = 0; fromIndex < points.length; fromIndex += 1) {
-      for (let toIndex = 0; toIndex < points.length; toIndex += 1) {
-        if (isConnected[fromIndex] && !isConnected[toIndex]) {
-          const from = points[fromIndex];
-          const to = points[toIndex];
-          const length = Math.hypot(to.x - from.x, to.y - from.y);
-          if (!best || length < best.length) {
-            best = { fromIndex, toIndex, length };
-          }
-        }
+// Lanes lie around the middle of a gap: 0, then one to the right, one to the left, and so on
+function getLaneOffset(lane: number, laneStep: number) {
+  return Math.ceil(lane / 2) * laneStep * (lane % 2 === 0 ? -1 : 1);
+}
+
+function isSameRow(a: Point, b: Point) {
+  return Math.abs(a.y - b.y) < ROW_SLACK;
+}
+
+// From one star to the next, always through the gaps, so a thread never seems to touch a pin of
+// another category
+function getTurns(from: Point, to: Point, allPins: Point[], columnStep: number, laneOffset: number, maxLean: number) {
+  const distance = to.x - from.x;
+
+  if (isSameRow(from, to)) {
+    const between = allPins.filter(
+      (pin) => isSameRow(pin, from) && pin.x >= Math.min(from.x, to.x) && pin.x <= Math.max(from.x, to.x),
+    );
+    return [{ x: (from.x + to.x) / 2, y: Math.min(...between.map((pin) => pin.y)) - 30 }];
+  }
+
+  if (Math.abs(distance) < columnStep / 2) {
+    // The gap right of the column, or left of the last one
+    const isLastColumn = allPins.every((pin) => pin.x < from.x + columnStep / 2);
+    const x = from.x + (isLastColumn ? -columnStep : columnStep) / 2 + laneOffset;
+    return [
+      { x, y: from.y - 15 },
+      { x, y: to.y - 63 },
+    ];
+  }
+
+  const x = from.x + (Math.sign(distance) * columnStep) / 2 + laneOffset;
+  const lean = Math.sign(distance) * Math.min(Math.abs(distance) * 0.05, maxLean);
+  return [
+    { x, y: from.y + 30 },
+    { x: x + lean, y: to.y - 85 },
+  ];
+}
+
+// A thread joins the saved entries of one category, in the order they hang on the board.
+// `places`: null until the board has been measured.
+export function buildThreads(entries: { id: string; category: string }[], places: BoardPlaces | null): Thread[] {
+  if (!places) return [];
+
+  const allPins: Pin[] = [];
+  const byCategory = new Map<string, Pin[]>();
+  entries.forEach(({ id, category }, order) => {
+    if (!places.pins[id]) return;
+    const pin = { ...places.pins[id], order };
+    const { value } = getCategory(category);
+    allPins.push(pin);
+    byCategory.set(value, [...(byCategory.get(value) ?? []), pin]);
+  });
+
+  const groups = [...byCategory].filter(([, pins]) => pins.length > 1);
+  const { lanes, count } = findLanes(groups.map(([, pins]) => pins));
+  const leftmost = Math.min(...allPins.map((pin) => pin.x));
+  const distances = allPins.map((pin) => pin.x - leftmost).filter((distance) => distance > places.pinWidth / 2);
+  // From one column to the next, 0 when there's only one
+  const columnStep = distances.length > 0 ? Math.min(...distances) : 0;
+  const gap = columnStep - places.pinWidth;
+  // A quarter of a lane, so two threads that lean towards each other don't meet
+  const leanPart = 1 / 4;
+  // The outermost lane still keeps 4 pixels away from the cards
+  const laneStep = Math.min(LANE_WIDTH, (gap / 2 - 4) / (Math.ceil((count - 1) / 2) + leanPart));
+  const maxLean = count > 1 ? laneStep * leanPart : gap / 6;
+
+  return groups.map(([category, pins], index) => {
+    const lane = lanes[index];
+
+    const parts = pins.slice(1).map((to, position) => {
+      const from = pins[position];
+      let turns;
+      if (columnStep === 0) {
+        const x = getRail(lane, count, from.x, places);
+        turns = [
+          { x, y: from.y - 11 },
+          { x, y: to.y - 15 },
+        ];
+      } else {
+        turns = getTurns(from, to, allPins, columnStep, getLaneOffset(lane, laneStep), maxLean);
       }
-    }
-    if (!best) {
-      break;
-    }
-    isConnected[best.toIndex] = true;
-    edges.push([best.fromIndex, best.toIndex]);
-  }
-
-  return edges;
-}
-
-// A quadratic curve that bows upwards, into the gap above a row. The bow is seeded from both ids,
-// so the same two pins always get the same curve and the threads don't all bend alike.
-function curvedPath(start: PinPoint, end: PinPoint) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const length = Math.hypot(dx, dy) || 1;
-
-  // A unit vector at a right angle to the straight line, turned so it points up
-  let normalX = dy / length;
-  let normalY = -dx / length;
-  if (normalY > 0) {
-    normalX = -normalX;
-    normalY = -normalY;
-  }
-
-  const random = createRandom(hashString(`${start.id}|${end.id}`));
-  const bow = Math.min(MAX_BOW, length * (0.08 + random() * 0.08));
-  const controlX = (start.x + end.x) / 2 + normalX * bow;
-  const controlY = (start.y + end.y) / 2 + normalY * bow;
-
-  return `M${round(start.x)} ${round(start.y)} Q${round(controlX)} ${round(controlY)} ${round(end.x)} ${round(end.y)}`;
-}
-
-// `pins`: the star-pin centres from usePinPositions, null until measured
-export function buildThreads(entries: CategorizedEntry[], pins: PinPositions | null) {
-  if (!pins) {
-    return [];
-  }
-
-  const threads: Thread[] = [];
-
-  ALL_CATEGORIES.forEach((category) => {
-    const points = entries
-      .filter((entry) => getCategory(entry.category).value === category.value && pins[entry.id])
-      .map((entry) => ({ id: entry.id, x: pins[entry.id].x, y: pins[entry.id].y }));
-
-    minimumSpanningTree(points).forEach(([fromIndex, toIndex]) => {
-      const start = points[fromIndex];
-      const end = points[toIndex];
-      threads.push({
-        key: `${start.id}|${end.id}`,
-        category: category.value,
-        colorClassName: category.starClassName,
-        path: curvedPath(start, end),
-      });
+      return [{ x: from.x, y: from.y }, ...turns, { x: to.x, y: to.y }];
     });
-  });
 
-  return threads;
+    return { category, parts };
+  });
 }

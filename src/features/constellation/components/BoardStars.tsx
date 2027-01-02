@@ -1,26 +1,27 @@
 import { useId, useMemo } from "react";
-import { STAR_TILE, createStarTile, fourPointStarPath } from "../utils/pinLayout.ts";
+import { STAR_TILE, createStarTile } from "../utils/starTile.ts";
 
 export default function BoardStars({ seed }: { seed: string }) {
   // React 19's ids (like _r_0_) can go straight into url(#…)
   const patternId = `board-stars${useId()}`;
-  // The board re-renders on every hover; recompute the stars only for a new seed
+  // The board re-renders on every hover; the stars are drawn once
   const tile = useMemo(() => createStarTile(seed), [seed]);
 
   return (
-    <svg className="pin-stars" aria-hidden="true" focusable="false">
+    <svg className="board-stars" aria-hidden="true" focusable="false">
       <defs>
-        <pattern id={patternId} patternUnits="userSpaceOnUse" width={STAR_TILE.width} height={STAR_TILE.height}>
-          {tile.dust.map((star) => (
-            <circle key={star.key} cx={star.x} cy={star.y} r={star.r} opacity={star.opacity} className="pin-stars-dust" />
+        <pattern
+          id={patternId}
+          patternUnits="userSpaceOnUse"
+          width={STAR_TILE.width}
+          height={STAR_TILE.height}
+          fill="currentColor"
+        >
+          {tile.dust.map(({ x, y, r, opacity }, index) => (
+            <circle key={index} cx={x} cy={y} r={r} opacity={opacity} />
           ))}
-          {tile.sparks.map((star) => (
-            <path
-              key={star.key}
-              d={fourPointStarPath(star.x, star.y, star.size)}
-              opacity={star.opacity}
-              className="pin-stars-spark"
-            />
+          {tile.stars.map((path) => (
+            <path key={path} d={path} />
           ))}
         </pattern>
       </defs>

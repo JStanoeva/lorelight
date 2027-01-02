@@ -15,18 +15,15 @@ interface AllCollectionHeaderProps {
   tab: ProfileTab;
   total: number;
   isOwner: boolean;
-  showCount: boolean;
   headingRef: Ref<HTMLHeadingElement>;
 }
 
-// `showCount` is false where the list shows its own count (the Constellation board)
 export default function AllCollectionHeader({
   profile,
   starColor,
   tab,
   total,
   isOwner,
-  showCount,
   headingRef,
 }: AllCollectionHeaderProps) {
   return (
@@ -51,17 +48,15 @@ export default function AllCollectionHeader({
           <h1 ref={headingRef} tabIndex={-1} className="profile-all-title">
             {tab.allTitlePrefix} <WriterText text={profile.display_name} />
           </h1>
-          {(showCount || isOwner) && (
-            <p className="profile-all-count">
-              {showCount && formatCollectionCount(tab, total)}
-              {isOwner && (
-                <span className="profile-all-note">
-                  <Icon name="eye" size={14} className="profile-owner-note-icon" />
-                  {tab.allOwnerNote}
-                </span>
-              )}
-            </p>
-          )}
+          <p className="profile-all-count">
+            {formatCollectionCount(tab, total)}
+            {isOwner && (
+              <span className="profile-all-note">
+                <Icon name="eye" size={14} className="profile-owner-note-icon" />
+                {tab.allOwnerNote}
+              </span>
+            )}
+          </p>
         </div>
       </div>
     </header>

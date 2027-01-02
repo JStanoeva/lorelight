@@ -1,6 +1,7 @@
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
 import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
+import PinBoard from "../../constellation/components/PinBoard.tsx";
 import type { ProfileTab } from "../constants/profileTabs.ts";
 import { useProfile } from "../hooks/useProfile.ts";
 import type { ProfileItem } from "../hooks/useProfile.ts";
@@ -12,7 +13,6 @@ import AllCollectionErrorState from "./AllCollectionErrorState.tsx";
 import AllCollectionHeader from "./AllCollectionHeader.tsx";
 import AllCollectionSkeleton from "./AllCollectionSkeleton.tsx";
 import ProfileCollectionGrid from "./ProfileCollectionGrid.tsx";
-import ProfileConstellationBoard from "./ProfileConstellationBoard.tsx";
 import ProfileEmptyState from "./ProfileEmptyState.tsx";
 import ProfileHero from "./ProfileHero.tsx";
 
@@ -54,10 +54,24 @@ export default function AllCollectionView({ userId, tab }: AllCollectionViewProp
   const isOwner = user?.id === profile.id;
   const starColor = getStarColor(profile.star_color);
   const items = sortByNewest<ProfileItem>(profileState[tab.value], tab.dateField);
-  const isBoard = tab.value === "constellation" && items.length > 0;
+
+  let content;
+  if (items.length === 0) {
+    content = <ProfileEmptyState tab={tab} isOwner={isOwner} name={profile.display_name} />;
+  } else if (tab.value === "constellation") {
+    content = <PinBoard entries={sortByNewest(profileState.constellation, tab.dateField)} ownerId={profile.id} />;
+  } else {
+    content = (
+      <>
+        {/* Keeps the heading order between the page's h1 and the cards' h3 titles */}
+        <h2 className="sr-only">{tab.listHeading}</h2>
+        <ProfileCollectionGrid collection={tab.value} items={items} isOwner={isOwner} />
+      </>
+    );
+  }
 
   return (
-    <div className={isBoard ? "profile-page profile-page-board" : "profile-page"} style={{ "--star": starColor.hex }}>
+    <div className="profile-page" style={{ "--star": starColor.hex }}>
       <PageTitle title={getAllPageTitle(tab, profile.display_name)} />
       <ProfileHero seed={profile.id} isCompact>
         <AllCollectionHeader
@@ -66,30 +80,11 @@ export default function AllCollectionView({ userId, tab }: AllCollectionViewProp
           tab={tab}
           total={items.length}
           isOwner={isOwner}
-          showCount={!isBoard}
           headingRef={headingRef}
         />
       </ProfileHero>
 
-      {isBoard ? (
-        <ProfileConstellationBoard
-          entries={sortByNewest(profileState.constellation, tab.dateField)}
-          profile={profile}
-          isOwner={isOwner}
-        />
-      ) : (
-        <div className="profile-all-body site-column">
-          {items.length === 0 ? (
-            <ProfileEmptyState tab={tab} isOwner={isOwner} name={profile.display_name} />
-          ) : (
-            <>
-              {/* Keeps the heading order between the page's h1 and the cards' h3 titles */}
-              <h2 className="sr-only">{tab.listHeading}</h2>
-              <ProfileCollectionGrid collection={tab.value} items={items} isOwner={isOwner} />
-            </>
-          )}
-        </div>
-      )}
+      <div className="profile-all-body site-column">{content}</div>
     </div>
   );
 }
