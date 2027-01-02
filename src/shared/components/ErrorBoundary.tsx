@@ -1,5 +1,6 @@
 import { Component } from "react";
 import type { ReactNode } from "react";
+import { reportCrash } from "../utils/crashes.ts";
 import CrashState from "./CrashState.tsx";
 
 interface ErrorBoundaryProps {
@@ -18,6 +19,10 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   static getDerivedStateFromError(): ErrorBoundaryState {
     return { hasError: true };
+  }
+
+  componentDidCatch() {
+    reportCrash();
   }
 
   // A new resetKey (another page) leaves CrashState. As a `key` it would remount every page on

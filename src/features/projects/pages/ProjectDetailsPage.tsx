@@ -76,13 +76,9 @@ export default function ProjectDetailsPage({ isEditing: isEditAddress = false }:
     );
   }
 
-  // Invalid id, a deleted project, or someone else's private project; tabIndex -1 is for Try again
+  // Invalid id, a deleted project, or someone else's private project
   if (!project) {
-    return (
-      <div ref={headingRef} tabIndex={-1}>
-        <NotFoundState title="Project not found" text="This project doesn't exist, or it's private." />
-      </div>
-    );
+    return <NotFoundState headingRef={headingRef} />;
   }
 
   function handleSaved(saved: SavedProject) {

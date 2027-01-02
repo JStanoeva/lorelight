@@ -1,0 +1,121 @@
+@layer components {
+  /* Centred in what's left between header and footer */
+  .archive-page:has(> .endpiece) {
+    flex: 1 0 auto;
+    display: grid;
+    place-items: center;
+    padding-block: clamp(1.75rem, 5vh, 4rem) clamp(2.625rem, 8vh, 5.875rem);
+  }
+
+  /* The header or footer itself crashed, so the page stands alone */
+  #root > main {
+    min-height: 100svh;
+  }
+
+  .endpiece {
+    width: min(100%, 41.25rem);
+    min-width: 0;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .endpiece img {
+    display: block;
+    width: min(100%, clamp(21.25rem, 49vh, 27.125rem));
+    aspect-ratio: 20 / 11;
+    margin: 0 auto clamp(1rem, 2.4vh, 1.75rem);
+  }
+
+  .endpiece h1 {
+    font-size: clamp(2.5rem, 4.2vw, 3.375rem);
+    text-wrap: balance;
+  }
+
+  .endpiece p {
+    margin: 0.8125rem auto 0;
+    text-wrap: balance;
+  }
+
+  .endpiece-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.6875rem;
+  }
+
+  .endpiece-actions .btn {
+    min-width: 7.875rem;
+    min-height: 2.875rem;
+    padding-inline: 1.4375rem;
+    font-size: 0.9375rem;
+  }
+
+  .endpiece-actions .btn:only-child {
+    min-width: 8.875rem;
+  }
+
+  @media (width <= 37.5rem) {
+    .endpiece img {
+      width: min(100%, 21.5rem, 43vh);
+    }
+
+    .endpiece h1 {
+      font-size: clamp(1.8125rem, 8.85vw, 2.4375rem);
+    }
+
+    .endpiece p {
+      max-width: 22em;
+      margin-top: 0.6875rem;
+      font-size: 0.9375rem;
+    }
+
+    .endpiece-actions {
+      gap: 0.625rem;
+      margin-top: 1.5rem;
+    }
+
+    .endpiece-actions .btn {
+      min-width: min(7.75rem, 46%);
+      padding-inline: 1rem;
+    }
+  }
+
+  /* A phone on its side: the picture goes to the left */
+  @media (height <= 32.5rem) and (width >= 31.25rem) {
+    .archive-page:has(> .endpiece) {
+      padding-block: 1.125rem 1.5rem;
+    }
+
+    .endpiece {
+      display: grid;
+      grid-template-columns: 37% 1fr;
+      align-items: center;
+      gap: 4%;
+    }
+
+    .endpiece img {
+      width: 100%;
+      margin: 0;
+    }
+
+    .endpiece h1 {
+      font-size: clamp(1.625rem, 4.4vw, 2.25rem);
+    }
+
+    .endpiece p {
+      margin-top: 0.4375rem;
+      font-size: 0.875rem;
+    }
+
+    .endpiece-actions {
+      margin-top: 0.9375rem;
+    }
+
+    .endpiece-actions .btn {
+      min-width: 0;
+      padding-inline: 1rem;
+      font-size: 0.875rem;
+    }
+  }
+}

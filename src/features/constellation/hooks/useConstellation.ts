@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onCrash } from "../../../shared/utils/crashes.ts";
 import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { constellationService } from "../services/constellationService.ts";
 import type { SavedEntry } from "../services/constellationService.ts";
@@ -19,6 +20,8 @@ let lastResult = NOTHING_LOADED;
 export function forgetConstellation() {
   lastResult = NOTHING_LOADED;
 }
+
+onCrash(forgetConstellation);
 
 function withoutEntries(result: ConstellationResult, entryIds: Set<string>): ConstellationResult {
   return { ...result, entries: result.entries?.filter(({ id }) => !entryIds.has(id)) ?? null };

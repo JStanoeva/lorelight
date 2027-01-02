@@ -9,6 +9,7 @@ import type { AuthorLoreEntry } from "../../lore/services/loreService.ts";
 import { projectService } from "../../projects/services/projectService.ts";
 import type { ProjectSummary } from "../../projects/services/projectService.ts";
 import { waitForSave } from "../../../shared/utils/autosaver.ts";
+import { onCrash } from "../../../shared/utils/crashes.ts";
 import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { profileService } from "../services/profileService.ts";
 import type { Profile } from "../services/profileService.ts";
@@ -38,6 +39,10 @@ const NOTHING_LOADED: ProfileResult = { key: null, profile: null, lists: null, e
 // Back from an entry shows the profile at once and in the same place, and loads it again behind
 // the page
 let lastResult = NOTHING_LOADED;
+
+onCrash(() => {
+  lastResult = NOTHING_LOADED;
+});
 
 function withSaved(result: ProfileResult, saved: Profile): ProfileResult {
   return result.profile?.id === saved.id ? { ...result, profile: saved } : result;

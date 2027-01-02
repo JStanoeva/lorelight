@@ -27,7 +27,7 @@ export default function ProfilePage({ isEditing = false }: { isEditing?: boolean
 
   if (!isProfileCollection(collection)) {
     return (
-      <section className="page">
+      <section className="archive-page">
         <NotFoundState />
       </section>
     );

@@ -76,11 +76,11 @@ export default function ProfileView({ userId, tab, isEditing: isEditAddress }: P
     );
   }
 
-  // An invalid id or an unknown creator; tabIndex -1 because focus can land here after Try again
+  // An invalid id or an unknown creator
   if (!profile) {
     return (
-      <section ref={headingRef} tabIndex={-1} className="page">
-        <NotFoundState title="Creator not found" text="This creator doesn't exist, or the link is incomplete." />
+      <section className="archive-page">
+        <NotFoundState headingRef={headingRef} />
       </section>
     );
   }

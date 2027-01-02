@@ -106,11 +106,7 @@ export default function LoreDetailsPage({ isEditing: isEditAddress = false }: { 
   }
 
   if (!entry) {
-    return (
-      <div ref={headingRef} tabIndex={-1}>
-        <NotFoundState title="Lore not found" text="This entry doesn't exist, or it's private." />
-      </div>
-    );
+    return <NotFoundState headingRef={headingRef} />;
   }
 
   if (isProjectLoading) {

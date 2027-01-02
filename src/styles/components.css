@@ -1,12 +1,4 @@
 @layer components {
-  .page {
-    @apply site-column px-4 py-10 sm:px-6;
-  }
-
-  .page-title {
-    text-wrap: balance;
-  }
-
   /* A page of the new design. Centred on 100vw like .site-column, so it doesn't shift when a page
      has no scrollbar. */
   .archive-page {

@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
-import PageTitle from "./PageTitle.tsx";
-
-const TITLE = "Something went wrong";
+import Endpiece from "./Endpiece.tsx";
 
 // Replaces the page and its <main>, so it brings its own.
 export default function CrashState({ onRetry }: { onRetry: () => void }) {
@@ -10,28 +8,25 @@ export default function CrashState({ onRetry }: { onRetry: () => void }) {
 
   // The crash removed whatever had focus, so screen readers wouldn't notice the change
   useEffect(() => {
-    headingRef.current?.focus();
+    headingRef.current?.focus({ preventScroll: true });
   }, []);
 
   return (
-    <main className="page flex-1">
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <PageTitle title={TITLE} />
-        {/* No focus ring: it's only a landing place, and would show on every crash */}
-        <h1 ref={headingRef} tabIndex={-1} className="page-title outline-hidden">
-          {TITLE}
-        </h1>
-        <p className="max-w-prose">
-          This page couldn&apos;t be shown, but your saved lore is safe.
-        </p>
-        <div className="mt-2 flex flex-wrap justify-center gap-3">
+    <main className="flex flex-1 flex-col">
+      <div className="archive-page">
+        <Endpiece
+          picture="spilled-ink"
+          title="Something went wrong"
+          text="We couldn't show this page. Your saved lore is safe."
+          headingRef={headingRef}
+        >
           <button type="button" onClick={onRetry} className="btn btn-primary">
             Try again
           </button>
           <Link to="/" className="btn btn-ghost">
-            Go to the home page
+            Back home
           </Link>
-        </div>
+        </Endpiece>
       </div>
     </main>
   );

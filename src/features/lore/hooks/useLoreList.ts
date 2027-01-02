@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.ts";
+import { onCrash } from "../../../shared/utils/crashes.ts";
 import { useViewerKey } from "../../auth/hooks/useViewerKey.ts";
 import { loreService } from "../services/loreService.ts";
 import type { PublicLoreEntry } from "../services/loreService.ts";
@@ -17,6 +18,10 @@ const NOTHING_LOADED: LoreListResult = { key: null, entries: null, error: null }
 
 // Back from an entry shows its list at once and in the same place, and loads it again behind the page
 let lastResult = NOTHING_LOADED;
+
+onCrash(() => {
+  lastResult = NOTHING_LOADED;
+});
 
 // `entries` stay those of the filters before while isLoading, so the page doesn't jump
 export function useLoreList({ q, category, sort }: CatalogFilters, limit: number) {
