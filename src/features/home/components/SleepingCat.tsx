@@ -1,5 +1,5 @@
 import { useInView } from "../../../shared/hooks/useInView.ts";
-import { useColorMode } from "../hooks/useColorMode.ts";
+import { useColorMode } from "../../../shared/hooks/useColorMode.ts";
 
 // Six see-through pictures on top of each other, because the back, the tail and one ear move.
 // home-questions.css moves them, and only while the cat can be seen.

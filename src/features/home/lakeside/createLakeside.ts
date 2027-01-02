@@ -1,4 +1,4 @@
-import type { ColorMode } from "../hooks/useColorMode.ts";
+import type { ColorMode } from "../../../shared/hooks/useColorMode.ts";
 import { createBrush } from "./createBrush.ts";
 import { createCatTail } from "./createCatTail.ts";
 import { createGardenGuest } from "./createGardenGuest.ts";

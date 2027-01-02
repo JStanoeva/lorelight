@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
-import { useColorMode } from "../hooks/useColorMode.ts";
+import { useColorMode } from "../../../shared/hooks/useColorMode.ts";
 import CottagePicture from "./CottagePicture.tsx";
 import StartLink from "./StartLink.tsx";
 

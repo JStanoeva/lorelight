@@ -4,8 +4,7 @@ import {
   getAuthErrorMessage,
   getMatchState,
   getPasswordChecks,
-  getPasswordStrength,
-  getStrengthSummary,
+  getPasswordHint,
   validateLogin,
   validateRegister,
 } from "./authValidation.ts";
@@ -17,9 +16,8 @@ const validForm = {
   repeatPassword: "Lantern1!",
 };
 
-const usernameCharactersError = "Use only Latin letters (a–z) and numbers, with no spaces.";
+const usernameCharactersError = "Use only Latin letters (A–Z) and numbers, with no spaces.";
 const usernameLengthError = "Username must be 3–30 characters.";
-const passwordRulesError = "Your password must meet all 5 rules below.";
 const passwordTooLongError = "Use at most 72 characters.";
 const passwordCharactersError = "Use only Latin letters (A–Z), numbers and symbols, with no spaces.";
 
@@ -35,23 +33,34 @@ describe("getPasswordChecks", () => {
     expect(getPasswordChecks("Ab1!🌙🌙")[0].isMet).toBe(false);
     expect(getPasswordChecks("Ab1!🌙🌙🌙🌙")[0].isMet).toBe(true);
   });
-});
 
-describe("getPasswordStrength", () => {
-  it("counts a colon and a backslash as special characters, but not a space", () => {
-    expect(getPasswordStrength("Lantern1:")).toBe(5);
-    // "\\" is one backslash in JavaScript
-    expect(getPasswordStrength("Lantern1\\")).toBe(5);
-    expect(getPasswordStrength("Lantern1 ")).toBe(4);
+  it("doesn't count more than 72 characters as a good length", () => {
+    expect(getPasswordChecks("a".repeat(72))[0].isMet).toBe(true);
+    expect(getPasswordChecks("a".repeat(73))[0].isMet).toBe(false);
   });
 });
 
-describe("getStrengthSummary", () => {
-  it("says how many rules are met, and nothing for an empty password", () => {
-    expect(getStrengthSummary("", 0)).toBe("");
-    expect(getStrengthSummary(" ", 0)).toBe("Very weak. 0 of 5 password rules met.");
-    expect(getStrengthSummary("lantern1", 3)).toBe("Fair. 3 of 5 password rules met.");
-    expect(getStrengthSummary("Lantern1!", 5)).toBe("Strong. All 5 password rules met.");
+describe("getPasswordHint", () => {
+  it("names all rules before the first letter, then only what's missing", () => {
+    expect(getPasswordHint("")).toBe("8–72 characters, A–Z, a–z, a number and a symbol. No spaces.");
+    expect(getPasswordHint("a")).toBe(
+      "You need at least 8 characters, an uppercase letter, a number, and a symbol.",
+    );
+    expect(getPasswordHint("lantern1")).toBe("You need an uppercase letter and a symbol.");
+    expect(getPasswordHint("Lantern12")).toBe("You need a symbol.");
+    expect(getPasswordHint("Lantern1!")).toBe("All five requirements met.");
+  });
+
+  it("counts a colon and a backslash as symbols", () => {
+    expect(getPasswordHint("Lantern1:")).toBe("All five requirements met.");
+    // "\\" is one backslash in JavaScript
+    expect(getPasswordHint("Lantern1\\")).toBe("All five requirements met.");
+  });
+
+  it("mentions letters that aren't allowed and too many of them first", () => {
+    expect(getPasswordHint("Lantern1 ")).toBe(passwordCharactersError);
+    expect(getPasswordHint("я")).toBe(passwordCharactersError);
+    expect(getPasswordHint("a".repeat(73))).toBe(passwordTooLongError);
   });
 });
 
@@ -103,10 +112,10 @@ describe("validateRegister", () => {
     expect(validateRegister({ ...validForm, password: "" }).password).toBe("Enter a password.");
     expect(validateRegister({ ...validForm, password: "Lore123!", repeatPassword: "Lore123!" })).toEqual({});
     expect(validateRegister({ ...validForm, password: "Lore12!", repeatPassword: "Lore12!" }).password).toBe(
-      passwordRulesError,
+      "You need at least 8 characters.",
     );
     expect(validateRegister({ ...validForm, password: "Lantern12", repeatPassword: "Lantern12" }).password).toBe(
-      passwordRulesError,
+      "You need a symbol.",
     );
   });
 
@@ -136,7 +145,7 @@ describe("validateRegister", () => {
   it("asks to repeat the password, and never trims it", () => {
     expect(validateRegister({ ...validForm, repeatPassword: "" }).repeatPassword).toBe("Repeat your password.");
     expect(validateRegister({ ...validForm, repeatPassword: "Lantern1! " }).repeatPassword).toBe(
-      "Passwords don't match.",
+      "The passwords don't match.",
     );
   });
 });

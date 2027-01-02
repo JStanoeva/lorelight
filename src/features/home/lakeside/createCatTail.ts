@@ -1,4 +1,4 @@
-import type { ColorMode } from "../hooks/useColorMode.ts";
+import type { ColorMode } from "../../../shared/hooks/useColorMode.ts";
 import type { Brush, Paint } from "./createBrush.ts";
 
 const { atan2, cos, floor, sin, PI } = Math;

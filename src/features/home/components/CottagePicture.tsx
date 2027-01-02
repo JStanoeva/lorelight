@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useInView } from "../../../shared/hooks/useInView.ts";
 import { useIsPageVisible } from "../../../shared/hooks/useIsPageVisible.ts";
 import { usePrefersReducedMotion } from "../../../shared/hooks/usePrefersReducedMotion.ts";
-import type { ColorMode } from "../hooks/useColorMode.ts";
+import type { ColorMode } from "../../../shared/hooks/useColorMode.ts";
 import { createLakeside } from "../lakeside/createLakeside.ts";
 import { getCottagePicture } from "../lakeside/pictureSize.ts";
 

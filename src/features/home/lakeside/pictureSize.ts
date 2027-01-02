@@ -1,4 +1,4 @@
-import type { ColorMode } from "../hooks/useColorMode.ts";
+import type { ColorMode } from "../../../shared/hooks/useColorMode.ts";
 
 // The drawing is 1520 units wide and 660 high
 export const PICTURE_WIDTH = 1520;

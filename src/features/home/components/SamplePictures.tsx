@@ -2,7 +2,7 @@ import DrawnPicture from "../../../shared/components/DrawnPicture.tsx";
 import { getCategory } from "../../lore/utils/getCategory.ts";
 import { SAMPLE_ENTRIES } from "../constants/sampleEntries.ts";
 import type { SampleEntryId } from "../constants/sampleEntries.ts";
-import { useColorMode } from "../hooks/useColorMode.ts";
+import { useColorMode } from "../../../shared/hooks/useColorMode.ts";
 
 // A little less than their real width on phones: five pictures for very sharp screens would be 1 MB
 const SIZES = "(max-width: 47.5rem) 20rem, 32rem";

@@ -1,578 +1,350 @@
 @layer components {
-  /* isolation keeps the sky's z-index: -1 inside this box. The glows sit at 50vw, the window's
-     middle, so they stay behind the card, which centres itself (see .auth-card). */
-  .auth-page {
-    position: relative;
-    isolation: isolate;
+  /* Centred in what's left between header and footer */
+  .archive-page.auth-page {
     flex: 1 0 auto;
     display: flex;
-    justify-content: flex-start;
-    align-items: flex-start;
-    padding: 2.5rem 1rem 4rem;
-    background-color: var(--color-night-950);
-    background-image:
-      radial-gradient(70% 22rem at 50vw 0%, color-mix(in oklab, var(--color-lantern-700) 34%, transparent), transparent 72%),
-      radial-gradient(60% 18rem at 50vw 100%, color-mix(in oklab, var(--color-lantern-900) 70%, transparent), transparent 75%);
+    align-items: center;
+    padding-block: clamp(2.125rem, 5vh, 4.25rem);
   }
 
-  @media (width >= 40rem) {
-    .auth-page {
-      padding-top: 3.5rem;
-      padding-bottom: 5rem;
-    }
+  .archive-page.auth-page-long {
+    padding-block: clamp(1.625rem, 4vh, 4.25rem);
   }
 
-  .auth-sky {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
+  .auth-spread {
+    width: min(100%, 59.625rem);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: 45% minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(3rem, 8vw, 8.125rem);
   }
 
-  /* Each gradient is one dot repeating on its own tile size (no common factors), so the
-     pattern never visibly repeats. */
-  .auth-sky::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: 0.5;
-    background-image:
-      radial-gradient(circle at 20% 30%, var(--color-parchment-100) 0 1px, transparent 1.5px),
-      radial-gradient(circle at 70% 60%, color-mix(in oklab, var(--color-parchment-100) 70%, transparent) 0 0.7px, transparent 1.2px),
-      radial-gradient(circle at 45% 85%, color-mix(in oklab, var(--color-lantern-300) 90%, transparent) 0 1px, transparent 1.6px),
-      radial-gradient(circle at 85% 15%, color-mix(in oklab, var(--color-parchment-300) 90%, transparent) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 10% 70%, color-mix(in oklab, var(--color-parchment-100) 55%, transparent) 0 0.6px, transparent 1.1px),
-      radial-gradient(circle at 55% 40%, var(--color-parchment-100) 0 1.2px, transparent 2px);
-    background-size: 211px 199px, 257px 241px, 313px 307px, 379px 367px, 163px 157px, 431px 419px;
-    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 90%);
-    mask-image: linear-gradient(to bottom, #000 30%, transparent 90%);
-  }
-
-  /* -59% puts the star's crossing point (12, 20 in its 24 × 34 box) on the given position */
-  .auth-flare {
-    position: absolute;
-    display: none;
-    height: auto;
-    aspect-ratio: 24 / 34;
-    translate: -50% -59%;
-    color: var(--color-lantern-300);
-    filter: drop-shadow(0 0 6px var(--color-lantern-500));
-  }
-
-  @media (width >= 64rem) {
-    .auth-flare {
-      display: block;
-    }
-  }
-
-  .auth-flare-1 {
-    left: 16%;
-    top: 22%;
-    width: 0.875rem;
-    opacity: 0.55;
-  }
-
-  .auth-flare-2 {
-    left: 83%;
-    top: 13%;
-    width: 0.5625rem;
-    opacity: 0.4;
-  }
-
-  .auth-flare-3 {
-    left: 79%;
-    top: 61%;
-    width: 1rem;
-    opacity: 0.5;
-  }
-
-  /* Centred on 100vw like site-column, so the card doesn't shift when only Register has a
-     scrollbar. The 1rem is the page's side padding. */
-  .auth-card {
-    position: relative;
-    width: 100%;
-    max-width: 30rem;
-    margin-left: clamp(0px, (100vw - 30rem) / 2 - 1rem, 100% - 30rem);
-    padding: 2rem 1.25rem 1.75rem;
-    border: 1px solid var(--color-night-700);
-    border-radius: 1rem;
-    background-color: var(--color-night-900);
-    background-image: radial-gradient(90% 9rem at 50% 0%, color-mix(in oklab, var(--color-lantern-700) 24%, transparent), transparent);
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, var(--color-parchment-100) 5%, transparent),
-      0 32px 64px -32px rgb(0 0 0 / 0.75);
-  }
-
-  @media (width >= 30rem) {
-    .auth-card {
-      padding: 2.5rem 2.25rem 2rem;
-    }
-  }
-
-  .auth-card::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: 18%;
-    right: 18%;
-    height: 1px;
-    pointer-events: none;
-    background-image: linear-gradient(
-      to right,
-      transparent,
-      color-mix(in oklab, var(--color-lantern-300) 80%, transparent),
-      transparent
-    );
-  }
-
-  .auth-head {
+  .auth-figure {
+    width: min(94%, 23.75rem);
+    margin: auto;
+    padding: 0.5rem;
     text-align: center;
   }
 
-  .auth-emblem {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
+  .auth-picture {
+    --arch: 50% 50% 0.3125rem 0.3125rem / 41.24% 41.24% 0.3125rem 0.3125rem;
+    position: relative;
+    aspect-ratio: 4 / 4.85;
+    border-radius: var(--arch);
+    background-color: var(--color-wash);
   }
 
-  .auth-emblem-line {
-    width: 2.5rem;
-    height: 1px;
-    background-image: linear-gradient(to right, transparent, var(--color-lantern-500));
+  .auth-picture img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--arch);
   }
 
-  .auth-emblem-line-end {
-    background-image: linear-gradient(to left, transparent, var(--color-lantern-500));
+  /* A thin golden line around the arch */
+  .auth-picture::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border: 1px solid color-mix(in srgb, var(--color-gold) 58%, transparent);
+    border-radius: 50% 50% 0.6875rem 0.6875rem / 41.6% 41.6% 0.6875rem 0.6875rem;
+    pointer-events: none;
   }
 
-  .auth-emblem-star {
-    flex: none;
-    width: 0.875rem;
-    height: 1.25rem;
-    color: var(--color-lantern-300);
-    filter: drop-shadow(0 0 8px var(--color-lantern-500));
+  .auth-picture-star {
+    position: absolute;
+    bottom: -1.25rem;
+    left: calc(50% - 0.8125rem);
+    z-index: 1;
+    padding: 0.25rem;
+    border-radius: 50%;
+    background-color: var(--color-page);
+    color: var(--color-gold);
+    fill: currentColor;
   }
 
-  /* 24px up to a 400px screen, so "Create your account" fits on one line at 375px; 32px by 600px */
-  .auth-title {
-    margin-top: 1rem;
-    font-size: clamp(1.5rem, 0.5rem + 4vw, 2rem);
-    line-height: 1.2;
+  .auth-figure figcaption {
+    max-width: 20.625rem;
+    margin: 1.8125rem auto 0;
+    font: italic 500 1.3125rem / 1.35 var(--font-display);
     text-wrap: balance;
-    color: var(--color-parchment-100);
   }
 
-  .auth-subtitle {
-    max-width: 24rem;
-    margin: 0.5rem auto 0;
-    font-size: 0.9375rem;
-    line-height: 1.6;
+  .auth-panel {
+    justify-self: center;
+    width: 100%;
+    max-width: 26.125rem;
+    min-width: 0;
+  }
+
+  .auth-panel h1 {
+    margin-bottom: 1.75rem;
     text-wrap: balance;
-    color: var(--color-parchment-300);
+  }
+
+  .auth-page-long h1 {
+    font-size: clamp(2.375rem, 3.8vw, 3.0625rem);
   }
 
   .auth-alert {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.625rem;
-    margin-top: 1.5rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-  }
-
-  .auth-alert-icon {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
   }
 
   .auth-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    margin-top: 1.5rem;
+    display: grid;
+    gap: 1.1875rem;
   }
 
-  /* The same spacing as FormField (gap-1.5) */
+  .auth-form .label {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .auth-form .input {
+    min-height: 2.9375rem;
+    font-size: 1rem;
+  }
+
+  .auth-form .field-hint,
+  .auth-form .field-error {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .auth-form .btn-primary {
+    min-height: 3rem;
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+  }
+
   .auth-field {
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
   }
 
-  /* 44px: a comfortable tap target, and the height the password toggle fills */
-  .auth-input {
-    min-height: 2.75rem;
-  }
-
-  .auth-form .field-hint,
-  .auth-form .field-error {
-    text-wrap: pretty;
-  }
-
-  .auth-submit {
-    width: 100%;
-    margin-top: 0.5rem;
-  }
-
-  .auth-submit:disabled {
-    cursor: progress;
-  }
-
-  .auth-switch {
-    margin-top: 1.5rem;
-    text-align: center;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--color-parchment-300);
-  }
-
-  /* Underlined: gold alone is too close to the text around it (WCAG 1.4.1). The padding makes a
-     44px target; the negative margin keeps the line height. */
-  .auth-switch a {
-    display: inline-block;
-    padding: 0.75rem 0.125rem;
-    margin-block: -0.75rem;
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--color-gold-400) 55%, transparent);
-    text-underline-offset: 4px;
-  }
-
-  .auth-switch a:hover {
-    text-decoration-color: currentColor;
-  }
-
-  .pw-input-wrap {
+  .auth-secret {
     position: relative;
   }
 
-  /* Room for the toggle, so the text never runs under it */
-  .pw-input {
-    padding-inline-end: 3rem;
+  .auth-secret .input {
+    padding-right: 3.0625rem;
   }
 
-  /* Edge adds its own reveal button to password inputs; ours replaces it */
-  .pw-input::-ms-reveal,
-  .pw-input::-ms-clear {
-    display: none;
-  }
-
-  .pw-toggle {
+  .auth-secret-toggle {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    border-radius: 0.5rem;
-    color: var(--color-parchment-300);
-  }
-
-  .pw-toggle:hover {
-    color: var(--color-gold-300);
-  }
-
-  /* The ring sits inside the input, around the icon */
-  .pw-toggle:focus-visible {
-    outline-offset: -5px;
-  }
-
-  .pw-toggle-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.75;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .pw-panel {
-    margin-top: 0.25rem;
-    padding: 0.875rem 1rem 1rem;
-    border: 1px solid var(--color-night-700);
-    border-radius: 0.75rem;
-    background-color: var(--color-night-950);
-    background-image: radial-gradient(90% 70% at 15% 0%, color-mix(in oklab, var(--color-lantern-900) 80%, transparent), transparent 75%);
-  }
-
-  .pw-panel-complete {
-    border-color: color-mix(in oklab, var(--color-success) 45%, var(--color-night-700));
-  }
-
-  .pw-star-path {
-    fill: transparent;
-    stroke: currentColor;
-    stroke-width: 3;
-    stroke-linejoin: round;
-  }
-
-  .pw-meter-star-lit .pw-star-path,
-  .pw-rule-met .pw-star-path {
-    fill: currentColor;
-  }
-
-  .pw-meter {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .pw-meter-sky {
-    position: relative;
-    flex: 1 1 auto;
-    min-width: 0;
-    max-width: 15rem;
+    top: 50%;
+    right: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
     height: 2.5rem;
+    border-radius: 0.5rem;
+    color: var(--color-muted);
+    translate: 0 -50%;
   }
 
-  .pw-meter-lines {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+  .auth-secret-toggle:hover {
+    background-color: var(--color-hover);
+    color: var(--color-ink);
   }
 
-  /* Colour comes from `color`, so forced-colours mode can override it below */
-  .pw-meter-line {
-    color: var(--color-night-700);
-    stroke: currentColor;
-    stroke-width: 1;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
+  .auth-secret-toggle:focus-visible {
+    outline-offset: -3px;
   }
 
-  .pw-meter-line-lit {
-    color: color-mix(in oklab, var(--color-lantern-300) 70%, transparent);
-    stroke-width: 1.25;
-  }
-
-  .pw-meter-sky-complete .pw-meter-line-lit {
-    color: color-mix(in oklab, var(--color-success) 80%, transparent);
-  }
-
-  /* The crossing point is 58% down the padded 28 × 38 box */
-  .pw-meter-star {
-    position: absolute;
-    height: auto;
-    aspect-ratio: 28 / 38;
-    translate: -50% -58%;
-    transform-origin: 50% 58%;
-    color: var(--color-night-500);
-  }
-
-  .pw-meter-star-lit {
-    color: var(--color-lantern-300);
-    filter: drop-shadow(0 0 4px var(--color-lantern-500));
-  }
-
-  .pw-meter-sky-complete .pw-meter-star-lit {
-    color: var(--color-success);
-    filter: drop-shadow(0 0 5px color-mix(in oklab, var(--color-success) 55%, transparent));
-  }
-
-  .pw-meter-text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    margin-left: auto;
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .pw-meter-caption {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    line-height: 1rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--color-parchment-500);
-  }
-
-  .pw-meter-value {
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-    color: var(--color-parchment-100);
-  }
-
-  .pw-meter-value-empty {
-    font-weight: 500;
-    color: var(--color-parchment-500);
-  }
-
-  .pw-meter-value-strong {
-    color: var(--color-success);
-  }
-
-  .pw-rules {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-night-700);
-  }
-
-  .pw-rule {
+  .auth-help {
     display: flex;
     align-items: center;
-    gap: 0.625rem;
-    min-height: 1.5rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--color-parchment-500);
+    gap: 0.9375rem;
   }
 
-  .pw-rule-met {
-    color: var(--color-success);
-  }
-
-  .pw-rule-star {
-    flex: none;
-    width: 0.9375rem;
-    height: 1.25rem;
-    transform-origin: 50% 58%;
-  }
-
-  .pw-rule-star .pw-star-path {
-    stroke-width: 2.5;
-  }
-
-  .pw-rule-met .pw-rule-star {
-    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--color-success) 45%, transparent));
-  }
-
-  /* The empty live region must stay in the page; this cancels the .auth-field gap above it */
-  .pw-match-region:empty {
+  /* Nothing to say: take the field's gap back */
+  .auth-help:not(:has(svg, p:not(:empty))) {
     margin-top: -0.375rem;
   }
 
-  .pw-match {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--color-parchment-300);
+  /* Hints that come and go have their place, because a centred form moves with every line */
+  @media (width > 47.5rem) {
+    .auth-form .auth-help:has([aria-live]) {
+      min-height: 1.1875rem;
+      margin-top: 0;
+    }
   }
 
-  .pw-match-ok {
-    color: var(--color-success);
+  /* Two lines beside the stars */
+  .auth-form .auth-help:has(.auth-stars) {
+    min-height: 2.375rem;
+    margin-top: 0.25rem;
   }
 
-  .pw-match-icon {
-    flex: none;
-    width: 1rem;
-    height: 1rem;
+  .auth-help [data-tone="good"] {
+    color: var(--color-accent);
   }
 
-  .pw-match-ne {
+  .auth-help [data-tone="bad"] {
+    color: var(--color-danger);
+  }
+
+  .auth-stars {
+    flex-shrink: 0;
+    width: 5.875rem;
+  }
+
+  .auth-stars-thread {
     fill: none;
-    stroke: var(--color-parchment-500);
-    stroke-width: 1.5;
-    stroke-linecap: round;
+    stroke: var(--color-edge);
+    stroke-width: 1.25;
   }
 
-  .pw-match-check {
-    fill: none;
-    stroke: var(--color-night-950);
-    stroke-width: 1.75;
-    stroke-linecap: round;
+  .auth-star {
+    fill: var(--color-panel);
+    stroke: var(--color-muted);
+    stroke-width: 2;
     stroke-linejoin: round;
   }
 
-  @media (forced-colors: active) {
-    /* SVG keeps author colours in forced-colours mode, so the meter uses system colours */
-    .pw-meter-star,
-    .pw-meter-line {
-      color: GrayText;
-    }
-
-    .pw-meter-star-lit,
-    .pw-meter-line-lit,
-    .pw-meter-sky-complete .pw-meter-star-lit,
-    .pw-meter-sky-complete .pw-meter-line-lit {
-      color: CanvasText;
-    }
-
-    /* Some high-contrast themes make GrayText bright, so unlit lines are also dashed */
-    .pw-meter-line:not(.pw-meter-line-lit) {
-      stroke-dasharray: 2 3;
-    }
-
-    .auth-flare {
-      display: none;
-    }
-
-    .auth-emblem-star,
-    .pw-meter-star-lit,
-    .pw-meter-sky-complete .pw-meter-star-lit,
-    .pw-rule-met .pw-rule-star {
-      filter: none;
-    }
-
-    .pw-match-ne {
-      stroke: currentColor;
-    }
-
-    .pw-match-check {
-      stroke: Canvas;
-    }
+  .auth-star.is-lit {
+    fill: var(--color-gold);
+    stroke: var(--color-gold);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .pw-toggle {
-      transition: color 150ms ease-out;
-    }
-
-    .pw-rule,
-    .pw-meter-value,
-    .pw-match {
-      transition: color 200ms ease-out;
-    }
-
-    .pw-rule-star,
-    .pw-meter-star {
-      transition:
-        color 250ms ease-out,
-        filter 250ms ease-out;
-    }
-
-    .pw-star-path {
-      transition: fill 250ms ease-out;
-    }
-
-    .pw-meter-line {
-      transition: color 300ms ease-out;
-    }
-
-    .pw-panel {
-      transition: border-color 300ms ease-out;
-    }
-
-    .pw-rule-met .pw-rule-star,
-    .pw-meter-star-lit {
-      animation: pw-ignite 450ms ease-out;
+    .auth-star {
+      transition: fill 0.25s ease, stroke 0.25s ease;
     }
   }
-}
 
-@keyframes pw-ignite {
-  0% {
-    scale: 0.55;
+  .auth-switch {
+    margin-top: 1.25rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--color-muted);
   }
 
-  55% {
-    scale: 1.25;
+  .auth-switch a {
+    display: inline-block;
+    margin-left: 0.1875rem;
+    padding-block: 0.5rem;
+    font-weight: 600;
+    text-decoration: none;
   }
 
-  100% {
-    scale: 1;
+  .auth-switch a:hover {
+    text-decoration: underline;
+  }
+
+  @media (width < 61.3125rem) {
+    .auth-spread {
+      grid-template-columns: 40% minmax(0, 1fr);
+      gap: 2.5rem;
+    }
+
+    .auth-figure {
+      width: 100%;
+    }
+
+    .auth-figure figcaption {
+      font-size: 1.1875rem;
+    }
+  }
+
+  @media (height <= 46.25rem) and (width > 47.5rem) {
+    .auth-figure {
+      max-width: 20.9375rem;
+    }
+
+    .auth-page-long h1 {
+      margin-bottom: 1rem;
+    }
+
+    .auth-page-long .auth-form {
+      gap: 0.75rem;
+    }
+
+    .auth-page-long .auth-switch {
+      margin-top: 0.5625rem;
+    }
+  }
+
+  /* The picture becomes a low band above the form. AuthPicture.tsx has the same width. */
+  @media (width <= 47.5rem) {
+    .archive-page.auth-page {
+      align-items: flex-start;
+      padding-block: 1.75rem 2.625rem;
+    }
+
+    .auth-spread {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+      max-width: 26.25rem;
+    }
+
+    .auth-figure {
+      padding: 0;
+    }
+
+    .auth-picture {
+      --arch: 0.5rem;
+      height: clamp(6.5625rem, 32vw, 9.6875rem);
+      aspect-ratio: auto;
+    }
+
+    .auth-picture::after,
+    .auth-figure figcaption {
+      display: none;
+    }
+
+    .auth-picture-star {
+      bottom: -0.8125rem;
+    }
+
+    .auth-panel h1 {
+      margin-bottom: 1.25rem;
+      text-align: center;
+    }
+
+    .auth-form {
+      gap: 0.9375rem;
+    }
+
+    .auth-switch {
+      margin-top: 0.875rem;
+    }
+  }
+
+  @media (width < 30.6875rem) {
+    .auth-page-long h1 {
+      font-size: clamp(2.0625rem, 8.7vw, 2.4375rem);
+    }
+
+    .auth-form .input {
+      min-height: 2.75rem;
+    }
+
+    .auth-help {
+      gap: 0.625rem;
+    }
+
+    .auth-stars {
+      width: 4.6875rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .auth-star {
+      fill: Canvas;
+      stroke: CanvasText;
+    }
+
+    .auth-star.is-lit {
+      fill: Highlight;
+      stroke: Highlight;
+    }
   }
 }

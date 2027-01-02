@@ -13,6 +13,11 @@ import { getAuthErrorField, getAuthErrorMessage, validateLogin } from "../utils/
 
 const INITIAL_VALUES = { email: "", password: "" };
 
+const PICTURE = {
+  name: "larkhaven",
+  caption: "The light at Larkhaven burned all winter. On the first day of spring, it moved.",
+} as const;
+
 export default function LoginPage() {
   const { login } = useAuth();
   const { values, getShownError, handleChange, handleBlur, validateBeforeSubmit } = useForm(
@@ -53,7 +58,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthPanel title="Welcome back" subtitle="Log in to continue to your worlds.">
+    <AuthPanel title="Welcome back" picture={PICTURE}>
       <PageTitle title="Log in" />
       {/* A new key per failure re-creates the alert, so a repeated message is announced again */}
       {serverError && <AuthAlert key={failedAttempts} message={serverError} />}
@@ -71,7 +76,6 @@ export default function LoginPage() {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          className="auth-input"
         />
 
         <PasswordInput
@@ -84,12 +88,7 @@ export default function LoginPage() {
           autoComplete="current-password"
         />
 
-        <SubmitButton
-          isPending={isPending}
-          label="Log in"
-          pendingLabel="Logging in…"
-          className="btn btn-primary btn-lg auth-submit"
-        />
+        <SubmitButton isPending={isPending} label="Log in" pendingLabel="Logging in…" />
       </form>
 
       <AuthSwitchLink question="New to Lorelight?" to="/register" label="Create an account" />

@@ -1,6 +1,6 @@
 import Icon from "../../../shared/components/Icon.tsx";
 import CategoryLabel from "../../lore/components/CategoryLabel.tsx";
-import { useColorMode } from "../hooks/useColorMode.ts";
+import { useColorMode } from "../../../shared/hooks/useColorMode.ts";
 
 // Mira's whole page, as only its writer sees it
 export default function SampleWriterPage() {

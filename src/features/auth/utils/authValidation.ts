@@ -25,11 +25,14 @@ const USERNAME_MAX_LENGTH = 30;
 const PASSWORD_MIN_LENGTH = 8;
 // Supabase's limit is 72 bytes; every allowed character (hasOnlyAllowedCharacters) is 1 byte,
 // so 72 bytes = 72 characters.
-export const PASSWORD_MAX_LENGTH = 72;
-export const PASSWORD_RULE_COUNT = 5;
+const PASSWORD_MAX_LENGTH = 72;
+
+// Joins words the way a sentence does: "a, b, and c"
+const LIST_FORMAT = new Intl.ListFormat("en");
 
 export const USERNAME_TAKEN_MESSAGE = "That username is already taken. Please choose another.";
 const EMAIL_TAKEN_MESSAGE = "An account with this email already exists.";
+export const PASSWORDS_DIFFER_MESSAGE = "The passwords don't match.";
 export const NO_SESSION_MESSAGE =
   "Please confirm your email address (check your inbox), then log in.";
 
@@ -44,51 +47,46 @@ function hasOnlyAllowedCharacters(password: string) {
   );
 }
 
-// Index 0 is used for 0 and 1 met rules: a password with text is never "Not set".
-const STRENGTH_LABELS = ["Very weak", "Weak", "Fair", "Good", "Strong"];
-
 export function getPasswordChecks(password: string) {
   return [
     {
       id: "length",
-      label: `At least ${PASSWORD_MIN_LENGTH} characters`,
+      label: `at least ${PASSWORD_MIN_LENGTH} characters`,
       // An emoji counts as one character (.length would say two)
-      isMet: countCharacters(password) >= PASSWORD_MIN_LENGTH,
+      isMet: countCharacters(password) >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH,
     },
-    { id: "uppercase", label: "One uppercase letter", isMet: /[A-Z]/.test(password) },
-    { id: "lowercase", label: "One lowercase letter", isMet: /[a-z]/.test(password) },
-    { id: "number", label: "One number", isMet: /[0-9]/.test(password) },
+    { id: "uppercase", label: "an uppercase letter", isMet: /[A-Z]/.test(password) },
+    { id: "lowercase", label: "a lowercase letter", isMet: /[a-z]/.test(password) },
+    { id: "number", label: "a number", isMet: /[0-9]/.test(password) },
     {
       id: "special",
-      label: "One special character",
+      label: "a symbol",
       isMet: Array.from(password).some((character) => SPECIAL_CHARACTERS.includes(character)),
     },
   ];
 }
 
-export function getPasswordStrength(password: string) {
-  return getPasswordChecks(password).filter((check) => check.isMet).length;
+// The first thing that's still wrong with a password, or "". The form shows it as a hint while the
+// writer types, and as the field's error.
+function getPasswordProblem(password: string) {
+  if (!hasOnlyAllowedCharacters(password)) {
+    return "Use only Latin letters (A–Z), numbers and symbols, with no spaces.";
+  }
+
+  if (password.length > PASSWORD_MAX_LENGTH) {
+    return `Use at most ${PASSWORD_MAX_LENGTH} characters.`;
+  }
+
+  const missing = getPasswordChecks(password).filter((check) => !check.isMet);
+  return missing.length > 0 ? `You need ${LIST_FORMAT.format(missing.map((check) => check.label))}.` : "";
 }
 
-export function getStrengthLabel(password: string, strength: number) {
+export function getPasswordHint(password: string) {
   if (password === "") {
-    return "Not set";
+    return `${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters, A–Z, a–z, a number and a symbol. No spaces.`;
   }
 
-  return STRENGTH_LABELS[Math.max(strength, 1) - 1];
-}
-
-export function getStrengthSummary(password: string, strength: number) {
-  if (password === "") {
-    return "";
-  }
-
-  if (strength === PASSWORD_RULE_COUNT) {
-    return `Strong. All ${PASSWORD_RULE_COUNT} password rules met.`;
-  }
-
-  const label = getStrengthLabel(password, strength);
-  return `${label}. ${strength} of ${PASSWORD_RULE_COUNT} password rules met.`;
+  return getPasswordProblem(password) || "All five requirements met.";
 }
 
 // Stays quiet ("") while the repeat is still the start of the password: it's being typed.
@@ -145,7 +143,7 @@ export function validateRegister({ username, email, password, repeatPassword }: 
   if (trimmedUsername === "") {
     errors.username = "Enter a username.";
   } else if (!USERNAME_PATTERN.test(trimmedUsername)) {
-    errors.username = "Use only Latin letters (a–z) and numbers, with no spaces.";
+    errors.username = "Use only Latin letters (A–Z) and numbers, with no spaces.";
   } else if (
     trimmedUsername.length < USERNAME_MIN_LENGTH ||
     trimmedUsername.length > USERNAME_MAX_LENGTH
@@ -157,20 +155,16 @@ export function validateRegister({ username, email, password, repeatPassword }: 
     errors.email = emailError;
   }
 
-  if (password === "") {
-    errors.password = "Enter a password.";
-  } else if (!hasOnlyAllowedCharacters(password)) {
-    errors.password = "Use only Latin letters (A–Z), numbers and symbols, with no spaces.";
-  } else if (password.length > PASSWORD_MAX_LENGTH) {
-    errors.password = `Use at most ${PASSWORD_MAX_LENGTH} characters.`;
-  } else if (getPasswordStrength(password) < PASSWORD_RULE_COUNT) {
-    errors.password = `Your password must meet all ${PASSWORD_RULE_COUNT} rules below.`;
+  const passwordError = password === "" ? "Enter a password." : getPasswordProblem(password);
+
+  if (passwordError) {
+    errors.password = passwordError;
   }
 
   if (repeatPassword === "") {
     errors.repeatPassword = "Repeat your password.";
   } else if (repeatPassword !== password) {
-    errors.repeatPassword = "Passwords don't match.";
+    errors.repeatPassword = PASSWORDS_DIFFER_MESSAGE;
   }
 
   return errors;

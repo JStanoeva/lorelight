@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { SubmitEvent } from "react";
 import { flushSync } from "react-dom";
 import FormField from "../../../shared/components/FormField.tsx";
@@ -8,21 +8,30 @@ import { useForm } from "../../../shared/hooks/useForm.ts";
 import AuthAlert from "../components/AuthAlert.tsx";
 import AuthPanel from "../components/AuthPanel.tsx";
 import AuthSwitchLink from "../components/AuthSwitchLink.tsx";
-import PasswordChecklist from "../components/PasswordChecklist.tsx";
 import PasswordInput from "../components/PasswordInput.tsx";
-import PasswordMatchHint from "../components/PasswordMatchHint.tsx";
+import PasswordStars from "../components/PasswordStars.tsx";
 import { useAuth } from "../hooks/useAuth.ts";
 import { authService } from "../services/authService.ts";
 import {
   NO_SESSION_MESSAGE,
+  PASSWORDS_DIFFER_MESSAGE,
   USERNAME_TAKEN_MESSAGE,
   getAuthErrorField,
   getAuthErrorMessage,
   getMatchState,
+  getPasswordHint,
   validateRegister,
 } from "../utils/authValidation.ts";
 
 const INITIAL_VALUES = { username: "", email: "", password: "", repeatPassword: "" };
+
+const PICTURE = {
+  name: "abbey",
+  caption: "Where the road ended, someone had drawn a door in the margin of the map.",
+} as const;
+
+const MATCH_HINTS = { "": "", match: "Passwords match.", mismatch: PASSWORDS_DIFFER_MESSAGE };
+const MATCH_TONES = { "": undefined, match: "good", mismatch: "bad" } as const;
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -33,13 +42,8 @@ export default function RegisterPage() {
   const [isPending, setIsPending] = useState(false);
   const [serverError, setServerError] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
-  const rulesId = useId();
-  const matchId = useId();
-
-  // The error replaces the match hint, so the two never say the same thing twice
-  const matchState = getShownError("repeatPassword")
-    ? ""
-    : getMatchState(values.password, values.repeatPassword);
+  const usernameError = getShownError("username");
+  const matchState = getMatchState(values.password, values.repeatPassword);
 
   // The submit button was disabled, so focus moves to the field to correct. flushSync renders the
   // alert first, so it can be scrolled to: on this long form it's often above the screen.
@@ -93,10 +97,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthPanel
-      title="Create your account"
-      subtitle="Start writing, organizing and sharing the lore of your worlds."
-    >
+    <AuthPanel title="Create your account" picture={PICTURE} isLong>
       <PageTitle title="Register" />
       {/* A new key per failure re-creates the alert, so a repeated message is announced again */}
       {serverError && <AuthAlert key={failedAttempts} message={serverError} />}
@@ -109,12 +110,11 @@ export default function RegisterPage() {
           value={values.username}
           onChange={handleChange}
           onBlur={handleBlur}
-          error={getShownError("username")}
-          hint="3–30 Latin letters (a–z) and numbers."
+          error={usernameError}
+          hint={usernameError ? undefined : "3–30 letters (A–Z) and numbers. You can't change it later."}
           autoComplete="nickname"
           autoCapitalize="none"
           spellCheck={false}
-          className="auth-input"
         />
 
         <FormField
@@ -128,22 +128,20 @@ export default function RegisterPage() {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          className="auth-input"
         />
 
-        <div className="auth-field">
-          <PasswordInput
-            label="Password"
-            name="password"
-            value={values.password}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            error={getShownError("password")}
-            autoComplete="new-password"
-            describedById={`${rulesId} ${rulesId}-note`}
-          />
-          <PasswordChecklist id={rulesId} password={values.password} />
-        </div>
+        <PasswordInput
+          label="Password"
+          name="password"
+          value={values.password}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={getShownError("password")}
+          hint={getPasswordHint(values.password)}
+          autoComplete="new-password"
+        >
+          <PasswordStars password={values.password} />
+        </PasswordInput>
 
         <PasswordInput
           label="Repeat password"
@@ -152,19 +150,13 @@ export default function RegisterPage() {
           onChange={handleChange}
           onBlur={handleBlur}
           error={getShownError("repeatPassword")}
+          hint={MATCH_HINTS[matchState]}
+          hintTone={MATCH_TONES[matchState]}
           autoComplete="new-password"
           toggleLabel="Show repeat password"
-          describedById={matchId}
-        >
-          <PasswordMatchHint id={matchId} state={matchState} />
-        </PasswordInput>
-
-        <SubmitButton
-          isPending={isPending}
-          label="Create account"
-          pendingLabel="Creating account…"
-          className="btn btn-primary btn-lg auth-submit"
         />
+
+        <SubmitButton isPending={isPending} label="Create account" pendingLabel="Creating account…" />
       </form>
 
       <AuthSwitchLink question="Already have an account?" to="/login" label="Log in" />
