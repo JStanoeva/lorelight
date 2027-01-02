@@ -105,12 +105,7 @@
     @apply rounded-[0.8125rem] border border-line bg-panel p-5 shadow-card;
   }
 
-  /* .card-link stretches over the whole card, so the card is one click target named by its title.
-     outline-hidden shows only in forced colours, which remove the ring's box-shadow. */
-  .card-interactive {
-    @apply relative overflow-hidden rounded-[0.8125rem] border border-line bg-panel shadow-card transition-colors hover:border-edge has-[.card-link:focus-visible]:border-accent has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-accent has-[.card-link:focus-visible]:outline-hidden;
-  }
-
+  /* Stretches over the whole card, so the card is one click target named by its title */
   .card-link {
     @apply text-ink no-underline transition-colors after:absolute after:inset-0 hover:text-accent focus-visible:outline-none;
   }
@@ -157,10 +152,6 @@
 
   .alert-error {
     @apply rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-danger;
-  }
-
-  .badge {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1;
   }
 
   /* DM Sans has no arrows. Without this the browser would load whole fonts for other scripts to

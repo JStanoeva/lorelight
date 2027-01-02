@@ -11,12 +11,6 @@ const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-// en-US, because en-GB shortens September to "Sept"
-const shortMonthYearFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  year: "numeric",
-});
-
 function format(formatter: Intl.DateTimeFormat, value: DateText) {
   // new Date(null) would silently become 1 January 1970.
   if (!value) {
@@ -33,8 +27,4 @@ export function formatDate(value: DateText) {
 
 export function formatMonthYear(value: DateText) {
   return format(monthYearFormatter, value);
-}
-
-export function formatShortMonthYear(value: DateText) {
-  return format(shortMonthYearFormatter, value);
 }

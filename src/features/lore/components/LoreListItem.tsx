@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import Icon from "../../../shared/components/Icon.tsx";
 import { getTextAttributes } from "../../../shared/utils/writingSystem.ts";
 import type { Tables } from "../../../lib/database.types.ts";
+import { getEntryTitle } from "../utils/entryTitle.ts";
 import { getCategory } from "../utils/getCategory.ts";
 import "../styles/lore-list-item.css";
 
@@ -16,7 +17,8 @@ interface LoreListItemProps {
 
 // An entry as one line of a list
 export default function LoreListItem({ entry, children }: LoreListItemProps) {
-  const { title, excerpt, project } = entry;
+  const { excerpt, project } = entry;
+  const title = getEntryTitle(entry);
   const category = getCategory(entry.category);
 
   return (

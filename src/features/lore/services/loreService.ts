@@ -112,7 +112,7 @@ async function getLoreByProject(projectId: string | null | undefined) {
 }
 
 // Row Level Security decides what comes back, as above. The project's is_public lets the owner's
-// cards tell "private" from "hidden" (a public entry in a private project).
+// list tell "private" from "hidden" (a public entry in a private project).
 async function getLoreByAuthor(authorId: string | undefined) {
   if (!isValidUuid(authorId)) {
     return [];
@@ -123,8 +123,7 @@ async function getLoreByAuthor(authorId: string | undefined) {
     .select(
       `${LORE_LIST_COLUMNS},
       project:projects!lore_entries_project_id_fkey(id, title, is_public),
-      author:profiles!lore_entries_author_id_fkey(id, username, display_name),
-      appreciations(count)`,
+      author:profiles!lore_entries_author_id_fkey(id, username, display_name)`,
     )
     .eq("author_id", authorId)
     .order("created_at", { ascending: false })
@@ -134,7 +133,7 @@ async function getLoreByAuthor(authorId: string | undefined) {
     throw error;
   }
 
-  return data.map(withAppreciationCount);
+  return data;
 }
 
 // Returns null when the entry doesn't exist or Row Level Security hides it from the user.

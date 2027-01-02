@@ -1,6 +1,6 @@
 import { supabase } from "../../../lib/supabase.ts";
 import { isValidUuid } from "../../../shared/utils/isValidUuid.ts";
-import { LORE_LIST_COLUMNS, withAppreciationCount } from "../../lore/utils/loreRows.ts";
+import { LORE_LIST_COLUMNS } from "../../lore/utils/loreRows.ts";
 import { isEffectivelyPublic } from "../../lore/utils/visibility.ts";
 
 // Postgres "unique violation": a user can appreciate an entry only once
@@ -18,8 +18,7 @@ async function getAppreciatedLore(userId: string | undefined) {
       lore:lore_entries!appreciations_lore_id_fkey(
         ${LORE_LIST_COLUMNS},
         project:projects!lore_entries_project_id_fkey(id, title, is_public),
-        author:profiles!lore_entries_author_id_fkey(id, username, display_name),
-        appreciations(count)
+        author:profiles!lore_entries_author_id_fkey(id, username, display_name)
       )`,
     )
     .eq("user_id", userId)
@@ -38,7 +37,7 @@ async function getAppreciatedLore(userId: string | undefined) {
   // own private lore, so keep only public lore and the profile owner's own entries
   return data
     .filter((row) => row.lore !== null && (isEffectivelyPublic(row.lore) || row.lore.author_id === ownerId))
-    .map(({ created_at, lore }) => ({ appreciated_at: created_at, ...withAppreciationCount(lore) }));
+    .map(({ created_at, lore }) => ({ appreciated_at: created_at, ...lore }));
 }
 
 export type AppreciatedEntry = Awaited<ReturnType<typeof getAppreciatedLore>>[number];

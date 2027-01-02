@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatMonthYear, formatShortMonthYear } from "./formatDate.ts";
+import { formatDate, formatMonthYear } from "./formatDate.ts";
 
 // No "Z" at the end, so the dates are read as local time and show the same day in every time zone
 
@@ -27,16 +27,5 @@ describe("formatMonthYear", () => {
   it("returns an empty text for an empty or invalid value", () => {
     expect(formatMonthYear(null)).toBe("");
     expect(formatMonthYear("not a date")).toBe("");
-  });
-});
-
-describe("formatShortMonthYear", () => {
-  it("shortens September to Sep, not Sept", () => {
-    expect(formatShortMonthYear("2026-09-14T12:00:00")).toBe("Sep 2026");
-  });
-
-  it("returns an empty text for an empty or invalid value", () => {
-    expect(formatShortMonthYear("")).toBe("");
-    expect(formatShortMonthYear("not a date")).toBe("");
   });
 });

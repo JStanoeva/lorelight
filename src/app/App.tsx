@@ -8,7 +8,6 @@ import ConstellationPage from "../features/constellation/pages/ConstellationPage
 import LoreCatalogPage from "../features/lore/pages/LoreCatalogPage.tsx";
 import LoreDetailsPage from "../features/lore/pages/LoreDetailsPage.tsx";
 import EditProfilePage from "../features/profile/pages/EditProfilePage.tsx";
-import ProfileCollectionPage from "../features/profile/pages/ProfileCollectionPage.tsx";
 import ProfilePage from "../features/profile/pages/ProfilePage.tsx";
 import ProjectWorkspaceLayout from "../features/projects/components/ProjectWorkspaceLayout.tsx";
 import MyProjectsPage from "../features/projects/pages/MyProjectsPage.tsx";
@@ -38,8 +37,7 @@ export default function App() {
               <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
               <Route path="projects/:projectId/edit" element={<ProjectDetailsPage isEditing />} />
             </Route>
-            <Route path="profile/:userId" element={<ProfilePage />} />
-            <Route path="profile/:userId/:collection" element={<ProfileCollectionPage />} />
+            <Route path="profile/:userId/:collection?" element={<ProfilePage />} />
 
             <Route element={<AuthGuard />}>
               {/* New lore is made on the page of its project */}

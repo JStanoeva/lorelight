@@ -14,16 +14,9 @@ interface ProjectCardProps {
   // "row" is the same card lying down, for a list
   layout?: "card" | "row";
   showVisibility?: boolean;
-  headingLevel?: 2 | 3;
 }
 
-export default function ProjectCard({
-  project,
-  layout = "card",
-  showVisibility = false,
-  headingLevel = 2,
-}: ProjectCardProps) {
-  const Title = headingLevel === 3 ? "h3" : "h2";
+export default function ProjectCard({ project, layout = "card", showVisibility = false }: ProjectCardProps) {
   const isRow = layout === "row";
   const kinds = [getFormatLabel(project.format), getGenreLabel(project.genre)].filter(Boolean);
 
@@ -36,12 +29,12 @@ export default function ProjectCard({
 
       <div className="project-card-info">
         <div className="min-w-0">
-          <Title className="project-card-title" {...getTextAttributes(project.title)}>
+          <h2 className="project-card-title" {...getTextAttributes(project.title)}>
             {/* .card-link stretches the link over the whole card */}
             <Link to={`/projects/${project.id}`} className="card-link">
               {project.title}
             </Link>
-          </Title>
+          </h2>
           <p className="project-card-kind">{kinds.join(" · ")}</p>
         </div>
 

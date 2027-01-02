@@ -18,7 +18,7 @@ interface PinBoardProps {
   entries: SavedEntry[];
   // Whose board it is, which decides where its stars stand
   ownerId: string;
-  onRemove?: (entryId: string) => Promise<void>;
+  onRemove: (entryId: string) => Promise<void>;
 }
 
 export default function PinBoard({ entries, ownerId, onRemove }: PinBoardProps) {

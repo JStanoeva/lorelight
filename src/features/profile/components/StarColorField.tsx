@@ -19,7 +19,7 @@ export default function StarColorField({ value, error, onChange, onMouseDown }: 
     <fieldset className="star-color-field" aria-describedby={error ? `${errorId} ${hintId}` : hintId}>
       <legend className="label">Star colour</legend>
       <p id={hintId} className="field-hint mt-1.5">
-        Tints your profile's sky, avatar frame and accents.
+        Colours the ring and the star around your portrait.
       </p>
 
       <div className="star-colors">
@@ -34,7 +34,7 @@ export default function StarColorField({ value, error, onChange, onMouseDown }: 
               onMouseDown={onMouseDown}
               className="star-color-input"
             />
-            <span className="star-color-swatch" style={{ "--swatch": color.hex }} aria-hidden="true">
+            <span className="star-color-swatch" style={{ "--swatch": color.color }} aria-hidden="true">
               <Icon name="check" size={12} className="star-color-check" />
             </span>
             <span className="star-color-name">{color.label}</span>

@@ -13,7 +13,7 @@ import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { profileService } from "../services/profileService.ts";
 import type { Profile } from "../services/profileService.ts";
 
-// The keys are the tabs' values (ProfileCollection), so collections[tab.value] works
+// The keys are the tabs' values (ProfileCollection), so lists[tab.value] works
 export interface ProfileLists {
   projects: ProjectSummary[];
   lore: AuthorLoreEntry[];
@@ -21,20 +21,27 @@ export interface ProfileLists {
   appreciated: AppreciatedEntry[];
 }
 
-export type ProfileItem = ProjectSummary | AuthorLoreEntry | SavedEntry | AppreciatedEntry;
-
-interface ProfileData extends ProfileLists {
-  profile: Profile | null;
-}
-
 interface ProfileResult {
   key: string | null;
-  data: ProfileData;
+  // Null for an unknown creator
+  profile: Profile | null;
+  // Null before the first answer and after an error
+  lists: ProfileLists | null;
   error: unknown;
 }
 
 const SAVE_WAIT_MS = 3000;
-const EMPTY_RESULT: ProfileData = { profile: null, projects: [], lore: [], constellation: [], appreciated: [] };
+const NO_LISTS: ProfileLists = { projects: [], lore: [], constellation: [], appreciated: [] };
+const NOTHING_LOADED: ProfileResult = { key: null, profile: null, lists: null, error: null };
+
+// Back from an entry shows the profile at once and in the same place, and loads it again behind
+// the page
+let lastResult = NOTHING_LOADED;
+
+// For a page that changes the profile itself: it then has to be loaded first
+export function forgetProfile() {
+  lastResult = NOTHING_LOADED;
+}
 
 async function loadProjects(userId: string | undefined) {
   // Of the writer's own projects one can still be on its way
@@ -42,16 +49,26 @@ async function loadProjects(userId: string | undefined) {
   return projectService.getProjectsByOwner(userId);
 }
 
+async function loadProfile(userId: string | undefined) {
+  const [profile, projects, lore, constellation, appreciated] = await Promise.all([
+    profileService.getProfileById(userId),
+    loadProjects(userId),
+    loreService.getLoreByAuthor(userId),
+    constellationService.getConstellation(userId),
+    appreciationService.getAppreciatedLore(userId),
+  ]);
+
+  return { profile, lists: { projects, lore, constellation, appreciated } };
+}
+
 // Row Level Security gives the owner all of their projects and lore and visitors only the public
 // ones, so the viewer is part of the request key.
 export function useProfile(userId: string | undefined) {
   const viewerKey = useViewerKey();
+  // No key while the session is still being read, so nothing loads for the wrong viewer
+  const requestKey = viewerKey && `${userId}|${viewerKey}`;
+  const [result, setResult] = useState(lastResult.key === requestKey ? lastResult : NOTHING_LOADED);
   const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState<ProfileResult>({ key: null, data: EMPTY_RESULT, error: null });
-
-  // A new key means a new request: another profile, viewer or refetch(). No key while the session
-  // is still being read, so nothing loads for the wrong viewer.
-  const requestKey = viewerKey && `${userId}|${viewerKey}|${reloadCount}`;
 
   useEffect(() => {
     if (!requestKey) {
@@ -60,40 +77,39 @@ export function useProfile(userId: string | undefined) {
 
     let isStale = false;
 
-    Promise.all([
-      profileService.getProfileById(userId),
-      loadProjects(userId),
-      loreService.getLoreByAuthor(userId),
-      constellationService.getConstellation(userId),
-      appreciationService.getAppreciatedLore(userId),
-    ]).then(
-      ([profile, projects, lore, constellation, appreciated]) => {
-        // A missing profile means "not found", whatever the other requests returned.
-        const data = profile ? { profile, projects, lore, constellation, appreciated } : EMPTY_RESULT;
-        if (!isStale) setResult({ key: requestKey, data, error: null });
+    loadProfile(userId).then(
+      (loaded) => {
+        if (isStale) return;
+        lastResult = { key: requestKey, ...loaded, error: null };
+        setResult(lastResult);
       },
       (error) => {
-        if (!isStale) setResult({ key: requestKey, data: EMPTY_RESULT, error });
+        if (isStale) return;
+        // A profile that's already there can still be read
+        setResult((current) =>
+          current.key === requestKey && current.lists
+            ? current
+            : { key: requestKey, profile: null, lists: null, error },
+        );
       },
     );
 
     return () => {
       isStale = true;
     };
-  }, [userId, requestKey]);
+  }, [userId, requestKey, reloadCount]);
 
-  const refetch = useCallback(() => setReloadCount((count) => count + 1), []);
+  const refetch = useCallback(() => {
+    setResult(NOTHING_LOADED);
+    setReloadCount((count) => count + 1);
+  }, []);
 
-  // Loading is derived, so the effect never calls setState synchronously.
+  // Derived, so the effect never calls setState synchronously
   const isLoading = !requestKey || result.key !== requestKey;
-  const data = isLoading ? EMPTY_RESULT : result.data;
 
   return {
-    profile: data.profile,
-    projects: data.projects,
-    lore: data.lore,
-    constellation: data.constellation,
-    appreciated: data.appreciated,
+    profile: isLoading ? null : result.profile,
+    lists: (!isLoading && result.lists) || NO_LISTS,
     error: isLoading ? null : result.error,
     isLoading,
     refetch,

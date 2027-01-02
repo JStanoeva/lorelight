@@ -6,8 +6,9 @@ const USER_SCROLL_EVENTS = ["wheel", "pointerdown", "keydown"];
 // Declarative routing doesn't reset the scroll position between pages.
 export default function ScrollToTop() {
   const { pathname, hash } = useLocation();
-  // A project or an entry is read and edited on the same page, which stays where it is
-  const page = pathname.replace(/^(\/(?:projects|lore)\/[^/]+)\/edit$/, "$1");
+  // A project or an entry is read and edited on the same page, and a profile's tabs are one page:
+  // those stay where they are
+  const page = pathname.replace(/^(\/(?:projects|lore)\/[^/]+)\/edit$|^(\/profile\/[^/]+)\/[^/]+$/, "$1$2");
 
   useEffect(() => {
     if (!hash) {

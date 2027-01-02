@@ -61,7 +61,7 @@ Every creator has a profile: a framed avatar, a star colour of their choosing, a
   </tr>
   <tr>
     <td><img src="docs/screenshots/constellation.webp" alt="My Constellation, a pin board of saved lore joined by threads of stardust"><br><sub><b>My Constellation</b> · saved lore, joined by category</sub></td>
-    <td><img src="docs/screenshots/profile.webp" alt="A creator profile with a framed avatar and stats"><br><sub><b>Creator Profile</b> · avatar, stats and star colour</sub></td>
+    <td><img src="docs/screenshots/profile.webp" alt="A creator profile with a framed avatar and stats"><br><sub><b>Creator Profile</b> · avatar, star colour and shared worlds</sub></td>
   </tr>
 </table>
 

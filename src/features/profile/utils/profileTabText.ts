@@ -1,24 +1,13 @@
+import { DEFAULT_PROFILE_TAB } from "../constants/profileTabs.ts";
 import type { ProfileCollection, ProfileTab } from "../constants/profileTabs.ts";
 
-export function getCollectionPath(userId: string, collection: ProfileCollection) {
-  return `/profile/${userId}/${collection}`;
+// The first tab is the profile's own address
+export function getProfileTabPath(userId: string, collection: ProfileCollection) {
+  return collection === DEFAULT_PROFILE_TAB ? `/profile/${userId}` : `/profile/${userId}/${collection}`;
 }
 
-export function formatCollectionCount(tab: ProfileTab, count: number) {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? tab.nouns.one : tab.nouns.other}`;
-}
-
-export function getAllLinkLabel(tab: ProfileTab, total: number) {
-  return `All ${formatCollectionCount(tab, total)}`;
-}
-
-export function getAllPageTitle(tab: ProfileTab, name: string) {
-  return `${tab.allTitlePrefix} ${name}`;
-}
-
-// While the page loads or after an error, when the creator's name isn't known
-export function getAllPageFallbackTitle(tab: ProfileTab) {
-  return `All ${tab.nouns.other}`;
+export function getProfileTitle(tab: ProfileTab, name: string) {
+  return tab.value === DEFAULT_PROFILE_TAB ? name : `${tab.label} · ${name}`;
 }
 
 export function getEmptyState(tab: ProfileTab, isOwner: boolean, name: string) {

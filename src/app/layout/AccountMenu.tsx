@@ -70,7 +70,7 @@ export default function AccountMenu({ user, isLoggingOut, onLogout }: AccountMen
             <ProfileAvatarImage
               src={profile?.avatar_url ?? null}
               seed={user.id}
-              colorHex={getStarColor(profile?.star_color).hex}
+              tint={getStarColor(profile?.star_color).tint}
             />
           )}
         </span>
@@ -83,7 +83,7 @@ export default function AccountMenu({ user, isLoggingOut, onLogout }: AccountMen
           <ul>
             <li>
               {/* onClick too: a link to the page that is already open */}
-              <NavLink to={`/profile/${user.id}`} end onClick={close} className="account-item">
+              <NavLink to={`/profile/${user.id}`} onClick={close} className="account-item">
                 <Icon name="person" size={17} />
                 My profile
               </NavLink>

@@ -4,13 +4,13 @@ import "../styles/nebula-avatar.css";
 
 interface NebulaAvatarProps {
   seed: string;
-  colorHex: string;
+  tint: string;
 }
 
-export default function NebulaAvatar({ seed, colorHex }: NebulaAvatarProps) {
+export default function NebulaAvatar({ seed, tint }: NebulaAvatarProps) {
   // A page can show several avatars, so every gradient and filter id must be unique.
   const uid = `nebula-avatar-${useId()}`;
-  const nebula = buildAvatarNebula(seed, colorHex);
+  const nebula = buildAvatarNebula(seed, tint);
 
   return (
     <div className="nebula-avatar" aria-hidden="true">

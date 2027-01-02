@@ -30,6 +30,16 @@
   --color-tone-teal: #237d7b;
   --color-tone-sage: #5b793e;
 
+  /* A creator's star, on their profile (starColors.ts) */
+  --color-star-violet: #9871ba;
+  --color-star-gold: #a87530;
+  --color-star-teal: #448d82;
+  --color-star-rose: #c27686;
+  --color-star-blue: #5785b5;
+  --color-star-silver: #7a8494;
+  --color-star-black: #000;
+  --color-star-white: #fff;
+
   /* One for each lore category; dark mode mixes them with white */
   --category-white: 0%;
   --color-category-character: color-mix(in srgb, #865071, #fff var(--category-white));
@@ -131,6 +141,8 @@
     --color-tone-blue: #97bff4;
     --color-tone-teal: #86d3cb;
     --color-tone-sage: #b4d48e;
+    --color-star-gold: #bc8741;
+    --color-star-silver: #8993a2;
     --category-white: 55%;
     --shadow-card: 0 3px 14px rgb(4 3 11 / 0.13);
     color-scheme: dark;

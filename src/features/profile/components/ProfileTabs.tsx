@@ -1,69 +1,31 @@
-import { useRef } from "react";
-import type { KeyboardEvent } from "react";
+import { Link } from "react-router";
 import { PROFILE_TABS } from "../constants/profileTabs.ts";
-import type { ProfileCollection } from "../constants/profileTabs.ts";
+import type { ProfileTab } from "../constants/profileTabs.ts";
+import type { ProfileLists } from "../hooks/useProfile.ts";
+import { getProfileTabPath } from "../utils/profileTabText.ts";
 
 interface ProfileTabsProps {
-  activeValue: ProfileCollection;
-  counts: Record<string, number>;
-  onSelect: (value: ProfileCollection) => void;
-  getTabId: (value: ProfileCollection) => string;
-  getPanelId: (value: ProfileCollection) => string;
+  profileId: string;
+  activeTab: ProfileTab;
+  lists: ProfileLists;
 }
 
-// WAI-ARIA tabs pattern with automatic activation: roving tabindex, and moving chooses the tab
-export default function ProfileTabs({ activeValue, counts, onSelect, getTabId, getPanelId }: ProfileTabsProps) {
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  function handleKeyDown(event: KeyboardEvent, index: number) {
-    // Leave browser shortcuts such as Alt+← (Back) alone
-    if (event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-
-    const lastIndex = PROFILE_TABS.length - 1;
-    let nextIndex: number | null = null;
-
-    if (event.key === "ArrowRight") nextIndex = index === lastIndex ? 0 : index + 1;
-    if (event.key === "ArrowLeft") nextIndex = index === 0 ? lastIndex : index - 1;
-    if (event.key === "Home") nextIndex = 0;
-    if (event.key === "End") nextIndex = lastIndex;
-
-    if (nextIndex === null) {
-      return;
-    }
-
-    event.preventDefault();
-    tabRefs.current[nextIndex]?.focus();
-    onSelect(PROFILE_TABS[nextIndex].value);
-  }
-
+// `replace`, so Back leaves the profile instead of going through the tabs again
+export default function ProfileTabs({ profileId, activeTab, lists }: ProfileTabsProps) {
   return (
-    <div role="tablist" aria-label="Creator's collections" className="profile-tablist">
-      {PROFILE_TABS.map((tab, index) => {
-        const isActive = tab.value === activeValue;
-
-        return (
-          <button
-            key={tab.value}
-            ref={(element) => {
-              tabRefs.current[index] = element;
-            }}
-            type="button"
-            role="tab"
-            id={getTabId(tab.value)}
-            aria-selected={isActive}
-            aria-controls={getPanelId(tab.value)}
-            tabIndex={isActive ? 0 : -1}
-            onClick={() => onSelect(tab.value)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-            className="profile-tab"
-          >
-            <span className="profile-tab-label">{tab.label}</span>
-            <span className="profile-tab-count">{counts[tab.value].toLocaleString("en-US")}</span>
-          </button>
-        );
-      })}
-    </div>
+    <nav aria-label="Collections" className="profile-tabs">
+      {PROFILE_TABS.map((tab) => (
+        <Link
+          key={tab.value}
+          to={getProfileTabPath(profileId, tab.value)}
+          replace
+          aria-current={tab.value === activeTab.value ? "page" : undefined}
+          className="profile-tab"
+        >
+          {tab.label}{" "}
+          <span className="profile-tab-count">{lists[tab.value].length.toLocaleString("en-US")}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }

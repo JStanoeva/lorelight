@@ -1,18 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { getAllPageFallbackTitle, getAllPageTitle } from "./profileTabText.ts";
 import { getProfileTab } from "./getProfileTab.ts";
+import { getEmptyState, getProfileTabPath, getProfileTitle } from "./profileTabText.ts";
 
-describe("getAllPageTitle", () => {
-  it("names the creator", () => {
-    expect(getAllPageTitle(getProfileTab("projects"), "Mira")).toBe("All projects by Mira");
+describe("getProfileTabPath", () => {
+  it("gives the first tab the profile's own address", () => {
+    expect(getProfileTabPath("42", "projects")).toBe("/profile/42");
+    expect(getProfileTabPath("42", "lore")).toBe("/profile/42/lore");
   });
 });
 
-describe("getAllPageFallbackTitle", () => {
-  it("says what the page lists when the creator's name isn't known", () => {
-    expect(getAllPageFallbackTitle(getProfileTab("projects"))).toBe("All projects");
-    expect(getAllPageFallbackTitle(getProfileTab("lore"))).toBe("All lore entries");
-    expect(getAllPageFallbackTitle(getProfileTab("constellation"))).toBe("All saved entries");
-    expect(getAllPageFallbackTitle(getProfileTab("appreciated"))).toBe("All appreciated entries");
+describe("getProfileTitle", () => {
+  it("names the tab, except the first one", () => {
+    expect(getProfileTitle(getProfileTab("projects"), "Mira")).toBe("Mira");
+    expect(getProfileTitle(getProfileTab("appreciated"), "Mira")).toBe("Appreciated · Mira");
+  });
+});
+
+describe("getEmptyState", () => {
+  it("offers the owner a next step and tells visitors whose page it is", () => {
+    const tab = getProfileTab("lore");
+
+    expect(getEmptyState(tab, true, "Mira").action?.to).toBe("/projects");
+    expect(getEmptyState(tab, false, "Mira").text).toBe("Mira hasn't shared any lore yet.");
+    expect(getEmptyState(tab, false, "Mira").action).toBeNull();
   });
 });

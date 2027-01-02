@@ -1,1070 +1,290 @@
-/* --star (set inline on .profile-page) never tints body text, so its contrast doesn't depend on it.
-   In the components layer, so Tailwind utilities still win. */
 @layer components {
-  /* clip (not hidden): cuts off the strip of the 100vw sky that lies under the scrollbar without
-     making the page a scroll container */
-  .profile-page {
-    --star: #e8c170;
+  .profile-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36%;
+    column-gap: 8%;
+    align-items: start;
+    padding-block: 1rem 0.75rem;
+  }
+
+  .profile-about {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .profile-person {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    max-width: 100%;
+  }
+
+  .profile-names {
+    min-width: 0;
+  }
+
+  /* As wide as the name, so one that is read from the right still stands beside the portrait */
+  .profile-name {
+    width: fit-content;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  /* Clipped, so the dot before the date is gone when the date has a line of its own */
+  .profile-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 1.40625rem;
+    margin-top: 0.375rem;
+    overflow-x: clip;
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .profile-facts > span {
+    overflow-wrap: anywhere;
+  }
+
+  .profile-facts time {
     position: relative;
-    isolation: isolate;
-    overflow: clip;
-    flex: 1;
-    padding-bottom: 4rem;
+    font-size: 0.875rem;
   }
 
-  /* Loading and error: the star colour isn't known yet, so everything stays a quiet night blue */
-  .profile-page-pending {
-    --star: var(--color-night-500);
-  }
-
-  .profile-hero {
-    position: relative;
-    isolation: isolate;
-    padding-top: 1.75rem;
-  }
-
-  .profile-hero-inner {
-    padding-inline: 1rem;
-  }
-
-  /* 100vw includes the scrollbar, so the stars, placed in percentages, stay put when one appears */
-  .profile-sky {
-    position: absolute;
-    inset: 0 auto -1.25rem 0;
-    z-index: -1;
-    width: 100vw;
-    pointer-events: none;
-  }
-
-  .profile-sky-wash {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(34% 62% at 15% 30%, color-mix(in srgb, var(--star) 26%, transparent), transparent 72%),
-      radial-gradient(40% 58% at 86% 6%, color-mix(in srgb, var(--color-lantern-700) 55%, transparent), transparent 72%),
-      radial-gradient(30% 40% at 62% 30%, color-mix(in srgb, var(--star) 8%, transparent), transparent 70%),
-      linear-gradient(to bottom, #0e1530, var(--color-night-950));
-    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
-    mask-image: linear-gradient(to bottom, #000 70%, transparent);
-  }
-
-  .profile-sky-stars {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 92%);
-    mask-image: linear-gradient(to bottom, #000 60%, transparent 92%);
-  }
-
-  .profile-sky-dust {
-    fill: var(--color-parchment-100);
-  }
-
-  .profile-sky-dust-tinted {
-    fill: var(--star);
-  }
-
-  .profile-sky-spark {
-    fill: var(--color-parchment-100);
-    opacity: 0.75;
-    filter: drop-shadow(0 0 3px rgb(243 234 215 / 0.6));
-  }
-
-  .profile-sky-spark-tinted {
-    fill: var(--star);
-    filter: drop-shadow(0 0 4px var(--star));
-  }
-
-  /* Frosted: the sky's colour shows through, while the blur and the dark tint keep every star off
-     the text (even the card's dimmest text, parchment-500, stays above 4.5:1 for every star colour) */
-  .profile-card {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border: 1px solid var(--color-night-700);
-    border-radius: 1rem;
-    background:
-      radial-gradient(24rem 15rem at 5.5rem 5.5rem, color-mix(in srgb, var(--star) 10%, transparent), transparent 72%),
-      linear-gradient(180deg, rgb(31 41 82 / 0.8) 0%, rgb(27 36 71 / 0.86) 40%, rgb(18 26 51 / 0.93) 100%);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    box-shadow:
-      0 28px 48px -30px rgb(0 0 0 / 0.85),
-      inset 0 1px 0 rgb(243 234 215 / 0.06);
-  }
-
-  /* Corner mounts: an inner border in the star colour, masked so only the four corners show */
-  .profile-card::before {
+  .profile-facts time::before {
     content: "";
     position: absolute;
-    inset: 0.5rem;
-    z-index: -1;
-    border: 1px solid color-mix(in srgb, var(--star) 62%, transparent);
-    border-radius: 0.625rem;
-    pointer-events: none;
-    -webkit-mask:
-      linear-gradient(#000 0 0) 0 0 / 1.375rem 1.375rem no-repeat,
-      linear-gradient(#000 0 0) 100% 0 / 1.375rem 1.375rem no-repeat,
-      linear-gradient(#000 0 0) 0 100% / 1.375rem 1.375rem no-repeat,
-      linear-gradient(#000 0 0) 100% 100% / 1.375rem 1.375rem no-repeat;
-    mask:
-      linear-gradient(#000 0 0) 0 0 / 1.375rem 1.375rem no-repeat,
-      linear-gradient(#000 0 0) 100% 0 / 1.375rem 1.375rem no-repeat,
-      linear-gradient(#000 0 0) 0 100% / 1.375rem 1.375rem no-repeat,
-      linear-gradient(#000 0 0) 100% 100% / 1.375rem 1.375rem no-repeat;
-  }
-
-  .profile-card-main {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "avatar actions"
-      "identity identity";
-    align-items: center;
-    gap: 1rem;
-    padding: 1.25rem 1.25rem 1.25rem 1rem;
-  }
-
-  .profile-card-avatar {
-    grid-area: avatar;
-  }
-
-  /* A container, so the meta line below can follow the column's own width */
-  .profile-identity {
-    container: profile-identity / inline-size;
-    grid-area: identity;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-
-  .profile-card-actions {
-    grid-area: actions;
-    justify-self: end;
-  }
-
-  .profile-edit {
-    min-height: 2.75rem;
-    white-space: nowrap;
-  }
-
-  /* It takes focus after Try again (tabIndex -1); the radius rounds its focus ring */
-  .profile-name {
-    margin: 0;
-    border-radius: 0.25rem;
-    font-size: 1.875rem;
-    line-height: 1.15;
-    color: var(--color-parchment-100);
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-  }
-
-  .profile-name:focus-visible {
-    outline-offset: 4px;
-  }
-
-  /* Username and "Member since" stack until the column is 480px wide, so a wrapped "·" never
-     dangles at a line end */
-  .profile-meta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.125rem 0.5rem;
-    margin: 0;
-    font-size: 0.9375rem;
-    color: var(--color-parchment-500);
-  }
-
-  .profile-username {
-    min-width: 0;
-    max-width: 100%;
-    font-weight: 500;
-    color: var(--color-parchment-300);
-    overflow-wrap: anywhere;
-  }
-
-  .profile-meta-dot {
-    display: none;
-    color: color-mix(in srgb, var(--star) 70%, transparent);
-  }
-
-  @container profile-identity (min-width: 30rem) {
-    .profile-meta {
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: baseline;
-    }
-
-    .profile-meta-dot {
-      display: inline;
-    }
+    top: calc(50% - 1.5px);
+    left: -0.8125rem;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
   }
 
   .profile-bio {
-    max-width: 68ch;
-    margin: 0.375rem 0 0;
-    font-size: 0.9375rem;
-    line-height: 1.65;
-    color: var(--color-parchment-300);
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-  }
-
-  .profile-bio-empty {
-    margin: 0.375rem 0 0;
-    font-size: 0.9375rem;
-    font-style: italic;
-    color: var(--color-parchment-500);
-  }
-
-  .profile-ledger {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem 2rem;
-    padding: 1rem 1.25rem 1.125rem;
-    border-top: 1px solid rgb(44 55 105 / 0.9);
-    background: rgb(11 16 32 / 0.45);
-  }
-
-  .profile-stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.875rem 1rem;
     width: 100%;
-    margin: 0;
-  }
-
-  .profile-stat {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 0.125rem;
-    min-width: 0;
-  }
-
-  .profile-stat dd {
-    margin: 0;
+    max-width: 50ch;
+    margin-top: 1.5625rem;
     font-family: var(--font-display);
-    font-size: 1.75rem;
+    font-size: 1.375rem;
     font-weight: 500;
-    line-height: 1.1;
-    color: var(--color-parchment-100);
-    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 1.43;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
-  .profile-stat dt {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    line-height: 1.35;
-    text-transform: uppercase;
-    color: var(--color-parchment-500);
+  .profile-bio[data-script="other"] {
+    line-height: 1.75;
   }
 
+  .profile-bio + * {
+    margin-top: 1.25rem;
+  }
+
+  .profile-person + .btn {
+    margin-top: 1.5625rem;
+  }
+
+  /* The project the creator is busy with: a picture with its words on the lower edge */
   .profile-spotlight {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.1875rem;
-    min-width: 0;
-    max-width: 100%;
-    margin: 0;
+    align-self: stretch;
+    justify-content: flex-end;
+    min-height: 12.625rem;
+    overflow: hidden;
+    border-radius: 0.6875rem;
+    text-decoration: none;
+  }
+
+  /* Dark enough behind the words for any picture, also a white one */
+  .profile-spotlight-words {
+    position: relative;
+    padding: 3.5rem 1.5625rem 1.5625rem;
+    background: linear-gradient(transparent, rgb(18 12 26 / 0.7) 3.5rem, rgb(18 12 26 / 0.93));
+    color: #fff4db;
   }
 
   .profile-spotlight-label {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.4375rem;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--color-parchment-500);
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: #ffdfa8;
   }
 
-  .profile-spotlight-star {
-    flex: none;
-    width: 0.5rem;
-    height: 0.6875rem;
-    color: var(--star);
+  .profile-spotlight-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.375rem;
   }
 
-  .profile-spotlight-link {
-    align-self: flex-start;
-    border-radius: 0.25rem;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--color-gold-400) 40%, transparent);
-    text-decoration-thickness: 1px;
-    overflow-wrap: anywhere;
-  }
-
-  .profile-spotlight-link:hover {
-    text-decoration-color: currentColor;
-  }
-
-  .profile-crest {
-    position: relative;
-    flex: none;
-    width: 8rem;
-    aspect-ratio: 1;
-  }
-
-  .profile-crest-art,
-  .profile-crest-front {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  .profile-crest-front {
-    z-index: 2;
-    pointer-events: none;
-  }
-
-  .profile-crest-stop {
-    stop-color: var(--star);
-  }
-
-  .profile-crest-tick {
-    stroke: color-mix(in srgb, var(--star) 38%, transparent);
-    stroke-width: 0.8;
-  }
-
-  .profile-crest-tick-long {
-    stroke: color-mix(in srgb, var(--star) 75%, transparent);
-    stroke-width: 1.1;
-  }
-
-  .profile-crest-ray {
-    stroke: color-mix(in srgb, var(--star) 70%, transparent);
-    stroke-width: 0.7;
-  }
-
-  .profile-crest-ray-diagonal {
-    opacity: 0.7;
-  }
-
-  .profile-crest-orbit-ring {
-    fill: none;
-    stroke: color-mix(in srgb, var(--star) 28%, transparent);
-    stroke-width: 0.7;
-  }
-
-  .profile-crest-orbit-ring-inner {
-    stroke: color-mix(in srgb, var(--star) 55%, transparent);
-    stroke-dasharray: 1.5 4.5;
-  }
-
-  /* SVG elements turn around the viewBox's 0, 0, which is the crest's centre */
-  .profile-crest-orbit {
-    transform: rotate(var(--orbit-start, 0deg));
-  }
-
-  .profile-crest-satellite {
-    fill: #fffaf0;
-  }
-
-  .profile-crest-satellite-glow {
-    fill: color-mix(in srgb, var(--star) 40%, transparent);
-  }
-
-  .profile-portrait {
-    position: absolute;
-    inset: 18.33%;
-    z-index: 1;
+  .profile-spotlight-title {
+    display: -webkit-box;
+    min-width: 0;
     overflow: hidden;
-    border-radius: 50%;
-    background: var(--color-night-900);
-    box-shadow:
-      0 0 0 2px var(--star),
-      0 0 0 6px var(--color-night-950),
-      0 0 0 7px color-mix(in srgb, var(--star) 45%, transparent),
-      0 0 40px 6px color-mix(in srgb, var(--star) 35%, transparent);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+    color: inherit;
   }
 
-  .profile-crest-jewel {
-    fill: var(--star);
-    stroke: #fffaf0;
-    stroke-width: 0.6;
+  .profile-spotlight:hover .profile-spotlight-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 
-  .profile-crest-jewel-glow {
-    fill: color-mix(in srgb, var(--star) 35%, transparent);
-  }
-
-  .profile-crest-jewel-core {
-    fill: #fffaf0;
-  }
-
-  .profile-crest.profile-crest-small {
-    width: 5.5rem;
-  }
-
-  .profile-crest-small .profile-portrait {
-    box-shadow:
-      0 0 0 1.5px var(--star),
-      0 0 0 4px var(--color-night-950),
-      0 0 0 5px color-mix(in srgb, var(--star) 45%, transparent),
-      0 0 24px 4px color-mix(in srgb, var(--star) 30%, transparent);
-  }
-
-  .profile-collections {
-    padding-inline: 1rem;
-  }
-
-  .profile-tabs-bar {
+  .profile-tabs {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0 1.5rem;
-    margin-top: 1.75rem;
-    border-bottom: 1px solid var(--color-night-700);
+    gap: 0 2.25rem;
+    margin-block: 2.5rem 1.625rem;
+    border-bottom: 1px solid var(--color-line);
   }
 
-  .profile-tablist {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-
-  /* When the count doesn't fit beside the name (a narrow phone, a big number), it moves under it
-     instead of cutting the name short */
   .profile-tab {
-    position: relative;
     display: inline-flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 0.125rem 0.5rem;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.625rem 0.875rem;
-    border: 0;
-    border-radius: 0.5rem 0.5rem 0 0;
-    background: transparent;
-    box-shadow: inset 0 -1px 0 var(--color-night-700);
+    gap: 0.5625rem;
+    padding-block: 0.875rem;
+    border-bottom: 2px solid transparent;
     font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--color-parchment-300);
+    font-weight: 500;
+    color: var(--color-muted);
+    text-decoration: none;
   }
 
-  .profile-tab::after {
-    content: "";
-    position: absolute;
-    right: 0.625rem;
-    bottom: 0;
-    left: 0.625rem;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
-    background: transparent;
-  }
-
+  .profile-tab[aria-current],
   .profile-tab:hover {
-    color: var(--color-parchment-100);
-  }
-
-  .profile-tab:hover::after {
-    background: var(--color-night-500);
-  }
-
-  .profile-tab[aria-selected="true"] {
-    color: var(--color-parchment-100);
-  }
-
-  .profile-tab[aria-selected="true"]::after {
-    background: var(--star);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--star) 60%, transparent);
-  }
-
-  .profile-tab:focus-visible {
-    outline-offset: -3px;
-  }
-
-  .profile-tab-label {
-    white-space: nowrap;
+    border-color: currentColor;
+    color: var(--color-accent);
   }
 
   .profile-tab-count {
-    flex: none;
-    min-width: 1.5rem;
-    padding: 0.0625rem 0.4375rem;
-    border-radius: 999px;
-    background: var(--color-night-900);
-    box-shadow: inset 0 0 0 1px var(--color-night-700);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.4;
-    text-align: center;
-    color: var(--color-parchment-300);
-    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
   }
 
-  .profile-tab[aria-selected="true"] .profile-tab-count {
-    background: color-mix(in srgb, var(--star) 18%, var(--color-night-900));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--star) 55%, transparent);
-    color: var(--color-parchment-100);
-  }
-
-  /* Its place and height never depend on the chosen tab, so the cards don't jump on a tab switch
-     (room for two lines on phones, one from 640px; beside the tabs from 1152px) */
-  .profile-owner-note {
-    display: flex;
-    flex-basis: 100%;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: calc(2.8em + 1.5rem);
-    margin: 0;
-    padding-block: 0.75rem;
-    font-size: 0.875rem;
-    line-height: 1.4;
-    color: var(--color-parchment-300);
-  }
-
-  .profile-owner-note-icon {
-    color: var(--star);
-  }
-
-  .profile-panel {
-    padding-top: 1.25rem;
-    border-radius: 0.5rem;
-  }
-
-  .profile-panel:focus-visible {
-    outline-offset: 0.375rem;
-  }
-
-  .profile-panel-head {
+  .profile-note {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1.125rem;
-  }
-
-  .profile-panel-title {
-    margin: 0;
-    font-family: var(--font-body);
+    gap: 0 0.625rem;
+    min-height: 1.375rem;
+    margin-block: -0.4375rem 1.25rem;
     font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    line-height: 1.4;
-    text-transform: uppercase;
-    color: var(--color-parchment-300);
+    color: var(--color-muted);
   }
 
-  .profile-panel-count {
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    color: var(--color-parchment-500);
-  }
-
-  .profile-all-link {
+  .profile-board-link {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 2.5rem;
-    padding: 0.25rem 0.875rem;
-    border: 1px solid color-mix(in srgb, var(--star) 45%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--star) 8%, transparent);
     font-size: 0.875rem;
     font-weight: 600;
     text-decoration: none;
-    color: var(--color-parchment-100);
   }
 
-  .profile-all-link:hover {
-    border-color: var(--star);
-    background: color-mix(in srgb, var(--star) 16%, transparent);
-    color: var(--color-parchment-100);
-  }
-
-  .profile-all-arrow {
-    color: var(--star);
-  }
-
-  .profile-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* Cards in a row share the tallest height */
-  .profile-grid > li {
-    display: flex;
-    min-width: 0;
-  }
-
-  .profile-grid > li > article {
-    flex: 1;
-    min-width: 0;
-  }
-
-  /* Room above each card for its star-pin (it sits half above the card) */
-  .profile-grid-pins {
-    row-gap: 2.25rem;
-    padding-top: 0.875rem;
-  }
-
-  .profile-empty .card {
-    border-style: dashed;
-    background: rgb(27 36 71 / 0.55);
-  }
-
-  .profile-hero-compact {
-    padding-top: 1.25rem;
-  }
-
-  .profile-all-card {
-    padding: 0.5rem 1.25rem 1.25rem;
-  }
-
-  .profile-back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    border-radius: 0.25rem;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    text-decoration: none;
-  }
-
-  .profile-back-link:hover {
+  .profile-board-link:hover {
     text-decoration: underline;
   }
 
-  .profile-all-head {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-top: 0.25rem;
-  }
-
-  /* Narrow phones: the crest goes above the title, so a long one-word name (display names start
-     as the username) gets the full width instead of breaking in the middle */
-  @media (width < 30rem) {
-    .profile-all-head {
-      flex-direction: column;
-      align-items: flex-start;
+  @media (width < 62.5625rem) {
+    .profile-head {
+      grid-template-columns: minmax(0, 1fr) 40%;
+      column-gap: 4%;
     }
 
-    /* As tall as the skeleton's bars, so the card keeps its height after Try again */
-    .profile-all-text-error {
-      min-height: 4.5rem;
+    .profile-person {
+      gap: 1.125rem;
+    }
+
+    .profile-tabs {
+      column-gap: 1.4375rem;
     }
   }
 
-  .profile-all-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-
-  .profile-all-title {
-    margin: 0;
-    border-radius: 0.25rem;
-    font-size: 1.5rem;
-    color: var(--color-parchment-100);
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-  }
-
-  .profile-all-title:focus-visible {
-    outline-offset: 4px;
-  }
-
-  .profile-all-count {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 1rem;
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--color-parchment-500);
-  }
-
-  .profile-all-note {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    color: var(--color-parchment-300);
-  }
-
-  .profile-all-body {
-    padding: 1.75rem 1rem 0;
-  }
-
-  .profile-skeleton-bar {
-    display: block;
-    height: 0.875rem;
-    border-radius: 999px;
-    background: rgb(95 108 168 / 0.22);
-  }
-
-  .profile-skeleton-name {
-    width: min(18rem, 80%);
-    height: 2.25rem;
-    border-radius: 0.5rem;
-  }
-
-  .profile-skeleton-meta {
-    width: min(13rem, 70%);
-  }
-
-  .profile-skeleton-line {
-    width: min(36rem, 100%);
-    margin-top: 0.5rem;
-  }
-
-  .profile-skeleton-line-next,
-  .profile-skeleton-line-short {
-    margin-top: 0;
-  }
-
-  .profile-skeleton-line-short {
-    width: min(24rem, 70%);
-  }
-
-  .profile-skeleton-figure {
-    width: 2.5rem;
-    height: 1.5rem;
-    border-radius: 0.375rem;
-  }
-
-  .profile-skeleton-label {
-    width: 5.5rem;
-    height: 0.625rem;
-  }
-
-  .profile-skeleton-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
-
-  /* The "Currently worldbuilding" row: as tall as the loaded label and link */
-  .profile-skeleton-spotlight {
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-  }
-
-  .profile-skeleton-spotlight .profile-skeleton-label {
-    width: 10rem;
-  }
-
-  .profile-skeleton-spotlight-link {
-    width: 14rem;
-    max-width: 100%;
-    height: 1.125rem;
-  }
-
-  .profile-skeleton-button {
-    width: 8.125rem;
-    height: 2.75rem;
-    border-radius: 0.5rem;
-  }
-
-  .profile-skeleton-note {
-    width: 20rem;
-    max-width: 100%;
-  }
-
-  .profile-skeleton-tab {
-    color: var(--color-parchment-500);
-  }
-
-  .profile-skeleton-tab .profile-tab-count {
-    color: transparent;
-  }
-
-  /* As high above the cards as a loaded panel: its padding, a 2.5rem heading row and the space
-     under it */
-  .profile-skeleton-panel {
-    position: relative;
-    padding-top: 4.875rem;
-  }
-
-  .profile-ghost-card {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid rgb(44 55 105 / 0.8);
-    border-radius: 0.75rem;
-    background: rgb(27 36 71 / 0.45);
-  }
-
-  .profile-ghost-picture {
-    aspect-ratio: 16 / 9;
-    border-bottom: 1px solid rgb(44 55 105 / 0.8);
-    background: rgb(18 26 51 / 0.7);
-  }
-
-  .profile-ghost-body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-height: 13.5rem;
-    padding: 1.25rem;
-  }
-
-  /* The loader takes the heading row's place without adding height: its line sits in the middle
-     of that row (the Loader has 3rem of padding above it) */
-  .profile-skeleton-status {
-    position: absolute;
-    inset: -1.25rem 0 auto;
-  }
-
-  .profile-error {
-    width: 100%;
-    margin-top: 0.75rem;
-  }
-
-  @media (width >= 40rem) {
-    .profile-hero-inner,
-    .profile-collections {
-      padding-inline: 1.5rem;
-    }
-
-    .profile-all-body {
-      padding-inline: 1.5rem;
-    }
-
-    .profile-stats {
-      display: flex;
-      flex-wrap: wrap;
-      width: auto;
-      gap: 0.75rem 0;
-    }
-
-    .profile-stat {
-      padding: 0 1.5rem;
-      border-left: 1px solid color-mix(in srgb, var(--star) 28%, transparent);
-    }
-
-    .profile-stat:first-child {
-      padding-left: 0;
-      border-left: 0;
+  @media (width < 51rem) {
+    .profile-head {
+      display: block;
+      padding-top: 0;
     }
 
     .profile-spotlight {
-      max-width: 26rem;
+      margin-top: 1.25rem;
     }
 
-    .profile-tablist {
-      display: flex;
-      width: auto;
+    .profile-tabs {
+      margin-top: 0.4375rem;
+    }
+  }
+
+  @media (width < 42.5625rem) {
+    .profile-name {
+      font-size: 2.25rem;
+    }
+
+    .profile-bio {
+      font-size: 1.3125rem;
+    }
+
+    .profile-tabs {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      column-gap: 0.1875rem;
     }
 
     .profile-tab {
-      box-shadow: none;
+      flex-direction: column;
+      gap: 0.1875rem;
+      font-size: 0.8125rem;
     }
 
-    .profile-tab::after {
-      bottom: -1px;
-    }
-
-    .profile-owner-note {
-      min-height: calc(1.4em + 1.5rem);
-    }
-
-    .profile-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .profile-board-link {
+      font-size: 0.8125rem;
     }
   }
 
-  @media (width >= 48rem) {
-    .profile-hero {
-      padding-top: 2rem;
+  @media (width < 32.5625rem) {
+    .profile-facts {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      margin-top: 0.25rem;
+      font-size: 0.875rem;
     }
 
-    .profile-card {
-      background:
-        radial-gradient(26rem 16rem at 7.75rem 7.75rem, color-mix(in srgb, var(--star) 10%, transparent), transparent 72%),
-        linear-gradient(180deg, rgb(31 41 82 / 0.8) 0%, rgb(27 36 71 / 0.86) 40%, rgb(18 26 51 / 0.93) 100%);
+    .profile-facts time {
+      font-size: 0.8125rem;
     }
+  }
 
-    .profile-card-main {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas: "avatar identity actions";
-      align-items: start;
-      gap: 1.75rem;
-      padding: 1.5rem 2rem 1.5rem 1.5rem;
-    }
-
-    .profile-identity {
-      padding-top: 0.75rem;
-    }
-
+  @media (width < 25.375rem) {
     .profile-name {
-      font-size: 2.375rem;
-    }
-
-    .profile-skeleton-name {
-      height: 2.75rem;
-    }
-
-    .profile-ledger {
-      padding: 1rem 2rem 1.125rem;
-    }
-
-    .profile-crest {
-      width: 12rem;
-    }
-
-    .profile-crest.profile-crest-small {
-      width: 6.5rem;
-    }
-
-    .profile-all-card {
-      padding: 0.5rem 2rem 1.5rem 1.5rem;
-    }
-
-    .profile-all-head {
-      gap: 1.5rem;
-    }
-
-    .profile-all-title {
       font-size: 2rem;
     }
-  }
 
-  /* Tablets, the owner's card: Edit profile under the avatar, so the text column stays as wide as
-     a visitor's */
-  @media (width >= 48rem) and (width < 64rem) {
-    .profile-card-main-owner {
-      grid-template-columns: auto minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      grid-template-areas:
-        "avatar identity"
-        "actions identity";
-      row-gap: 1rem;
-    }
-
-    .profile-card-main-owner .profile-card-actions {
-      justify-self: center;
+    .profile-tab {
+      font-size: 0.75rem;
     }
   }
 
-  @media (width >= 64rem) {
-    .profile-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.5rem;
-    }
-
-    .profile-grid-pins {
-      row-gap: 2.5rem;
-    }
-  }
-
-  @media (width >= 72rem) {
-    .profile-owner-note {
-      flex-basis: auto;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .profile-crest-orbit {
-      animation: profile-orbit 48s linear infinite;
-    }
-
-    .profile-crest-orbit-outer {
-      animation-duration: 84s;
-      animation-direction: reverse;
-    }
-
-    .profile-sky-spark {
-      animation: profile-twinkle 6s ease-in-out infinite alternate;
-    }
-
-    .profile-tab,
-    .profile-all-link {
-      transition:
-        color 150ms ease-out,
-        border-color 150ms ease-out,
-        background-color 150ms ease-out;
-    }
-
-    .profile-tab::after {
-      transition: background-color 150ms ease-out;
-    }
-
-    .profile-all-arrow {
-      transition: translate 150ms ease-out;
-    }
-
-    .profile-all-link:hover .profile-all-arrow {
-      translate: 0.1875rem 0;
-    }
-
-    /* Loading: the bars breathe and the crest's lights stay still. After an error nothing moves. */
-    .profile-page-loading .profile-skeleton-bar,
-    .profile-page-loading .profile-ghost-card {
-      animation: profile-pulse 1.6s ease-in-out infinite;
-    }
-
-    .profile-page-pending .profile-crest-orbit {
-      animation: none;
-    }
-  }
-
-  @keyframes profile-orbit {
-    from {
-      transform: rotate(var(--orbit-start, 0deg));
-    }
-
-    to {
-      transform: rotate(calc(var(--orbit-start, 0deg) + 360deg));
-    }
-  }
-
-  @keyframes profile-twinkle {
-    from {
-      opacity: 0.85;
-    }
-
-    to {
-      opacity: 0.35;
-    }
-  }
-
-  @keyframes profile-pulse {
-    50% {
-      opacity: 0.45;
-    }
-  }
-
-  /* Forced colours drop the card's gradient, so the sky would show behind the text: hide the sky,
-     give the card a solid background and keep the chosen tab's underline visible */
+  /* Forced colours show see-through borders, and drop the gradient behind the words */
   @media (forced-colors: active) {
-    .profile-sky {
-      display: none;
+    .profile-tab:not([aria-current]) {
+      border-color: Canvas;
     }
 
-    .profile-card {
+    .profile-spotlight-words {
       background: Canvas;
-    }
-
-    .profile-tab[aria-selected="true"]::after {
-      forced-color-adjust: none;
-      background: Highlight;
     }
   }
 }

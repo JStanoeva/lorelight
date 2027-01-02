@@ -87,6 +87,35 @@
     color: var(--color-muted);
   }
 
+  /* At the end of the line: who can see the entry, or who wrote it */
+  .lore-item-flag {
+    min-width: 5rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .lore-item .creator-link {
+    position: relative;
+    z-index: 1;
+    flex-wrap: nowrap;
+    max-width: 15rem;
+    font-size: 0.875rem;
+  }
+
+  .lore-item .creator-avatar {
+    flex: none;
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  .lore-item .creator-name {
+    font-weight: 400;
+  }
+
+  .lore-item .creator-link:not(:hover) .creator-name {
+    color: var(--color-muted);
+  }
+
   @media (width < 51rem) {
     .lore-item {
       gap: 0.5rem 0.9375rem;
@@ -97,6 +126,25 @@
   @media (width < 42.5625rem) {
     .lore-item-mark {
       display: none;
+    }
+
+    .lore-item-flag {
+      min-width: 0;
+    }
+
+    .lore-item-flag > span {
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.6875rem;
+    }
+
+    /* The name on a line of its own */
+    .lore-item-words:has(~ .creator-link) {
+      flex-basis: 100%;
+    }
+
+    .lore-item .creator-link {
+      max-width: 100%;
     }
 
     .lore-item-title {

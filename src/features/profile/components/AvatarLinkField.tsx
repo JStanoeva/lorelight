@@ -5,8 +5,8 @@ import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.ts";
 import { useImageCheck } from "../../../shared/hooks/useImageCheck.ts";
 import { getLinkError } from "../../../shared/utils/validators.ts";
 import { getStarColor } from "../utils/getStarColor.ts";
-import ProfileAvatar from "./ProfileAvatar.tsx";
 import ProfileAvatarImage from "./ProfileAvatarImage.tsx";
+import ProfileCrest from "./ProfileCrest.tsx";
 
 const FAILED_TEXT = "This link doesn't open a picture, so your profile would show your nebula instead.";
 
@@ -78,13 +78,11 @@ export default function AvatarLinkField({
   }
 
   return (
-    <div className="edit-avatar" style={{ "--star": color.hex }}>
+    <div className="edit-avatar">
       <div className="edit-avatar-preview">
-        <ProfileAvatar seed={seed} size="small">
-          {isSettled && (
-            <ProfileAvatarImage src={status === "loaded" ? link : null} seed={seed} colorHex={color.hex} />
-          )}
-        </ProfileAvatar>
+        <ProfileCrest starColor={color}>
+          {isSettled && <ProfileAvatarImage src={status === "loaded" ? link : null} seed={seed} tint={color.tint} />}
+        </ProfileCrest>
 
         <div className="edit-avatar-clear">
           {link !== "" && (

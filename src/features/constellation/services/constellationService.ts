@@ -16,7 +16,7 @@ async function getConstellation(userId: string | undefined) {
       `id, created_at,
       lore:lore_entries!constellation_saves_lore_id_fkey(
         ${LORE_LIST_COLUMNS}, hides_cover,
-        project:projects!lore_entries_project_id_fkey(id, title),
+        project:projects!lore_entries_project_id_fkey(id, title, is_public),
         author:profiles!lore_entries_author_id_fkey(id, username, display_name)
       )`,
     )

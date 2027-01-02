@@ -1,63 +1,28 @@
-import { useParams } from "react-router";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import NotFoundState from "../../../shared/components/NotFoundState.tsx";
-import PageTitle from "../../../shared/components/PageTitle.tsx";
-import { useAuth } from "../../auth/hooks/useAuth.ts";
-import ProfileCollections from "../components/ProfileCollections.tsx";
-import ProfileErrorState from "../components/ProfileErrorState.tsx";
-import ProfileHeader from "../components/ProfileHeader.tsx";
-import ProfileHero from "../components/ProfileHero.tsx";
-import ProfileSkeleton from "../components/ProfileSkeleton.tsx";
-import { useProfile } from "../hooks/useProfile.ts";
-import { useRetryFocus } from "../hooks/useRetryFocus.ts";
-import { getStarColor } from "../utils/getStarColor.ts";
-import { getProfileStats, getSpotlightProject } from "../utils/profileStats.ts";
-import "../styles/profile.css";
+import ProfileView from "../components/ProfileView.tsx";
+import { DEFAULT_PROFILE_TAB } from "../constants/profileTabs.ts";
+import { getProfileTab, isProfileCollection } from "../utils/getProfileTab.ts";
+import { getProfileTabPath } from "../utils/profileTabText.ts";
 
+// One route for every tab, so nothing loads again when somebody goes from one to the other
 export default function ProfilePage() {
-  const { userId } = useParams();
-  const { user } = useAuth();
-  const { profile, projects, lore, constellation, appreciated, isLoading, error, refetch } = useProfile(userId);
-  const { headingRef, retry } = useRetryFocus(isLoading, refetch);
+  const { userId = "", collection = DEFAULT_PROFILE_TAB } = useParams();
+  const [searchParams] = useSearchParams();
 
-  if (isLoading) {
-    // From the URL, since the profile hasn't arrived yet (ids are lowercase in the database)
-    const isOwnProfile = user !== null && user.id === userId?.toLowerCase();
-    return <ProfileSkeleton isOwnProfile={isOwnProfile} headingRef={headingRef} />;
+  // Older links name the tab as ?tab=lore
+  const olderTab = searchParams.get("tab");
+  if (olderTab !== null) {
+    return <Navigate to={getProfileTabPath(userId, getProfileTab(olderTab).value)} replace />;
   }
 
-  if (error) {
-    return <ProfileErrorState error={error} onRetry={retry} headingRef={headingRef} />;
-  }
-
-  // An invalid id or an unknown creator; tabIndex -1 because focus can land here after Try again
-  if (!profile) {
+  if (!isProfileCollection(collection)) {
     return (
-      <section ref={headingRef} tabIndex={-1} className="page">
-        <NotFoundState title="Creator not found" text="This creator doesn't exist, or the link is incomplete." />
+      <section className="page">
+        <NotFoundState />
       </section>
     );
   }
 
-  // Compared with the loaded profile's id, not the URL's, which may be written in capitals
-  const isOwner = user?.id === profile.id;
-  const starColor = getStarColor(profile.star_color);
-  const collections = { projects, lore, constellation, appreciated };
-
-  return (
-    <div className="profile-page" style={{ "--star": starColor.hex }}>
-      <PageTitle title={profile.display_name} />
-      <ProfileHero seed={profile.id}>
-        <ProfileHeader
-          profile={profile}
-          starColor={starColor}
-          stats={getProfileStats(collections)}
-          spotlight={getSpotlightProject(projects)}
-          isOwner={isOwner}
-          headingRef={headingRef}
-        />
-      </ProfileHero>
-
-      <ProfileCollections collections={collections} profile={profile} isOwner={isOwner} />
-    </div>
-  );
+  return <ProfileView userId={userId} tab={getProfileTab(collection)} />;
 }

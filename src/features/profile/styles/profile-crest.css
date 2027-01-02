@@ -1,0 +1,49 @@
+@layer components {
+  .profile-crest {
+    --portrait-size: 6.9375rem;
+    position: relative;
+    flex: none;
+    padding: 6px;
+    border: 1px solid var(--star, var(--color-line));
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--star-edge, transparent);
+  }
+
+  /* White on the light page and black on the dark one: a thin line keeps them visible */
+  :root:not([data-theme="dark"]) .profile-crest[data-star-color="white"],
+  [data-theme="dark"] .profile-crest[data-star-color="black"] {
+    --star-edge: var(--color-muted);
+  }
+
+  .profile-portrait {
+    position: relative;
+    overflow: hidden;
+    width: var(--portrait-size);
+    height: var(--portrait-size);
+    border-radius: 50%;
+    background: var(--color-hover);
+  }
+
+  .profile-crest-star {
+    position: absolute;
+    bottom: -12px;
+    left: calc(50% - 13px);
+    border-radius: 50%;
+    background: var(--color-page);
+    color: var(--star, var(--color-line));
+    stroke: var(--star-edge, currentColor);
+    paint-order: stroke;
+  }
+
+  @media (width < 62.5625rem) {
+    .profile-crest {
+      --portrait-size: 5.3125rem;
+    }
+  }
+
+  @media (width < 25.375rem) {
+    .profile-crest {
+      --portrait-size: 4.125rem;
+    }
+  }
+}

@@ -70,7 +70,7 @@ export default function PhoneMenu({ links, userId, loginState, isLoggingOut, onL
             {userId ? (
               <>
                 <li>
-                  <NavLink to={`/profile/${userId}`} end onClick={close} className="phone-menu-item">
+                  <NavLink to={`/profile/${userId}`} onClick={close} className="phone-menu-item">
                     My profile
                   </NavLink>
                 </li>

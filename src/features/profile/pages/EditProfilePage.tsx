@@ -7,10 +7,10 @@ import PageTitle from "../../../shared/components/PageTitle.tsx";
 import { getErrorMessage } from "../../../shared/utils/getErrorMessage.ts";
 import ProfileForm from "../components/ProfileForm.tsx";
 import { useOwnProfile } from "../hooks/useOwnProfile.ts";
+import { forgetProfile } from "../hooks/useProfile.ts";
 import { profileService } from "../services/profileService.ts";
 import { toProfileFormValues } from "../utils/profileValidation.ts";
 import type { ProfilePayload } from "../utils/profileValidation.ts";
-import "../styles/profile.css";
 import "../styles/edit-profile.css";
 
 // Only the logged-in user's own profile can be edited, so the address has no id
@@ -27,6 +27,7 @@ export default function EditProfilePage() {
       return "Your profile couldn't be saved. Reload the page and try again.";
     }
 
+    forgetProfile();
     navigate(`/profile/${id}`);
   }
 
