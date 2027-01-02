@@ -75,6 +75,29 @@ async function changePassword({ currentPassword, password }: PasswordChange) {
   }
 }
 
+// An answer can get lost on the way, after the account is already deleted
+async function isAccountGone() {
+  const { error } = await supabase.auth.getUser();
+  return error?.code === "user_not_found";
+}
+
+// Deletes the account with everything in it, for good. The database only takes this from a login that's
+// a few minutes old, so the user logs in once more, which also checks the password.
+async function deleteAccount(credentials: Credentials) {
+  try {
+    await signIn(credentials);
+    const { error } = await supabase.rpc("delete_my_account");
+
+    if (error) {
+      throw error;
+    }
+  } catch (error) {
+    if (!(await isAccountGone())) {
+      throw error;
+    }
+  }
+}
+
 // When a login can't be renewed, a request goes out as a guest's, and the answer lacks what only the
 // writer may read without saying so. The next save would delete it. `userId`: only for this one.
 async function checkLogin(userId?: string) {
@@ -108,4 +131,13 @@ async function isUsernameTaken(username: string) {
   return data !== null;
 }
 
-export const authService = { onAuthChange, signIn, signUp, signOut, changePassword, checkLogin, isUsernameTaken };
+export const authService = {
+  onAuthChange,
+  signIn,
+  signUp,
+  signOut,
+  changePassword,
+  deleteAccount,
+  checkLogin,
+  isUsernameTaken,
+};

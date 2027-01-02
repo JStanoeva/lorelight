@@ -4,9 +4,10 @@ import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import ErrorBoundary from "../../shared/components/ErrorBoundary.tsx";
 import ScrollToTop from "../../shared/components/ScrollToTop.tsx";
 import { saveEverything, stopSaving } from "../../shared/utils/autosaver.ts";
-import { allowDrafts, getUnsavedPages, removeAllDrafts } from "../../shared/utils/editDraft.ts";
+import { allowDrafts, getUnsavedPages } from "../../shared/utils/editDraft.ts";
 import type { UnsavedPage } from "../../shared/utils/editDraft.ts";
 import { removeSessions } from "../../shared/utils/editSession.ts";
+import { forgetWriter, listenForForgottenWriters } from "../../shared/utils/forgetWriter.ts";
 import { getErrorMessage } from "../../shared/utils/getErrorMessage.ts";
 import Header from "./Header.tsx";
 import Footer from "./Footer.tsx";
@@ -14,8 +15,6 @@ import LogoutDialog from "./LogoutDialog.tsx";
 
 // Then Log out goes on without an answer from the server
 const LAST_SAVE_MS = 3000;
-// Tells the other tabs whose words they mustn't keep any longer
-const LOGOUT_CHANNEL = "lorelight-logout";
 
 export default function MainLayout() {
   const { pathname, key } = useLocation();
@@ -46,11 +45,7 @@ export default function MainLayout() {
     };
   }, [userId, isAuthLoading]);
 
-  useEffect(() => {
-    const channel = new BroadcastChannel(LOGOUT_CHANNEL);
-    channel.onmessage = ({ data }: MessageEvent<string>) => removeAllDrafts(data);
-    return () => channel.close();
-  }, []);
+  useEffect(() => listenForForgottenWriters(), []);
 
   async function handleLogoutClick() {
     if (!user || isLoggingOut) {
@@ -86,10 +81,7 @@ export default function MainLayout() {
     try {
       await logout();
       if (user) {
-        removeAllDrafts(user.id);
-        const channel = new BroadcastChannel(LOGOUT_CHANNEL);
-        channel.postMessage(user.id);
-        channel.close();
+        forgetWriter(user.id);
       }
     } catch (error) {
       setLogoutError(`Couldn't log out. ${getErrorMessage(error)}`);

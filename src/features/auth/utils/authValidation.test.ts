@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   getAuthErrorField,
   getAuthErrorMessage,
+  getDeletionErrorMessage,
   getMatchState,
   getPasswordChecks,
   getPasswordHint,
+  validateDeletion,
   validateLogin,
   validatePasswordChange,
   validateRegister,
@@ -179,6 +181,25 @@ describe("validatePasswordChange", () => {
   });
 });
 
+describe("validateDeletion", () => {
+  it("wants the account's own username, with or without the @", () => {
+    for (const confirmation of ["@maker", "maker", " @Maker "]) {
+      expect(validateDeletion({ confirmation, password: "x" }, "maker")).toEqual({});
+    }
+    for (const confirmation of ["", "@", "@makers", "@@maker", "@mak er"]) {
+      expect(validateDeletion({ confirmation, password: "x" }, "maker")).toEqual({
+        confirmation: "Enter your username, @maker.",
+      });
+    }
+  });
+
+  it("wants the password too", () => {
+    expect(validateDeletion({ confirmation: "@maker", password: "" }, "maker")).toEqual({
+      password: "Enter your current password.",
+    });
+  });
+});
+
 describe("getAuthErrorMessage", () => {
   it("explains why a password couldn't be changed", () => {
     const wrongPassword = "That isn't your current password.";
@@ -216,6 +237,13 @@ describe("getAuthErrorMessage", () => {
     const error = { name: "AuthRetryableFetchError", status: 500, message: "Database error saving new user" };
 
     expect(getAuthErrorMessage(error)).toBe("That username is no longer available. Please choose another.");
+  });
+});
+
+describe("getDeletionErrorMessage", () => {
+  it("speaks of the password alone, and otherwise like the other forms", () => {
+    expect(getDeletionErrorMessage({ code: "invalid_credentials" })).toBe("That isn't your current password.");
+    expect(getDeletionErrorMessage({ status: 429 })).toBe("Too many attempts. Please wait a minute and try again.");
   });
 });
 

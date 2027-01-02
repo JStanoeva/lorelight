@@ -19,6 +19,11 @@ interface RegisterValues extends LoginValues, NewPasswordValues {
   username: string;
 }
 
+interface DeletionValues {
+  confirmation: string;
+  password: string;
+}
+
 interface PasswordChangeValues extends NewPasswordValues {
   currentPassword: string;
 }
@@ -41,6 +46,7 @@ const LIST_FORMAT = new Intl.ListFormat("en");
 export const USERNAME_TAKEN_MESSAGE = "That username is already taken. Please choose another.";
 const EMAIL_TAKEN_MESSAGE = "An account with this email already exists.";
 export const PASSWORDS_DIFFER_MESSAGE = "The passwords don't match.";
+const WRONG_PASSWORD_MESSAGE = "That isn't your current password.";
 const SAME_PASSWORD_MESSAGE = "Choose a password that's different from your current one.";
 export const NO_SESSION_MESSAGE =
   "Please confirm your email address (check your inbox), then log in.";
@@ -197,6 +203,21 @@ export function validatePasswordChange({ currentPassword, password, repeatPasswo
   return errors;
 }
 
+// The name guards against a slip, the password proves who it is.
+export function validateDeletion({ confirmation, password }: DeletionValues, username: string) {
+  const errors: FormErrors<DeletionValues> = {};
+
+  if (confirmation.trim().replace(/^@/, "").toLowerCase() !== username) {
+    errors.confirmation = `Enter your username, @${username}.`;
+  }
+
+  if (password === "") {
+    errors.password = "Enter your current password.";
+  }
+
+  return errors;
+}
+
 const WEAK_PASSWORD_REASONS: Record<string, string | undefined> = {
   length: "It is too short.",
   characters: "It needs an uppercase letter, a lowercase letter, a number and a special character.",
@@ -243,7 +264,7 @@ export function getAuthErrorMessage(error: unknown) {
   }
 
   if (isCurrentPasswordError(authError)) {
-    return "That isn't your current password.";
+    return WRONG_PASSWORD_MESSAGE;
   }
 
   if (code === "same_password") {
@@ -278,6 +299,12 @@ export function getAuthErrorMessage(error: unknown) {
   }
 
   return getErrorMessage(error);
+}
+
+// Deleting an account logs in again first. Nobody typed the email there, so only the password can be wrong.
+export function getDeletionErrorMessage(error: unknown) {
+  const isWrongPassword = (error as AuthErrorLike | null)?.code === "invalid_credentials";
+  return isWrongPassword ? WRONG_PASSWORD_MESSAGE : getAuthErrorMessage(error);
 }
 
 export function getAuthErrorField(error: unknown) {

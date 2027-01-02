@@ -157,7 +157,7 @@ src/
 │   ├── constellation/  # Save button and My Constellation
 │   ├── appreciation/   # Appreciate button, hook and service
 │   ├── profile/        # Creator Profile and its editor, profile service
-│   └── settings/       # account settings: changing the password
+│   └── settings/       # account settings: changing the password, deleting the account
 ├── shared/         # shared components, hooks, utilities, constants and styles
 ├── lib/            # Supabase client and database types
 ├── styles/         # shared component classes (components.css)
