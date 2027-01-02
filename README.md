@@ -22,7 +22,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f0cd80?labelColor=1d0d43" alt="License: MIT"></a>
 </p>
 
-![The Lorelight home page: the title glowing over a painted violet nebula](docs/screenshots/home.webp)
+![The Lorelight home page: a cottage by a moonlit lake, and beside it the words “A home for the worlds you write.”](docs/screenshots/home.webp)
 
 ## ✦ I · Kindle a World
 
@@ -151,7 +151,7 @@ src/
 ├── app/            # App.tsx (all routes, wrapped in AuthProvider), layout (header, footer), Home and Not Found pages
 ├── features/
 │   ├── auth/           # AuthContext, route guards, Login and Register, auth service
-│   ├── home/           # Home page sections and their animations (no data)
+│   ├── home/           # Home page: the cottage by the lake, an example project, questions (no data)
 │   ├── lore/           # catalogue, lore page and its editor, lore service
 │   ├── projects/       # project pages, sidebar, folders, project service
 │   ├── constellation/  # Save button and My Constellation
@@ -170,10 +170,10 @@ A feature folder can have:
 - `components/`: UI pieces
 - `hooks/`: React logic and data loading
 - `services/`: all Supabase calls
-- `context/`: React Context (in `auth`, `home` and `lore`)
+- `context/`: React Context (in `auth` and `lore`)
 - `guards/`: route guards (in `auth`)
 - `styles/`: the feature's CSS files
-- `shaders/`: the code that draws the Home page's animated sky (in `home`)
+- `lakeside/`: the code that moves the smoke, the lake and the stars in the Home page's picture (in `home`)
 - `utils/`, `constants/`: helpers and fixed values
 
 Unit tests sit next to the file they test and end in `.test.ts` (for example `src/features/lore/utils/tags.test.ts`). They check plain helper functions, such as the validation rules, without a browser or Supabase.
@@ -221,10 +221,5 @@ The database enforces the rules itself (Row Level Security policies, column priv
 The database tables, rules, triggers and policies are stored as numbered SQL files in `supabase/migrations/`.
 
 ---
-
-<p align="center">
-  <img src="docs/screenshots/categories.webp" alt="The twelve lore categories as a wheel of stars on the home page" width="70%"><br>
-  <sub><i>Twelve stars, one for every kind of lore.</i></sub>
-</p>
 
 <p align="center"><sub>✦ &nbsp; Made by <a href="https://github.com/JStanoeva">JStanoeva</a> &nbsp;·&nbsp; <a href="LICENSE">MIT License</a> &nbsp; ✦</sub></p>

@@ -1,0 +1,518 @@
+/* The Home page: its column, the cottage beside the title, and the rows below */
+@layer components {
+  .home {
+    --gutter: clamp(1.375rem, 6.6vw, 7.375rem);
+    width: 100%;
+    padding-bottom: 4.625rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .home-column {
+    width: min(73rem, 100% - var(--gutter) * 2);
+    margin-inline: auto;
+  }
+
+  .home h2 {
+    font-size: clamp(2.375rem, 3.55vw, 3.25rem);
+    letter-spacing: -0.036em;
+    overflow-wrap: anywhere;
+  }
+
+  .home .btn {
+    min-height: 3.125rem;
+    padding-inline: 1.5rem;
+    gap: 0.6875rem;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5625rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  .home-link:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  .home-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    color: var(--color-gold);
+  }
+
+  .home-ornament::before,
+  .home-ornament::after {
+    content: "";
+    width: min(9rem, 26%);
+    height: 1px;
+    background: linear-gradient(to right, transparent, currentColor);
+    opacity: 0.63;
+  }
+
+  .home-ornament::after {
+    transform: rotate(180deg);
+  }
+
+  .home-hero + .home-column > .home-ornament {
+    margin-top: clamp(0.25rem, 1.3vw, 1.25rem);
+  }
+
+  /* The title and the cottage */
+  .home-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    max-width: 123.75rem;
+    min-height: clamp(30.3125rem, 43.42vw, 50.625rem);
+    margin: auto;
+  }
+
+  .home-hero h1 {
+    font-size: clamp(3.75rem, 5.75vw, 5.6875rem);
+    line-height: 1.005;
+    letter-spacing: -0.043em;
+  }
+
+  .home-hero h1 em {
+    color: var(--color-primary);
+    letter-spacing: -0.047em;
+  }
+
+  .home-invitation {
+    width: 48%;
+    padding: 3rem 0 clamp(3.625rem, 6.6vw, 7.5rem);
+  }
+
+  .home-invitation > p {
+    width: 92%;
+    max-width: 25em;
+    margin-top: 1.5rem;
+    font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+    line-height: 1.62;
+    text-wrap: pretty;
+  }
+
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(1.125rem, 2.1vw, 2.25rem);
+    margin-top: 2rem;
+  }
+
+  .home-actions .home-link svg {
+    transition: transform 0.18s ease;
+  }
+
+  .home-actions .home-link:hover svg {
+    transform: translateX(0.25rem);
+  }
+
+  .cottage {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* The picture fades out towards the title. Its lower edge is part of the painting. */
+  .cottage canvas {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    mask-image: linear-gradient(to right, transparent 30%, rgb(0 0 0 / 0.133) 37%, #000 55%);
+    opacity: 0;
+  }
+
+  .cottage canvas.is-painted {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cottage canvas {
+      transition: opacity 0.6s ease;
+    }
+  }
+
+  /* Here the text sets the height of the row, so the picture keeps its own shape and stands in
+     the middle */
+  @media (47.5625rem <= width < 69.875rem) {
+    .cottage canvas {
+      position: absolute;
+      left: 50%;
+      width: min(105%, 69.8125rem);
+      transform: translateX(-50%);
+      mask-image: linear-gradient(to right, transparent 37%, rgb(0 0 0 / 0.133) 43%, #000 55%);
+    }
+  }
+
+  @media (width >= 95.0625rem) {
+    .home-column {
+      width: min(82.5rem, 78vw);
+    }
+
+    .home-hero .home-column {
+      width: min(91.875rem, 78vw);
+    }
+  }
+
+  @media (width >= 116.625rem) {
+    .cottage canvas {
+      position: absolute;
+      right: 0;
+      width: auto;
+      height: 100%;
+    }
+  }
+
+  @media (width >= 123.8125rem) {
+    .cottage {
+      mask-image: linear-gradient(to right, #000 89%, transparent);
+    }
+
+    .home-hero .home-column {
+      width: 91.875rem;
+    }
+  }
+
+  /* What Lorelight can do: words on one side, an example on the other */
+  .home-spread,
+  .home-questions {
+    display: grid;
+    grid-template-columns: 37% 57%;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .home-spread {
+    padding-block: clamp(2.375rem, 4.35vw, 4.75rem);
+  }
+
+  .home-spread + .home-spread {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .home-spread.is-reversed {
+    grid-template-columns: 57% 37%;
+  }
+
+  .is-reversed .feature-copy {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .feature-copy {
+    display: grid;
+    gap: clamp(1.625rem, 3vw, 3.125rem);
+  }
+
+  .feature-point {
+    display: grid;
+    grid-template-columns: clamp(2.875rem, 4.3vw, 4rem) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(0.75rem, 1.3vw, 1.25rem);
+  }
+
+  .feature-point > img {
+    width: 100%;
+    height: auto;
+    margin-top: -0.375rem;
+  }
+
+  .feature-point h2,
+  .discover-copy h2 {
+    font-size: clamp(2rem, 2.77vw, 2.625rem);
+    line-height: 1.13;
+    text-wrap: balance;
+  }
+
+  .feature-point p,
+  .discover-copy p {
+    margin-top: 0.6875rem;
+    font-size: clamp(1rem, 1.25vw, 1.125rem);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .feature-point strong {
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .home-closing {
+    text-align: center;
+  }
+
+  .home-closing h2 {
+    margin: 1.875rem 0 1.3125rem;
+    font-size: clamp(2.125rem, 3vw, 2.75rem);
+    text-wrap: balance;
+  }
+
+  @media (width < 71.9375rem) {
+    .home {
+      --gutter: 5vw;
+    }
+  }
+
+  @media (width < 68.8125rem) {
+    .home-column {
+      width: 90%;
+    }
+
+    .home .btn {
+      padding-inline: 1.1875rem;
+      font-size: 0.9375rem;
+    }
+
+    .home-invitation {
+      width: 50%;
+    }
+
+    .home-invitation > p {
+      font-size: 1rem;
+    }
+
+    .home-actions {
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .home-actions .home-link {
+      font-size: 0.875rem;
+    }
+
+    .home-spread,
+    .home-questions {
+      grid-template-columns: 37% 59%;
+    }
+
+    .home-spread.is-reversed {
+      grid-template-columns: 59% 37%;
+    }
+
+    .feature-point {
+      display: block;
+    }
+
+    .feature-point > img {
+      float: left;
+      width: 2.4375rem;
+      margin: -0.125rem 0.6875rem 0.125rem 0;
+    }
+
+    .feature-point h2,
+    .discover-copy h2 {
+      font-size: clamp(1.75rem, 3vw, 2.125rem);
+    }
+
+    .feature-point p {
+      clear: both;
+    }
+  }
+
+  @media (width < 56.3125rem) {
+    .home-hero {
+      min-height: 26.25rem;
+    }
+
+    .home-hero h1 {
+      font-size: clamp(2.875rem, 6.4vw, 3.625rem);
+    }
+
+    .home-invitation > p {
+      margin-top: 1.0625rem;
+    }
+
+    .home-actions {
+      gap: 0.6875rem;
+    }
+
+    .home-actions .btn {
+      min-height: 2.875rem;
+      padding-inline: 0.8125rem;
+      gap: 0.375rem;
+      font-size: 0.875rem;
+    }
+
+    .home-actions .home-link {
+      gap: 0.3125rem;
+      font-size: 0.8125rem;
+    }
+
+    .feature-point h2,
+    .discover-copy h2 {
+      font-size: clamp(1.625rem, 3.35vw, 1.75rem);
+    }
+
+    .feature-point > img {
+      width: 2.1875rem;
+      margin-right: 0.5rem;
+    }
+
+    .feature-point p,
+    .discover-copy p {
+      font-size: 0.9375rem;
+      line-height: 1.55;
+    }
+  }
+
+  @media (width < 47.5625rem) {
+    .home-column,
+    .home-hero .home-column {
+      width: min(100% - 2.5rem, 35rem);
+    }
+
+    .home-hero {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .home-hero .home-column {
+      order: -1;
+    }
+
+    .home-hero h1 {
+      font-size: clamp(2.5625rem, 12.3vw, 4.125rem);
+    }
+
+    .home-invitation {
+      width: 100%;
+      padding: clamp(2.25rem, 7vw, 3.625rem) 0 0;
+      text-align: center;
+    }
+
+    .home-invitation > p {
+      width: 100%;
+      max-width: 26em;
+      margin: 1.0625rem auto 0;
+      font-size: 1rem;
+      line-height: 1.55;
+      text-wrap: balance;
+    }
+
+    .home-actions {
+      justify-content: center;
+      gap: 0.625rem 1.25rem;
+      margin-top: 1.375rem;
+    }
+
+    .home-actions .btn {
+      padding-inline: 1rem;
+    }
+
+    .home-actions .home-link {
+      font-size: 0.875rem;
+    }
+
+    /* Under the buttons, and only its right part: the house */
+    .cottage {
+      position: relative;
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+      margin-block: 1.0625rem 1.5rem;
+      mask-image: linear-gradient(transparent, #000 18%);
+    }
+
+    .cottage canvas {
+      flex: none;
+      width: 153%;
+      mask-image: none;
+    }
+
+    .home-spread,
+    .home-questions {
+      display: block;
+      padding-block: 2.25rem 2.5rem;
+    }
+
+    .feature-copy {
+      gap: 1.375rem;
+      margin-bottom: 1.625rem;
+    }
+
+    .feature-point {
+      display: grid;
+      grid-template-columns: clamp(2.3125rem, 11vw, 3.0625rem) minmax(0, 1fr);
+      gap: clamp(0.625rem, 2.8vw, 1rem);
+    }
+
+    .feature-point > img {
+      width: 100%;
+      margin: -0.125rem 0 0;
+    }
+
+    .feature-point h2,
+    .discover-copy h2 {
+      font-size: clamp(1.625rem, 7vw, 2.125rem);
+      line-height: 1.17;
+    }
+
+    .feature-point p,
+    .discover-copy p {
+      margin-top: 0.4375rem;
+      font-size: 1rem;
+    }
+  }
+
+  @media (width < 24.125rem) {
+    .home-hero h1 {
+      font-size: 12vw;
+    }
+
+    .home-actions {
+      gap: 0.5rem 0.8125rem;
+    }
+
+    .home-actions .btn {
+      padding-inline: 0.6875rem;
+    }
+
+    .home-actions .home-link {
+      font-size: 0.8125rem;
+    }
+
+    .feature-point {
+      display: block;
+    }
+
+    .feature-point > img {
+      width: 2.125rem;
+      margin: -0.125rem 0.5625rem 0.1875rem 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-actions .home-link svg {
+      transition: none;
+    }
+  }
+
+  /* High contrast colours: the text may take all the room */
+  @media (forced-colors: active) {
+    .cottage {
+      display: none;
+    }
+
+    .home-hero {
+      padding-bottom: 2.25rem;
+    }
+
+    .home-invitation {
+      width: 100%;
+    }
+  }
+}

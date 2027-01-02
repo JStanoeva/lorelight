@@ -1,0 +1,209 @@
+/* Two saved entries on a mist of stars */
+@layer components {
+  .discover-copy {
+    position: relative;
+    padding-left: clamp(1.125rem, 3vw, 3.25rem);
+  }
+
+  .discover-copy p {
+    margin-bottom: 1.1875rem;
+  }
+
+  .discover-copy .home-link {
+    gap: 0.625rem;
+    min-height: 2.375rem;
+    font-size: 1rem;
+  }
+
+  .home-spread:has(.saved-sky) {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(2rem, 3.3vw, 3.25rem);
+  }
+
+  .saved-sky {
+    --mist: #a18fc4;
+    --dusk: #e4a783;
+    --cloud: #739ebe;
+    --star: #9470a0;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(2, 39%);
+    align-items: start;
+    justify-content: space-between;
+    padding: 9% 9% 7%;
+  }
+
+  [data-theme="dark"] .saved-sky {
+    --mist: #67559f;
+    --dusk: #a4567b;
+    --cloud: #3e6698;
+    --star: #ffe1a8;
+  }
+
+  .star-dust {
+    position: absolute;
+    inset: -6% -8%;
+    z-index: -1;
+    width: 116%;
+    max-width: none;
+    height: 112%;
+    overflow: visible;
+  }
+
+  .saved-star {
+    position: relative;
+    padding: 0.5625rem 0.5625rem 1.0625rem;
+    border-radius: 0.5rem;
+    background: var(--color-panel);
+    box-shadow:
+      0 2px 4px rgb(37 22 52 / 0.07),
+      0 6px 17px rgb(32 20 47 / 0.13);
+    text-align: center;
+  }
+
+  .saved-star:first-of-type {
+    margin-top: 24%;
+  }
+
+  .star-mark {
+    position: absolute;
+    top: -1.0625rem;
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--color-panel);
+    box-shadow: 0 2px 4px rgb(37 22 52 / 0.04);
+    color: var(--color-primary);
+    transform: translateX(-50%);
+  }
+
+  .star-picture {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 2.27;
+    margin-bottom: 0.75rem;
+    border-radius: 0.25rem;
+  }
+
+  .saved-star h3 {
+    margin-block: 0.1875rem;
+    font-size: clamp(1.3125rem, 1.82vw, 1.6875rem);
+  }
+
+  .saved-star p {
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  /* From the first star to the second. It grows with the cards. */
+  .star-thread {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    overflow: visible;
+    color: var(--star);
+    pointer-events: none;
+    transform-origin: 0 100%;
+  }
+
+  @media (width < 68.8125rem) {
+    .discover-copy {
+      padding-left: 0;
+    }
+
+    .saved-sky {
+      grid-template-columns: repeat(2, 41%);
+      padding-inline: 6%;
+    }
+
+    .star-thread {
+      transform: scaleX(0.92);
+    }
+  }
+
+  @media (width < 56.3125rem) {
+    .saved-sky {
+      grid-template-columns: repeat(2, 43%);
+      padding-inline: 4%;
+    }
+
+    .saved-star {
+      padding: 0.4375rem 0.4375rem 0.875rem;
+    }
+
+    .star-thread {
+      transform: scaleX(0.848);
+    }
+  }
+
+  @media (width < 47.5625rem) {
+    .home-spread:has(.saved-sky) {
+      padding-block: 2.25rem 2.5rem;
+    }
+
+    .discover-copy p {
+      margin-bottom: 0.5625rem;
+    }
+
+    .saved-sky {
+      margin-top: 0.875rem;
+      padding-block: 12% 9%;
+    }
+
+    .star-dust {
+      left: -3%;
+      width: 106%;
+    }
+
+    .star-picture {
+      margin-bottom: 0.5rem;
+    }
+
+    .saved-star h3 {
+      font-size: clamp(1.0625rem, 5.25vw, 1.4375rem);
+    }
+
+    .saved-star p {
+      font-size: 0.75rem;
+    }
+
+    .star-mark {
+      top: -0.9375rem;
+      width: 1.875rem;
+      height: 1.875rem;
+    }
+
+    .star-mark svg {
+      width: 1.0625rem;
+      height: 1.0625rem;
+    }
+  }
+
+  @media (width < 24.125rem) {
+    .saved-sky {
+      grid-template-columns: repeat(2, 45%);
+      padding-inline: 0;
+    }
+
+    .saved-star {
+      padding: 0.375rem 0.375rem 0.625rem;
+    }
+
+    .saved-star p {
+      font-size: 0.6875rem;
+    }
+
+    .star-thread {
+      transform: scaleX(0.781);
+    }
+  }
+}

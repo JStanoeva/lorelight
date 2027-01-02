@@ -1,0 +1,211 @@
+/* A few questions, and the cat who sleeps through all of them */
+@layer components {
+  .home-questions {
+    align-items: start;
+    padding-block: clamp(2.5rem, 4.7vw, 4.5rem);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .questions-head {
+    text-align: center;
+  }
+
+  .questions-head h2 {
+    margin-top: 0.5625rem;
+  }
+
+  .answers details {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .answers summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.125rem;
+    padding-block: 1.3125rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.44;
+    color: var(--color-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .answers summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .answers summary:focus-visible {
+    margin-inline: -0.5625rem;
+    padding-inline: 0.5625rem;
+    outline-offset: -3px;
+  }
+
+  .answers summary svg,
+  .answers summary:hover,
+  .answers details[open] summary {
+    color: var(--color-accent);
+  }
+
+  .answers details[open] svg {
+    transform: rotate(180deg);
+  }
+
+  .answers p {
+    padding: 0 1.75rem 1.3125rem 0;
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .answers a {
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.1875rem;
+  }
+
+  .sleeping-cat {
+    position: relative;
+    width: min(90%, 20.3125rem);
+    aspect-ratio: 340 / 234;
+    margin: 1.375rem auto 0;
+  }
+
+  .sleeping-cat img,
+  .cat-tilt {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The head lies on the paws, and the ear moves along with its tilt */
+  .cat-tilt {
+    transform: rotate(-16deg);
+    transform-origin: 29.12% 29.91%;
+  }
+
+  /* Each part turns around the place where it's attached */
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .cat-back {
+      transform-origin: 52.47% 43.26%;
+      animation: cat-breath 4.1s ease-in-out infinite paused;
+    }
+
+    .cat-ear {
+      transform-origin: 19.12% 25.21%;
+      animation: cat-ear 20s ease-in-out infinite paused;
+    }
+
+    .cat-tail {
+      transform-origin: 81.76% 75.21%;
+      animation: cat-tail 20s ease-in-out infinite paused;
+    }
+
+    .is-dreaming :is(.cat-back, .cat-ear, .cat-tail) {
+      animation-play-state: running;
+    }
+  }
+
+  @media (width < 47.5625rem) {
+    .home-questions {
+      padding-block: 2.25rem 2.5rem;
+    }
+
+    .questions-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.875rem;
+      margin-bottom: 0.5rem;
+      text-align: left;
+    }
+
+    .questions-head h2 {
+      margin: 0;
+      font-size: clamp(1.875rem, 8.5vw, 2.375rem);
+    }
+
+    .sleeping-cat {
+      flex-shrink: 0;
+      width: min(34%, 100% - 12.1875rem);
+      min-width: 4rem;
+      max-width: 9.875rem;
+      margin: 0;
+    }
+
+    .answers summary {
+      font-size: 1.0625rem;
+    }
+
+    .answers p {
+      padding-right: 0;
+    }
+  }
+}
+
+@keyframes cat-breath {
+  0%,
+  92%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.006, 1.065);
+  }
+}
+
+/* The slant follows the lower edge of the ear, so both of its ends stay on the head */
+@keyframes cat-ear {
+  0%,
+  11%,
+  13.6%,
+  66%,
+  69.5%,
+  100% {
+    transform: rotate(-38.66deg) skewX(0deg) rotate(38.66deg);
+  }
+  11.7% {
+    transform: rotate(-38.66deg) skewX(15deg) rotate(38.66deg);
+  }
+  12.6% {
+    transform: rotate(-38.66deg) skewX(-3deg) rotate(38.66deg);
+  }
+  66.6% {
+    transform: rotate(-38.66deg) skewX(10deg) rotate(38.66deg);
+  }
+  67.5% {
+    transform: rotate(-38.66deg) skewX(1deg) rotate(38.66deg);
+  }
+  68.2% {
+    transform: rotate(-38.66deg) skewX(6deg) rotate(38.66deg);
+  }
+}
+
+/* Between two flicks of the ear */
+@keyframes cat-tail {
+  0%,
+  20%,
+  24.4%,
+  82%,
+  87.6%,
+  100% {
+    transform: skewY(0deg) scaleX(1);
+  }
+  21.1% {
+    transform: skewY(-11deg) scaleX(0.94);
+  }
+  22.5% {
+    transform: skewY(2.5deg) scaleX(1.01);
+  }
+  82.9% {
+    transform: skewY(-7deg) scaleX(0.96);
+  }
+  84.1% {
+    transform: skewY(-1deg) scaleX(1);
+  }
+  85% {
+    transform: skewY(-4deg) scaleX(0.98);
+  }
+}
