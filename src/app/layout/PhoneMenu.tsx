@@ -75,6 +75,11 @@ export default function PhoneMenu({ links, userId, loginState, isLoggingOut, onL
                   </NavLink>
                 </li>
                 <li>
+                  <NavLink to="/settings" onClick={close} className="phone-menu-item">
+                    Settings
+                  </NavLink>
+                </li>
+                <li>
                   <button
                     type="button"
                     onClick={handleLogoutClick}

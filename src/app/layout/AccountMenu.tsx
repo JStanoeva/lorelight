@@ -2,14 +2,13 @@ import { useRef } from "react";
 import type { FocusEvent, KeyboardEvent } from "react";
 import { NavLink } from "react-router";
 import type { User } from "@supabase/supabase-js";
+import { getUsername } from "../../features/auth/utils/getUsername.ts";
 import ProfileAvatarImage from "../../features/profile/components/ProfileAvatarImage.tsx";
 import { useOwnProfile } from "../../features/profile/hooks/useOwnProfile.ts";
 import { getStarColor } from "../../features/profile/utils/getStarColor.ts";
 import Icon from "../../shared/components/Icon.tsx";
 import { useMenu } from "../../shared/hooks/useMenu.ts";
 import { useOutsideClick } from "../../shared/hooks/useOutsideClick.ts";
-
-const SAVED_USERNAME_PATTERN = /^[a-z0-9]{3,30}$/;
 
 interface AccountMenuProps {
   user: User;
@@ -26,9 +25,7 @@ export default function AccountMenu({ user, isLoggingOut, onLogout }: AccountMen
   const { profile, isLoading } = useOwnProfile();
   const isPortraitReady = profile !== null || !isLoading;
 
-  // Users can edit their own metadata, and an object here would crash the page
-  const username: unknown = user.user_metadata?.username;
-  const hasUsername = typeof username === "string" && SAVED_USERNAME_PATTERN.test(username);
+  const username = getUsername(user);
 
   // Tabbing out of the menu closes it (a click elsewhere is handled by useOutsideClick)
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
@@ -77,13 +74,19 @@ export default function AccountMenu({ user, isLoggingOut, onLogout }: AccountMen
 
       {isOpen && (
         <div id="account-menu" className="account-panel">
-          {hasUsername && <p className="account-username">@{username}</p>}
+          {username && <p className="account-username">@{username}</p>}
           <ul>
             <li>
               {/* onClick too: a link to the page that is already open */}
               <NavLink to={`/profile/${user.id}`} onClick={close} className="account-item">
                 <Icon name="person" size={17} />
                 My profile
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/settings" onClick={close} className="account-item">
+                <Icon name="settings" size={17} />
+                Settings
               </NavLink>
             </li>
             <li>

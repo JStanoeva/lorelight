@@ -10,9 +10,17 @@ interface LoginValues {
   password: string;
 }
 
-interface RegisterValues extends LoginValues {
-  username: string;
+interface NewPasswordValues {
+  password: string;
   repeatPassword: string;
+}
+
+interface RegisterValues extends LoginValues, NewPasswordValues {
+  username: string;
+}
+
+interface PasswordChangeValues extends NewPasswordValues {
+  currentPassword: string;
 }
 
 interface AuthErrorLike extends ErrorLike {
@@ -33,6 +41,7 @@ const LIST_FORMAT = new Intl.ListFormat("en");
 export const USERNAME_TAKEN_MESSAGE = "That username is already taken. Please choose another.";
 const EMAIL_TAKEN_MESSAGE = "An account with this email already exists.";
 export const PASSWORDS_DIFFER_MESSAGE = "The passwords don't match.";
+const SAME_PASSWORD_MESSAGE = "Choose a password that's different from your current one.";
 export const NO_SESSION_MESSAGE =
   "Please confirm your email address (check your inbox), then log in.";
 
@@ -135,8 +144,25 @@ export function validateLogin({ email, password }: LoginValues) {
 }
 
 // Passwords are never trimmed, so a space is rejected instead of silently removed.
+function getNewPasswordErrors({ password, repeatPassword }: NewPasswordValues) {
+  const errors: FormErrors<NewPasswordValues> = {};
+  const passwordError = password === "" ? "Enter a password." : getPasswordProblem(password);
+
+  if (passwordError) {
+    errors.password = passwordError;
+  }
+
+  if (repeatPassword === "") {
+    errors.repeatPassword = "Repeat your password.";
+  } else if (repeatPassword !== password) {
+    errors.repeatPassword = PASSWORDS_DIFFER_MESSAGE;
+  }
+
+  return errors;
+}
+
 export function validateRegister({ username, email, password, repeatPassword }: RegisterValues) {
-  const errors: FormErrors<RegisterValues> = {};
+  const errors: FormErrors<RegisterValues> = getNewPasswordErrors({ password, repeatPassword });
   const trimmedUsername = username.trim();
   const emailError = getEmailError(email.trim());
 
@@ -155,16 +181,17 @@ export function validateRegister({ username, email, password, repeatPassword }: 
     errors.email = emailError;
   }
 
-  const passwordError = password === "" ? "Enter a password." : getPasswordProblem(password);
+  return errors;
+}
 
-  if (passwordError) {
-    errors.password = passwordError;
-  }
+// The current password only has to be there: it may be older than today's rules.
+export function validatePasswordChange({ currentPassword, password, repeatPassword }: PasswordChangeValues) {
+  const errors: FormErrors<PasswordChangeValues> = getNewPasswordErrors({ password, repeatPassword });
 
-  if (repeatPassword === "") {
-    errors.repeatPassword = "Repeat your password.";
-  } else if (repeatPassword !== password) {
-    errors.repeatPassword = PASSWORDS_DIFFER_MESSAGE;
+  if (currentPassword === "") {
+    errors.currentPassword = "Enter your current password.";
+  } else if (!errors.password && password === currentPassword) {
+    errors.password = SAME_PASSWORD_MESSAGE;
   }
 
   return errors;
@@ -185,6 +212,11 @@ function getWeakPasswordMessage(reasons: string[] | undefined) {
   const explanations = knownReasons.map((reason) => WEAK_PASSWORD_REASONS[reason]).filter(Boolean);
 
   return ["Please choose a stronger password.", ...explanations].join(" ");
+}
+
+// Supabase answers with one of two codes, but with the same words
+function isCurrentPasswordError({ code, message }: AuthErrorLike) {
+  return Boolean(code?.startsWith("current_password_") || message?.startsWith("Current password required"));
 }
 
 export function getAuthErrorMessage(error: unknown) {
@@ -208,6 +240,23 @@ export function getAuthErrorMessage(error: unknown) {
 
   if (code === "user_already_exists" || message.includes("User already registered")) {
     return EMAIL_TAKEN_MESSAGE;
+  }
+
+  if (isCurrentPasswordError(authError)) {
+    return "That isn't your current password.";
+  }
+
+  if (code === "same_password") {
+    return SAME_PASSWORD_MESSAGE;
+  }
+
+  // A setting in Supabase: then a login older than a day isn't enough for a new password
+  if (code === "reauthentication_needed") {
+    return "Please log out and log in again, then change your password.";
+  }
+
+  if (authError.name === "AuthSessionMissingError") {
+    return "Your login has ended. Please log in again.";
   }
 
   if (code === "weak_password") {
@@ -240,9 +289,14 @@ export function getAuthErrorField(error: unknown) {
     return "username";
   }
 
+  if (authError && isCurrentPasswordError(authError)) {
+    return "currentPassword";
+  }
+
   if (
     code === "invalid_credentials" ||
     code === "weak_password" ||
+    code === "same_password" ||
     (code === "validation_failed" && /password/i.test(message))
   ) {
     return "password";

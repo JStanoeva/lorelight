@@ -13,6 +13,11 @@ interface NewAccount extends Credentials {
   username: string;
 }
 
+interface PasswordChange {
+  currentPassword: string;
+  password: string;
+}
+
 function onAuthChange(callback: (session: Session | null) => void) {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => callback(session));
 
@@ -61,6 +66,15 @@ async function signOut() {
   }
 }
 
+// Supabase checks the current password, and logs out the account's other devices.
+async function changePassword({ currentPassword, password }: PasswordChange) {
+  const { error } = await supabase.auth.updateUser({ password, current_password: currentPassword });
+
+  if (error) {
+    throw error;
+  }
+}
+
 // When a login can't be renewed, a request goes out as a guest's, and the answer lacks what only the
 // writer may read without saying so. The next save would delete it. `userId`: only for this one.
 async function checkLogin(userId?: string) {
@@ -94,4 +108,4 @@ async function isUsernameTaken(username: string) {
   return data !== null;
 }
 
-export const authService = { onAuthChange, signIn, signUp, signOut, checkLogin, isUsernameTaken };
+export const authService = { onAuthChange, signIn, signUp, signOut, changePassword, checkLogin, isUsernameTaken };

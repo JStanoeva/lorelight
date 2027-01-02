@@ -6,6 +6,7 @@ import {
   getPasswordChecks,
   getPasswordHint,
   validateLogin,
+  validatePasswordChange,
   validateRegister,
 } from "./authValidation.ts";
 
@@ -150,7 +151,51 @@ describe("validateRegister", () => {
   });
 });
 
+describe("validatePasswordChange", () => {
+  const validChange = { currentPassword: "old one", password: "Lantern1!", repeatPassword: "Lantern1!" };
+
+  it("asks for the current password, but doesn't hold it to today's rules", () => {
+    expect(validatePasswordChange(validChange)).toEqual({});
+    expect(validatePasswordChange({ ...validChange, currentPassword: "" })).toEqual({
+      currentPassword: "Enter your current password.",
+    });
+  });
+
+  it("checks the new password and its repeat like Register", () => {
+    expect(validatePasswordChange({ ...validChange, password: "", repeatPassword: "" })).toEqual({
+      password: "Enter a password.",
+      repeatPassword: "Repeat your password.",
+    });
+    expect(validatePasswordChange({ ...validChange, password: "Lantern12" })).toEqual({
+      password: "You need a symbol.",
+      repeatPassword: "The passwords don't match.",
+    });
+  });
+
+  it("wants a different password", () => {
+    expect(validatePasswordChange({ ...validChange, currentPassword: "Lantern1!" })).toEqual({
+      password: "Choose a password that's different from your current one.",
+    });
+  });
+});
+
 describe("getAuthErrorMessage", () => {
+  it("explains why a password couldn't be changed", () => {
+    const wrongPassword = "That isn't your current password.";
+    const serverWords = "Current password required when setting new password.";
+
+    expect(getAuthErrorMessage({ code: "current_password_invalid" })).toBe(wrongPassword);
+    expect(getAuthErrorMessage({ code: "current_password_required" })).toBe(wrongPassword);
+    expect(getAuthErrorMessage({ message: serverWords })).toBe(wrongPassword);
+    expect(getAuthErrorMessage({ code: "same_password" })).toBe(
+      "Choose a password that's different from your current one.",
+    );
+    expect(getAuthErrorMessage({ code: "reauthentication_needed" })).toBe(
+      "Please log out and log in again, then change your password.",
+    );
+    expect(getAuthErrorMessage({ name: "AuthSessionMissingError" })).toBe("Your login has ended. Please log in again.");
+  });
+
   it("turns Supabase errors into readable messages", () => {
     expect(getAuthErrorMessage({ code: "invalid_credentials" })).toBe("Wrong email or password.");
     expect(getAuthErrorMessage({ code: "user_already_exists" })).toBe("An account with this email already exists.");
@@ -178,6 +223,8 @@ describe("getAuthErrorField", () => {
   it("names the field an error is about, or none", () => {
     expect(getAuthErrorField({ message: "Database error saving new user" })).toBe("username");
     expect(getAuthErrorField({ code: "invalid_credentials" })).toBe("password");
+    expect(getAuthErrorField({ code: "current_password_invalid" })).toBe("currentPassword");
+    expect(getAuthErrorField({ code: "same_password" })).toBe("password");
     expect(getAuthErrorField({ code: "user_already_exists" })).toBe("email");
     expect(getAuthErrorField(new TypeError("Failed to fetch"))).toBe("");
   });

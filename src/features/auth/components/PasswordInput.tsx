@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChangeEventHandler, FocusEventHandler, MouseEvent, ReactNode } from "react";
 import Icon from "../../../shared/components/Icon.tsx";
+import "../styles/auth.css";
 
 interface PasswordInputProps {
   label: string;

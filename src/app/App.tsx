@@ -11,6 +11,7 @@ import ProfilePage from "../features/profile/pages/ProfilePage.tsx";
 import ProjectWorkspaceLayout from "../features/projects/components/ProjectWorkspaceLayout.tsx";
 import MyProjectsPage from "../features/projects/pages/MyProjectsPage.tsx";
 import ProjectDetailsPage from "../features/projects/pages/ProjectDetailsPage.tsx";
+import SettingsPage from "../features/settings/pages/SettingsPage.tsx";
 import ErrorBoundary from "../shared/components/ErrorBoundary.tsx";
 import MainLayout from "./layout/MainLayout.tsx";
 import HomePage from "./pages/HomePage.tsx";
@@ -48,6 +49,7 @@ export default function App() {
                 element={<Navigate to="/projects" replace state={{ shouldFocusNew: true }} />}
               />
               <Route path="constellation" element={<ConstellationPage />} />
+              <Route path="settings" element={<SettingsPage />} />
             </Route>
 
             <Route element={<GuestGuard />}>

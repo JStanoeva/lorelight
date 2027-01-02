@@ -8,18 +8,14 @@ import { useForm } from "../../../shared/hooks/useForm.ts";
 import AuthAlert from "../components/AuthAlert.tsx";
 import AuthPanel from "../components/AuthPanel.tsx";
 import AuthSwitchLink from "../components/AuthSwitchLink.tsx";
-import PasswordInput from "../components/PasswordInput.tsx";
-import PasswordStars from "../components/PasswordStars.tsx";
+import NewPasswordFields from "../components/NewPasswordFields.tsx";
 import { useAuth } from "../hooks/useAuth.ts";
 import { authService } from "../services/authService.ts";
 import {
   NO_SESSION_MESSAGE,
-  PASSWORDS_DIFFER_MESSAGE,
   USERNAME_TAKEN_MESSAGE,
   getAuthErrorField,
   getAuthErrorMessage,
-  getMatchState,
-  getPasswordHint,
   validateRegister,
 } from "../utils/authValidation.ts";
 
@@ -29,9 +25,6 @@ const PICTURE = {
   name: "abbey",
   caption: "Where the road ended, someone had drawn a door in the margin of the map.",
 } as const;
-
-const MATCH_HINTS = { "": "", match: "Passwords match.", mismatch: PASSWORDS_DIFFER_MESSAGE };
-const MATCH_TONES = { "": undefined, match: "good", mismatch: "bad" } as const;
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -43,7 +36,6 @@ export default function RegisterPage() {
   const [serverError, setServerError] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
   const usernameError = getShownError("username");
-  const matchState = getMatchState(values.password, values.repeatPassword);
 
   // The submit button was disabled, so focus moves to the field to correct. flushSync renders the
   // alert first, so it can be scrolled to: on this long form it's often above the screen.
@@ -130,30 +122,13 @@ export default function RegisterPage() {
           spellCheck={false}
         />
 
-        <PasswordInput
+        <NewPasswordFields
           label="Password"
-          name="password"
-          value={values.password}
+          repeatLabel="Repeat password"
+          values={values}
+          getShownError={getShownError}
           onChange={handleChange}
           onBlur={handleBlur}
-          error={getShownError("password")}
-          hint={getPasswordHint(values.password)}
-          autoComplete="new-password"
-        >
-          <PasswordStars password={values.password} />
-        </PasswordInput>
-
-        <PasswordInput
-          label="Repeat password"
-          name="repeatPassword"
-          value={values.repeatPassword}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          error={getShownError("repeatPassword")}
-          hint={MATCH_HINTS[matchState]}
-          hintTone={MATCH_TONES[matchState]}
-          autoComplete="new-password"
-          toggleLabel="Show repeat password"
         />
 
         <SubmitButton isPending={isPending} label="Create account" pendingLabel="Creating account…" />
