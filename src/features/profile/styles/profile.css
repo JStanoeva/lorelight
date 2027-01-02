@@ -80,8 +80,36 @@
     line-height: 1.75;
   }
 
+  /* Only the prefixed property: its hidden lines still count in scrollHeight */
+  .profile-bio.is-short {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+  }
+
+  .profile-bio-more {
+    min-height: 2rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .profile-bio-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+
   .profile-bio + * {
     margin-top: 1.25rem;
+  }
+
+  .profile-bio + .profile-bio-more {
+    margin-top: 0.25rem;
+  }
+
+  .profile-bio-more + * {
+    margin-top: 0.75rem;
   }
 
   .profile-person + .btn {

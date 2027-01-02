@@ -8,6 +8,7 @@ import type { ProjectSummary } from "../../projects/services/projectService.ts";
 import type { Profile } from "../services/profileService.ts";
 import { getStarColor } from "../utils/getStarColor.ts";
 import ProfileAvatarImage from "./ProfileAvatarImage.tsx";
+import ProfileBio from "./ProfileBio.tsx";
 import ProfileCrest from "./ProfileCrest.tsx";
 import ProfileFacts from "./ProfileFacts.tsx";
 import ProfileSpotlight from "./ProfileSpotlight.tsx";
@@ -46,11 +47,7 @@ export default function ProfileHeader(props: ProfileHeaderProps) {
           </div>
         </div>
 
-        {bio && (
-          <p className="profile-bio" {...getTextAttributes(bio)}>
-            {bio}
-          </p>
-        )}
+        {bio && <ProfileBio bio={bio} />}
 
         {editPath && (
           <Link ref={editLinkRef} to={editPath} className="btn btn-ghost">
