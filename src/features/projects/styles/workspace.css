@@ -247,7 +247,11 @@
     outline-offset: -2px;
   }
 
-  .ws-tool:hover {
+  .ws-tool:disabled {
+    opacity: 0.45;
+  }
+
+  .ws-tool:not(:disabled):hover {
     background: var(--color-hover);
     color: var(--color-ink);
   }

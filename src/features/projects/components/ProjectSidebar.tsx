@@ -58,6 +58,9 @@ export default function ProjectSidebar({
   const tree = getFolderTree(folders, shownEntries, isSearching);
   const isUnfiledShown = tree.unfiled.length > 0 || (isOwner && !isSearching);
   const isUnfiledExpanded = openFolders.openIds.includes(UNFILED) || isSearching;
+  const isAllOpen =
+    folders.every((folder) => openFolders.openIds.includes(folder.id)) && (!isUnfiledShown || isUnfiledExpanded);
+  const foldersLabel = isAllOpen ? "Collapse all folders" : "Expand all folders";
   const { openForm } = editing;
 
   // A search would hide the new folder, which has no entries yet
@@ -127,26 +130,16 @@ export default function ProjectSidebar({
           <div className="ws-tools">
             <EntryOrderSelect order={order} onChange={onOrderChange} />
             {folders.length > 0 && (
-              <span className="flex">
-                <button
-                  type="button"
-                  className="ws-tool"
-                  aria-label="Expand all folders"
-                  title="Expand all folders"
-                  onClick={openFolders.openAll}
-                >
-                  <Icon name="expandAll" />
-                </button>
-                <button
-                  type="button"
-                  className="ws-tool"
-                  aria-label="Collapse all folders"
-                  title="Collapse all folders"
-                  onClick={openFolders.closeAll}
-                >
-                  <Icon name="collapseAll" />
-                </button>
-              </span>
+              <button
+                type="button"
+                className="ws-tool"
+                aria-label={foldersLabel}
+                title={foldersLabel}
+                disabled={isSearching}
+                onClick={isAllOpen ? openFolders.closeAll : openFolders.openAll}
+              >
+                <Icon name={isAllOpen ? "collapseAll" : "expandAll"} />
+              </button>
             )}
           </div>
         </>
