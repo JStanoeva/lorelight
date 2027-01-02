@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { MouseEvent, SubmitEvent } from "react";
 import { flushSync } from "react-dom";
-import Dialog from "../../../../shared/components/Dialog.tsx";
-import FormField from "../../../../shared/components/FormField.tsx";
-import Icon from "../../../../shared/components/Icon.tsx";
-import { getLinkError } from "../../../../shared/utils/validators.ts";
+import { getLinkError } from "../utils/validators.ts";
+import Dialog from "./Dialog.tsx";
+import FormField from "./FormField.tsx";
+import Icon from "./Icon.tsx";
 
 const DESCRIPTION_MAX = 300;
 
@@ -14,10 +14,13 @@ interface PictureDialogProps {
   // Missing for a cover, which stands beside the entry's title and needs none
   description?: string;
   onChoose: (url: string, description: string) => void;
+  // Shown when there's a picture that can go
+  onRemove?: () => void;
   onClose: () => void;
 }
 
-export default function PictureDialog({ title, url, description, onChoose, onClose }: PictureDialogProps) {
+export default function PictureDialog(props: PictureDialogProps) {
+  const { title, url, description, onChoose, onRemove, onClose } = props;
   const [link, setLink] = useState(url);
   const [linkError, setLinkError] = useState("");
   const [words, setWords] = useState(description ?? "");
@@ -36,6 +39,11 @@ export default function PictureDialog({ title, url, description, onChoose, onClo
     }
 
     onChoose(link.trim(), words.trim());
+    event.currentTarget.closest("dialog")?.close();
+  }
+
+  function handleRemove(event: MouseEvent<HTMLButtonElement>) {
+    onRemove?.();
     event.currentTarget.closest("dialog")?.close();
   }
 
@@ -67,7 +75,12 @@ export default function PictureDialog({ title, url, description, onChoose, onClo
             autoComplete="off"
           />
         )}
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="mt-2 flex flex-wrap justify-end gap-2">
+          {onRemove && (
+            <button type="button" className="btn btn-ghost me-auto" onClick={handleRemove}>
+              Remove picture
+            </button>
+          )}
           <button type="button" className="btn btn-ghost" onClick={handleCancel}>
             Cancel
           </button>

@@ -47,12 +47,14 @@ describe("drafts in the browser", () => {
     writeDraft(MINE, draft("The Bell"));
     writeDraft(getDraftKey("me", "lore", "tower"), draft("The Tower"));
     writeDraft(getDraftKey("me", "projects", "road"), draft("The Long Road"));
+    writeDraft(getDraftKey("me", "profile", "me"), draft("Your profile"));
     writeDraft(getDraftKey("somebody", "lore", "bell"), draft("Not mine"));
 
     expect(getUnsavedPages("me")).toEqual([
       { title: "The Bell", path: "/lore/bell/edit" },
       { title: "The Tower", path: "/lore/tower/edit" },
       { title: "The Long Road", path: "/projects/road/edit" },
+      { title: "Your profile", path: "/profile/edit" },
     ]);
   });
 

@@ -4,8 +4,8 @@ const PREFIX = "lorelight-draft";
 // Goes up when a page can no longer read what an older one has kept
 const VERSION = 1;
 
-// The address of what's being written: /lore/<id> or /projects/<id>
-export type DraftKind = "lore" | "projects";
+// The address of what's being written: /lore/<id>, /projects/<id> or the writer's own /profile
+export type DraftKind = "lore" | "projects" | "profile";
 
 export interface NewDraft {
   title: string;
@@ -132,7 +132,8 @@ export function getUnsavedPages(userId: string): UnsavedPage[] {
   return getDraftKeys(userId).flatMap((key) => {
     const draft = readDraft(key);
     const [kind, id] = key.split("/").slice(-2);
-    return draft ? { title: String(draft.title), path: `/${kind}/${id}/edit` } : [];
+    const path = kind === "profile" ? "/profile/edit" : `/${kind}/${id}/edit`;
+    return draft ? { title: String(draft.title), path } : [];
   });
 }
 

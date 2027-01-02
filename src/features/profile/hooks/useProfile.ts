@@ -12,6 +12,7 @@ import { waitForSave } from "../../../shared/utils/autosaver.ts";
 import { getDraftKey } from "../../../shared/utils/editDraft.ts";
 import { profileService } from "../services/profileService.ts";
 import type { Profile } from "../services/profileService.ts";
+import { onSavedProfile, pickNewest, showSavedProfile } from "../utils/savedProfile.ts";
 
 // The keys are the tabs' values (ProfileCollection), so lists[tab.value] works
 export interface ProfileLists {
@@ -38,9 +39,20 @@ const NOTHING_LOADED: ProfileResult = { key: null, profile: null, lists: null, e
 // the page
 let lastResult = NOTHING_LOADED;
 
-// For a page that changes the profile itself: it then has to be loaded first
-export function forgetProfile() {
-  lastResult = NOTHING_LOADED;
+function withSaved(result: ProfileResult, saved: Profile): ProfileResult {
+  return result.profile?.id === saved.id ? { ...result, profile: saved } : result;
+}
+
+// Also when its page was left right before the last words arrived
+onSavedProfile((saved) => {
+  lastResult = withSaved(lastResult, saved);
+});
+
+// Of the writer's own words some can still be on their way
+async function loadWords(userId: string | undefined) {
+  await waitForSave(getDraftKey(String(userId), "profile", ""), SAVE_WAIT_MS);
+  const askedAt = performance.now();
+  return { answer: await profileService.getProfileById(userId), askedAt };
 }
 
 async function loadProjects(userId: string | undefined) {
@@ -50,15 +62,16 @@ async function loadProjects(userId: string | undefined) {
 }
 
 async function loadProfile(userId: string | undefined) {
-  const [profile, projects, lore, constellation, appreciated] = await Promise.all([
-    profileService.getProfileById(userId),
+  const [{ answer, askedAt }, projects, lore, constellation, appreciated] = await Promise.all([
+    loadWords(userId),
     loadProjects(userId),
     loreService.getLoreByAuthor(userId),
     constellationService.getConstellation(userId),
     appreciationService.getAppreciatedLore(userId),
   ]);
 
-  return { profile, lists: { projects, lore, constellation, appreciated } };
+  // Only now: while a list was still on its way, the profile can have been saved
+  return { profile: pickNewest(answer, askedAt), lists: { projects, lore, constellation, appreciated } };
 }
 
 // Row Level Security gives the owner all of their projects and lore and visitors only the public
@@ -81,6 +94,8 @@ export function useProfile(userId: string | undefined) {
       (loaded) => {
         if (isStale) return;
         lastResult = { key: requestKey, ...loaded, error: null };
+        // The header shows the same portrait
+        if (loaded.profile?.id === viewerKey) showSavedProfile(loaded.profile);
         setResult(lastResult);
       },
       (error) => {
@@ -97,7 +112,9 @@ export function useProfile(userId: string | undefined) {
     return () => {
       isStale = true;
     };
-  }, [userId, requestKey, reloadCount]);
+  }, [userId, viewerKey, requestKey, reloadCount]);
+
+  useEffect(() => onSavedProfile((saved) => setResult((current) => withSaved(current, saved))), []);
 
   const refetch = useCallback(() => {
     setResult(NOTHING_LOADED);

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 interface ChoiceNeededProps {
-  noun: "entry" | "project";
+  noun: "entry" | "project" | "profile";
   // Where the saved version can be read
   path: string;
   // Others can read it by now. Otherwise it was changed somewhere else.

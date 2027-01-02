@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth.ts";
 import ErrorBoundary from "../../shared/components/ErrorBoundary.tsx";
+import ScrollToTop from "../../shared/components/ScrollToTop.tsx";
 import { saveEverything, stopSaving } from "../../shared/utils/autosaver.ts";
 import { allowDrafts, getUnsavedPages, removeAllDrafts } from "../../shared/utils/editDraft.ts";
 import type { UnsavedPage } from "../../shared/utils/editDraft.ts";
@@ -103,6 +104,7 @@ export default function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <ScrollToTop ownId={userId} />
       <Header isLoggingOut={isLoggingOut} onLogout={handleLogoutClick} />
 
       {/* Fixed, so it never moves the page. The solid outer box sits under alert-error's tint. */}

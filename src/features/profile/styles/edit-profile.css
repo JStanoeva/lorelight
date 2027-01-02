@@ -1,216 +1,185 @@
-/* In the components layer, like profile.css, so Tailwind utilities still win */
 @layer components {
-  .edit-avatar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--color-night-700);
-  }
-
-  .edit-avatar-preview {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.25rem;
-  }
-
-  /* Reserved, so the row keeps its height whether the button shows or not */
-  .edit-avatar-clear {
-    display: flex;
-    justify-content: center;
-    min-height: 2.75rem;
-  }
-
-  .edit-avatar-clear .btn {
-    min-height: 2.75rem;
-  }
-
-  .edit-avatar-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-
-  /* Room for two lines, so the warning doesn't push the fields below down when it appears */
-  .edit-avatar-status {
-    min-height: 2.5rem;
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: var(--color-parchment-500);
-  }
-
-  /* Below 360px the warning wraps to three lines, so the line keeps room for three. Before the
-     collapsed rule, so that one still wins while the field shows an error */
-  @media (width < 22.5rem) {
-    .edit-avatar-status {
-      min-height: 3.75rem;
-    }
-  }
-
-  .edit-avatar-status-collapsed {
-    min-height: 0;
-  }
-
-  .edit-avatar-status-warning {
-    color: var(--color-gold-300);
-  }
-
-  /* "Checking the link…" stays invisible for 400 ms, so a quick check doesn't flash it */
-  .edit-avatar-status-checking {
-    animation: edit-avatar-hold-hidden 400ms;
-  }
-
-  @keyframes edit-avatar-hold-hidden {
-    from,
-    to {
-      opacity: 0;
-    }
-  }
-
-  /* From 640px: crest | field. A fixed first column (as wide as the button), so the field doesn't
-     move sideways when the button comes or goes */
-  @media (width >= 40rem) {
-    .edit-avatar {
-      grid-template-columns: 8.75rem minmax(0, 1fr);
-      align-items: center;
-      gap: 1.5rem;
-    }
-
-    .edit-avatar-clear {
-      min-height: 2.5rem;
-    }
-
-    .edit-avatar-clear .btn {
-      min-height: 0;
-    }
-  }
-
-  /* min-width 0: a fieldset is min-content wide by default and could push the card wider */
-  .star-color-field {
-    min-width: 0;
-  }
-
-  .star-colors {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.625rem;
-    margin-top: 0.75rem;
-  }
-
-  /* The native radio lies invisibly over the whole tile, so a click anywhere chooses it and the
-     arrow keys work as usual; the tile shows its state and its focus ring */
-  .star-color {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 3rem;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--color-night-500);
-    border-radius: 0.625rem;
-    background: var(--color-night-900);
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.25;
-    color: var(--color-parchment-300);
-    cursor: pointer;
-  }
-
-  .star-color:hover {
-    border-color: var(--color-parchment-500);
-    color: var(--color-parchment-100);
-  }
-
-  /* The chosen tile: a 2px light border (1px less padding, so nothing moves) and the check mark */
-  .star-color:has(.star-color-input:checked) {
-    padding: calc(0.5rem - 1px) calc(0.625rem - 1px);
-    border: 2px solid var(--color-parchment-100);
-    background: var(--color-night-800);
-    color: var(--color-parchment-100);
-  }
-
-  .star-color:has(.star-color-input:focus-visible) {
-    outline: 2px solid var(--color-gold-400);
-    outline-offset: 2px;
-  }
-
-  .star-color-input {
+  /* On the picture's edge, so its colours are the same in light and dark */
+  .profile-photo-button {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .star-color-swatch {
+    top: 0;
+    right: -3px;
     display: grid;
-    flex: none;
     place-items: center;
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 2.125rem;
+    height: 2.125rem;
+    border: 2px solid var(--color-page);
     border-radius: 50%;
-    background: var(--swatch);
-    box-shadow:
-      inset 0 0 0 1px rgb(11 16 32 / 0.25),
-      0 0 10px color-mix(in srgb, var(--swatch) 35%, transparent);
-    color: #161622;
-  }
-
-  .star-color-input[value="black"] + .star-color-swatch {
+    background: #23192e;
     color: #fff;
   }
 
-  .star-color-check {
-    opacity: 0;
-    stroke-width: 3;
+  .profile-photo-button:hover {
+    background: var(--color-accent);
+    color: var(--color-page);
   }
 
-  .star-color-input:checked + .star-color-swatch .star-color-check {
-    opacity: 1;
+  .profile-bio-field {
+    width: 100%;
   }
 
-  .star-color-name {
-    min-width: 0;
+  /* How much room is left stands in the gap below, so nothing moves when it appears */
+  .profile-bio-field,
+  .profile-names {
+    position: relative;
   }
 
-  @media (width >= 40rem) {
-    .star-colors {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  :is(.profile-bio-field, .profile-names) > .field-hint {
+    position: absolute;
+    top: calc(100% - 0.4375rem);
+  }
+
+  /* Cancel and Done stand where "Edit profile" stands, and the status behind the arrows */
+  .profile-edit-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    min-height: 2.625rem;
+    margin-top: 1.25rem;
+  }
+
+  .profile-edit-bar .edit-buttons {
+    display: contents;
+  }
+
+  .profile-edit-bar .edit-status {
+    order: 1;
+  }
+
+  .profile-edit-bar .star-menu {
+    order: 2;
+  }
+
+  .profile-edit-note {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-accent);
+  }
+
+  .profile-edit-note:empty {
+    margin: 0;
+  }
+
+  .profile-edit-problem {
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+
+  .star-menu {
+    position: relative;
+    margin-inline-start: auto;
+  }
+
+  .star-menu-button {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+    min-height: 2.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--color-accent);
+  }
+
+  .star-swatch {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--star);
+    box-shadow: inset 0 0 0 1px var(--star-edge, transparent);
+    color: #fff;
+  }
+
+  .star-swatch:is([data-star-color="white"], [data-star-color="black"]) {
+    --star-edge: var(--color-muted);
+  }
+
+  .star-swatch[data-star-color="white"] {
+    color: #000;
+  }
+
+  .star-swatch[aria-pressed="true"] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .star-menu-button .star-swatch {
+    flex: none;
+    width: 0.8125rem;
+  }
+
+  .star-menu-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    gap: 0.5rem;
+    width: min(20rem, 86vw);
+    padding: 0.875rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6875rem;
+    background: var(--color-panel);
+    box-shadow: 0 8px 36px rgb(22 14 39 / 0.19);
+  }
+
+  /* Beside the picture there's room for an icon only. What needs attention is said right below. */
+  @media (width < 62.5625rem) {
+    .profile-edit-bar .edit-status {
+      justify-content: center;
+      width: 0.9375rem;
+      margin-inline-end: 0;
     }
 
-    .star-color {
-      gap: 0.625rem;
-      padding: 0.5rem 0.75rem;
+    .profile-edit-bar .edit-status-dots {
+      display: block;
     }
 
-    .star-color:has(.star-color-input:checked) {
-      padding: calc(0.5rem - 1px) calc(0.75rem - 1px);
+    .profile-edit-bar .edit-status > span {
+      position: absolute;
+      top: calc(100% + 0.125rem);
+      left: 0;
     }
 
-    .star-color-swatch {
-      width: 1.5rem;
-      height: 1.5rem;
+    /* Still there for screen readers */
+    .profile-edit-bar .edit-status:not(.has-problem) > span {
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    form:has(.alert-error) .profile-edit-bar .edit-status > span {
+      visibility: hidden;
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .star-color {
-      transition:
-        border-color 150ms ease-out,
-        color 150ms ease-out,
-        background-color 150ms ease-out;
+  @media (width < 42.5625rem) {
+    .profile-photo-button {
+      top: -3px;
+      right: -5px;
+      width: 1.9375rem;
+      height: 1.9375rem;
+    }
+
+    .star-menu-panel {
+      gap: 0.4375rem;
+      padding: 0.625rem;
     }
   }
 
-  /* Forced colours drop the swatch colour, so the check mark and thicker border show the choice */
-  @media (forced-colors: active) {
-    .star-color:has(.star-color-input:checked) {
-      border-color: Highlight;
+  @media (width < 23.4375rem) {
+    .star-menu-label {
+      display: none;
     }
   }
 }

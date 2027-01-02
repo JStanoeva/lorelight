@@ -53,8 +53,24 @@ export function toProfilePayload(values: ProfileValues): ProfilePayload {
   };
 }
 
-// The keys follow the fields' order on screen, so a failed submit focuses the first invalid field
-// from the top
+// Only what's different, so nothing changed elsewhere in the meantime is written over. Both as
+// they'd be saved: a space at the end that's in the database already is no change.
+export function getProfileChanges(values: ProfileValues, profile: ProfilePayload): Partial<ProfilePayload> {
+  const payload = toProfilePayload(values);
+  const saved = toProfilePayload(toProfileFormValues(profile));
+  const columns = Object.keys(payload) as (keyof ProfilePayload)[];
+  const changed = columns.filter((column) => payload[column] !== saved[column]);
+  return Object.fromEntries(changed.map((column) => [column, payload[column]]));
+}
+
+// The same without what can't be saved as it is, like a name that's too long
+export function getSaveableChanges(values: ProfileValues, profile: ProfilePayload): Partial<ProfilePayload> {
+  const errors = validateProfile(values);
+  const changes = Object.entries(getProfileChanges(values, profile));
+  return Object.fromEntries(changes.filter(([column]) => !errors[column as keyof ProfileValues]));
+}
+
+// null becomes "", since controlled inputs need strings
 export function toProfileFormValues(profile: ProfilePayload): ProfileValues {
   return {
     avatar_url: profile.avatar_url ?? "",

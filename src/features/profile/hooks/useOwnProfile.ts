@@ -1,63 +1,49 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../auth/hooks/useAuth.ts";
 import { profileService } from "../services/profileService.ts";
 import type { Profile } from "../services/profileService.ts";
+import { onSavedProfile, pickNewest } from "../utils/savedProfile.ts";
 
 interface OwnProfileResult {
-  key: string | null;
-  userId?: string;
+  userId: string | null;
+  // Null after an error too
   profile: Profile | null;
-  error: unknown;
 }
 
-// When `reloadKey` changes, the profile is asked for again
-export function useOwnProfile(reloadKey = "") {
+// For the portrait in the header, which follows every change the user saves on the profile
+export function useOwnProfile() {
   const { user } = useAuth();
-  const userId = user?.id;
-  const [reloadCount, setReloadCount] = useState(0);
-  const [result, setResult] = useState<OwnProfileResult>({ key: null, profile: null, error: null });
-
-  // A new key means a new request: another user, a new reloadKey or a refetch(). No user, no key:
-  // nothing to load.
-  const requestKey = userId && `${userId}|${reloadKey}|${reloadCount}`;
+  const userId = user?.id ?? null;
+  const [result, setResult] = useState<OwnProfileResult>({ userId: null, profile: null });
 
   useEffect(() => {
-    if (!requestKey) {
+    if (!userId) {
       return;
     }
 
     let isStale = false;
+    const askedAt = performance.now();
 
     profileService.getProfileById(userId).then(
       (profile) => {
-        if (!isStale) setResult({ key: requestKey, userId, profile, error: null });
+        if (!isStale) setResult({ userId, profile: pickNewest(profile, askedAt) });
       },
-      (error) => {
-        if (isStale) return;
-        setResult((last) => ({
-          key: requestKey,
-          userId,
-          profile: last.userId === userId ? last.profile : null,
-          error,
-        }));
+      () => {
+        // A save can have brought it in the meantime
+        if (!isStale) setResult((current) => (current.userId === userId ? current : { userId, profile: null }));
       },
     );
+    const stopListening = onSavedProfile((profile) => {
+      if (profile.id === userId) setResult({ userId, profile });
+    });
 
     return () => {
       isStale = true;
+      stopListening();
     };
-  }, [userId, requestKey]);
+  }, [userId]);
 
-  const refetch = useCallback(() => setReloadCount((count) => count + 1), []);
-
-  // Loading is derived, so the effect never calls setState synchronously.
-  const isLoading = !requestKey || result.key !== requestKey;
-
-  return {
-    // The last profile stays while it's asked for again, so the header's portrait never blinks
-    profile: result.userId === userId ? result.profile : null,
-    error: isLoading ? null : result.error,
-    isLoading,
-    refetch,
-  };
+  // Derived, so the effect never calls setState synchronously
+  const isLoading = result.userId !== userId;
+  return { profile: isLoading ? null : result.profile, isLoading };
 }

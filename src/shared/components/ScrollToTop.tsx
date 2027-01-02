@@ -3,12 +3,18 @@ import { useLocation } from "react-router";
 
 const USER_SCROLL_EVENTS = ["wheel", "pointerdown", "keydown"];
 
+// A project, an entry or a profile is read and edited on the same page, and a profile's tabs are one
+// page: those stay where they are. `ownId`: the profile that /profile/edit belongs to.
+function getPage(pathname: string, ownId: string | undefined) {
+  return pathname
+    .replace(/^(\/(?:projects|lore)\/[^/]+)\/edit$|^(\/profile\/[^/]+)\/[^/]+$/, "$1$2")
+    .replace(/^\/profile\/edit$/, `/profile/${ownId}`);
+}
+
 // Declarative routing doesn't reset the scroll position between pages.
-export default function ScrollToTop() {
+export default function ScrollToTop({ ownId }: { ownId: string | undefined }) {
   const { pathname, hash } = useLocation();
-  // A project or an entry is read and edited on the same page, and a profile's tabs are one page:
-  // those stay where they are
-  const page = pathname.replace(/^(\/(?:projects|lore)\/[^/]+)\/edit$|^(\/profile\/[^/]+)\/[^/]+$/, "$1$2");
+  const page = getPage(pathname, ownId);
 
   useEffect(() => {
     if (!hash) {

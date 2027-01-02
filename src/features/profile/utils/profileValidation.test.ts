@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { toProfileFormValues, toProfilePayload, validateProfile } from "./profileValidation.ts";
+import {
+  getProfileChanges,
+  getSaveableChanges,
+  toProfileFormValues,
+  toProfilePayload,
+  validateProfile,
+} from "./profileValidation.ts";
 
 const validValues = { display_name: "Mira Vale", bio: "", avatar_url: "", star_color: "gold" };
 
@@ -69,6 +75,26 @@ describe("toProfilePayload", () => {
       toProfilePayload({ display_name: " Mira Vale ", bio: "  ", avatar_url: "", star_color: "teal" }),
     ).toEqual({ display_name: "Mira Vale", bio: null, avatar_url: null, star_color: "teal" });
     expect(toProfilePayload({ ...validValues, bio: " Keeper of maps. " }).bio).toBe("Keeper of maps.");
+  });
+});
+
+describe("getProfileChanges", () => {
+  const profile = { display_name: "Mira Vale", bio: "Rivers. ", avatar_url: null, star_color: "gold" };
+  const values = toProfileFormValues(profile);
+
+  it("has only what's different, and a space at the end is no difference", () => {
+    expect(getProfileChanges(values, profile)).toEqual({});
+    expect(getProfileChanges({ ...values, display_name: "Mira Vale " }, profile)).toEqual({});
+    expect(getProfileChanges({ ...values, bio: " ", star_color: "teal" }, profile)).toEqual({
+      bio: null,
+      star_color: "teal",
+    });
+  });
+
+  it("leaves out what can't be saved as it is", () => {
+    const written = { ...values, display_name: "a".repeat(51), bio: "Moons." };
+    expect(getSaveableChanges(written, profile)).toEqual({ bio: "Moons." });
+    expect(getSaveableChanges({ ...values, display_name: " " }, profile)).toEqual({});
   });
 });
 

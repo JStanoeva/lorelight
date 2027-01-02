@@ -7,13 +7,11 @@ import RegisterPage from "../features/auth/pages/RegisterPage.tsx";
 import ConstellationPage from "../features/constellation/pages/ConstellationPage.tsx";
 import LoreCatalogPage from "../features/lore/pages/LoreCatalogPage.tsx";
 import LoreDetailsPage from "../features/lore/pages/LoreDetailsPage.tsx";
-import EditProfilePage from "../features/profile/pages/EditProfilePage.tsx";
 import ProfilePage from "../features/profile/pages/ProfilePage.tsx";
 import ProjectWorkspaceLayout from "../features/projects/components/ProjectWorkspaceLayout.tsx";
 import MyProjectsPage from "../features/projects/pages/MyProjectsPage.tsx";
 import ProjectDetailsPage from "../features/projects/pages/ProjectDetailsPage.tsx";
 import ErrorBoundary from "../shared/components/ErrorBoundary.tsx";
-import ScrollToTop from "../shared/components/ScrollToTop.tsx";
 import MainLayout from "./layout/MainLayout.tsx";
 import HomePage from "./pages/HomePage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
@@ -25,7 +23,6 @@ export default function App() {
   return (
     <ErrorBoundary resetKey={key}>
       <AuthProvider>
-        <ScrollToTop />
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<HomePage />} />
@@ -37,6 +34,8 @@ export default function App() {
               <Route path="projects/:projectId" element={<ProjectDetailsPage />} />
               <Route path="projects/:projectId/edit" element={<ProjectDetailsPage isEditing />} />
             </Route>
+            {/* Only the user's own profile can be edited, so this address has no id */}
+            <Route path="profile/edit/:collection?" element={<ProfilePage isEditing />} />
             <Route path="profile/:userId/:collection?" element={<ProfilePage />} />
 
             <Route element={<AuthGuard />}>
@@ -49,7 +48,6 @@ export default function App() {
                 element={<Navigate to="/projects" replace state={{ shouldFocusNew: true }} />}
               />
               <Route path="constellation" element={<ConstellationPage />} />
-              <Route path="profile/edit" element={<EditProfilePage />} />
             </Route>
 
             <Route element={<GuestGuard />}>

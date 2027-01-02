@@ -88,6 +88,12 @@
     margin-top: 1.5625rem;
   }
 
+  /* Below "Edit profile": about changes that aren't saved, or were taken back */
+  .profile-read-note {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+  }
+
   /* The project the creator is busy with: a picture with its words on the lower edge */
   .profile-spotlight {
     position: relative;

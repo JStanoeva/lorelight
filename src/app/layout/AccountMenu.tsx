@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { FocusEvent, KeyboardEvent } from "react";
-import { NavLink, useLocation } from "react-router";
+import { NavLink } from "react-router";
 import type { User } from "@supabase/supabase-js";
 import ProfileAvatarImage from "../../features/profile/components/ProfileAvatarImage.tsx";
 import { useOwnProfile } from "../../features/profile/hooks/useOwnProfile.ts";
@@ -18,14 +18,12 @@ interface AccountMenuProps {
 }
 
 export default function AccountMenu({ user, isLoggingOut, onLogout }: AccountMenuProps) {
-  const { pathname } = useLocation();
   const { isOpen, toggle, close } = useMenu();
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   useOutsideClick(menuRef, isOpen, close);
 
-  // Asked for again after Edit Profile, where the picture and the star colour can change
-  const { profile, isLoading } = useOwnProfile(pathname === "/profile/edit" ? "editing" : "");
+  const { profile, isLoading } = useOwnProfile();
   const isPortraitReady = profile !== null || !isLoading;
 
   // Users can edit their own metadata, and an object here would crash the page

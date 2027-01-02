@@ -46,7 +46,7 @@ Appreciate the entries you love and pin them to your **Constellation**, a board 
 
 ## ✦ VI · Meet the Creators
 
-Every creator has a profile: a framed avatar, a star colour of their choosing, and tabs for everything they've shared.
+Every creator has a profile: a framed avatar, a star colour of their choosing, and tabs for everything they've shared. Yours is written right where it stands: change a line, and it keeps itself.
 
 ## ✦ A Glimpse Inside
 
@@ -156,7 +156,7 @@ src/
 │   ├── projects/       # project pages, sidebar, folders, project service
 │   ├── constellation/  # Save button and My Constellation
 │   ├── appreciation/   # Appreciate button, hook and service
-│   └── profile/        # Creator Profile and Edit Profile
+│   └── profile/        # Creator Profile and its editor, profile service
 ├── shared/         # shared components, hooks, utilities, constants and styles
 ├── lib/            # Supabase client and database types
 ├── styles/         # shared component classes (components.css)
@@ -188,7 +188,7 @@ Page (or its layout route) → custom hook → service → Supabase
 
 Example: `/lore/:entryId` → `ProjectWorkspaceLayout` (the layout route around `LoreDetailsPage`) → `useLoreEntry(entryId)` → `loreService.getLoreById()` → Supabase. `LoreDetailsPage` then gets the entry through `useOutletContext()`.
 
-Most changes skip the hook: the page or component calls the service directly (for example `MyProjectsPage` → `projectService.createProject()` → Supabase). Lore entries and projects save themselves while they're edited, each through a hook of its own (for example `LoreEditor` → `useLoreSaving` → `loreService.saveLore()` → Supabase).
+Most changes skip the hook: the page or component calls the service directly (for example `MyProjectsPage` → `projectService.createProject()` → Supabase). Lore entries, projects and profiles save themselves while they're edited, each through a hook of its own (for example `LoreEditor` → `useLoreSaving` → `loreService.saveLore()` → Supabase).
 
 Services contain no React code, and pages contain no Supabase code.
 
